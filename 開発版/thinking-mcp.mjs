@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { collect,publicContext,assess,makeDispatcher } from "./thinking-core.mjs";
 import { execute } from "./core.mjs";
+import { lookupTerms, sourcePage } from "./language-core.mjs";
 const repo=process.env.MYAI2_REPO, major=Number(process.env.MYAI2_MAJOR);
 const ghPath=process.env.MYAI2_GH||"gh";
 const storage=process.env.MYAI2_EVIDENCE_DIR;
@@ -20,7 +21,20 @@ const load=id=>JSON.parse(readFileSync(file(id),"utf8"));
 const owns=e=>e.repo===repo&&e.ids?.major===major;
 const save=e=>writeFileSync(file(e.evidenceId),JSON.stringify(e,null,2),{encoding:"utf8",flag:"wx"});
 const handlers={
- myai2_context:()=>publicContext(current(),hash),
+ myai2_context:({detail="full"}={})=>{
+   const s=current(), c=publicContext(s,hash);
+   if(detail==="full")return c;
+   if(detail!=="compact")throw Error("detail must be full or compact");
+   const {project,longTerm,major,medium,...rest}=c;
+   return {...rest,sourceStatus:"Partial context only. Before judging goals or authority read the required original sections with myai2_source; do not treat the manifest as the source.",sources:Object.entries({project,longTerm,major,medium}).map(([name,body])=>({name,characters:Array.from(body).length,headings:body.split("\n").filter(x=>/^#{1,4} /.test(x))}))};
+ },
+ myai2_source:({source,snapshot,offset=0,characters=3000})=>{
+   const c=publicContext(current(),hash);
+   if(c.snapshot!==snapshot)throw Error("Goal snapshot changed; refresh context");
+   if(!["project","longTerm","major","medium"].includes(source))throw Error("Unknown source");
+   return {source,snapshot,...sourcePage(c[source],offset,characters)};
+ },
+ myai2_language:({query,limit=6})=>lookupTerms(query,limit),
  myai2_execute:({snapshot,candidates})=>{
    const s=current(), context=publicContext(s,hash);
    if(snapshot!==context.snapshot)throw Error("Goal snapshot changed; refresh context and replan");
@@ -46,16 +60,16 @@ const handlers={
 const tools=[
   {
     "name": "myai2_context",
-    "description": "Read the current Project, Long-term, Major and active Medium from the configured GitHub repository. Return verified hierarchy state, task input and snapshot ID. Call this before planning.",
+    "description": "Read current goals, task input, actual column names and snapshot. full returns original goal documents; compact returns manifest, read originals with myai2_source before deciding.",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {"detail":{"type":"string","enum":["full","compact"],"description":"Full is default; compact is a manifest, not a replacement for source."}},
       "additionalProperties": false
     }
   },
   {
     "name": "myai2_execute",
-    "description": "Execute one or several alternative Small plans for the active task, compare actual results with the independent expected result, and save local execution evidence. Does not change upper goals.",
+    "description": "Execute Small plans and check results. group is a text COLUMN NAME; value is a numeric COLUMN NAME for group_sum, never an expression or computed answer. Read task.columns from context. If a candidate is invalid, revise from diagnostic.allowed.",
     "inputSchema": {
       "type": "object",
       "required": [
@@ -132,6 +146,10 @@ const tools=[
     }
   }
 ];
+tools.push(
+ {name:"myai2_language",description:"Japanese term definitions, readings and example usage for conversation and analysis. No matches means unknown to this glossary, not nonexistent.",inputSchema:{type:"object",required:["query"],properties:{query:{type:"string"},limit:{type:"integer",minimum:1,maximum:20}},additionalProperties:false}},
+ {name:"myai2_source",description:"Read exact pages of original goal documents from the current snapshot; Medium task expected result remains withheld by verifier as before. Follow nextOffset until required source is read.",inputSchema:{type:"object",required:["source","snapshot"],properties:{source:{type:"string",enum:["project","longTerm","major","medium"]},snapshot:{type:"string"},offset:{type:"integer",minimum:0},characters:{type:"integer",minimum:1,maximum:16000}},additionalProperties:false}}
+);
 const dispatch=makeDispatcher(tools,handlers);
 const lines=createInterface({input:process.stdin,crlfDelay:Infinity});
 for await(const line of lines){

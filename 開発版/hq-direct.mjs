@@ -20,12 +20,13 @@ function digest(q){return createHash("sha256").update(JSON.stringify([q.id,q.key
 function next(messages){
  const reqs=messages.filter(x=>x.kind==="request");
  const keys=new Set();
+ let first=null;
  for(const q of reqs){
  if(keys.has(q.key))throw Error("Duplicate request key "+q.key);keys.add(q.key);
  const replies=messages.filter(x=>x.kind==="reply"&&x.replyTo===q.id);
  if(replies.length>1||replies.some(x=>x.key!==q.key||x.requestHash!==digest(q)))throw Error("Reply mismatch or duplicate: "+q.id);
- if(!replies.length)return q;
- }return null;
+ if(!replies.length&&first===null)first=q;
+ }return first;
 }
 function replyFor(q,text,ms){
  if(typeof text!=="string"||!text.trim()||text.length>16000||!text.includes(q.key))throw Error("Copilot reply missing key or invalid length");

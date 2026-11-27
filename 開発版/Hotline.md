@@ -1,0 +1,7 @@
+# Myai2 半自動ホットライン
+人間が開始した1件のみを処理し、GitHubへ結果を記録して終了。Copilotは既存別経路として保全、通常通信では呼び出さない。
+ChatGPT→AnythingLLM: ChatGPTが既存PR #6へ request を投稿。Windowsのlauncherで受信を選択すると最大600秒だけ新規依頼を探し、1件をローカルDeveloper API /api/v1/workspace/{slug}/chat に渡す。原文を維持し、回答をresultとして保存・投稿・読戻しして終了。
+AnythingLLM→ChatGPT: launcherの送信を選択して人間の依頼を入力1回。AnythingLLM APIの実応答と人間原文の両方をrequestとして投稿。ChatGPTの通常チャットを勝手に起動する機能はないので、人間がChatGPT側で「受信処理」と1回指示する。ChatGPTは当該PRの未処理requestを1件取得し、原文の権限を上限として実務を行い、結果と未達をresultに投稿・読戻し、終了する。次案件を開始しない。ユーザーは成果原文のコピー・貼り直しをしない。launcherの結果表示はGitHubから読取りのみ。専用入力欄はコンソールであり、AnythingLLM既存ネイティブUIの自動入力ではない。
+形式: ## Myai2 hotline message (not a new Medium) の直後の改行と単一JSON。request: kind=request, from=chatgpt/anythingllm, to=反対, key=8〜80英数字ハイフン, replyTo=null, text=依頼/AIによる依頼整理、AnythingLLM発の場合はuserTextに人間原文も必須。result: kind=result, from/to逆転, key同一, replyTo=GitHubコメント数値ID, requestHash=SHA256 UTF8 JSON.stringify([request.id,request.key,request.from,request.to,request.text,request.userText??null]), status=candidate/failed, text=成果・実施/未実施・根拠。候補は受入済みを意味しない。コメントの作成者アカウントを確認、別プロトコルや外部返却物を受信依頼扱いしない。アカウント一致はモデルの暗号学的認証ではない。
+結果記録は成果の正式採否・コード統合・Project完了とは別。実行できない部分は未実施として記録する。外部課金、公開、上位正本変更、権限変更、コード自動実行はこの通信ホストの担当外。案件に必要な実務自体はユーザー権限と各AIの実際のツール範囲で行う。既存PR #5、旧relay、hq-direct、外注版を変更しない。
+一回の送受信・受入で終了。再開は保存済みoutgoing/resultから行う。同一ホストの逐次実行が対象。強制終了によるactive.lock残存、投稿後結果不明、API呼出し直後の異常終了では記録とプロセスの確認が必要。APIキーは任意でWindows DPAPI CurrentUserに暗号化保存（削除可）、GitHubへ投稿しない。チャット送信内容は利用者が指定したworkspaceの設定に従う。モデルのローカル設定・Windows実機・ネイティブUI統合は未検証。

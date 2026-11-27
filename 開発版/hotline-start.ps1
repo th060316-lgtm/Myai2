@@ -37,11 +37,47 @@ try {
     }
     if ($mode -ne 'read') {
         if (Test-Path -LiteralPath $encFile) {
-            $secure = Get-Content -LiteralPath $encFile -Raw | ConvertTo-SecureString
-        } else {
+            try {
+                $encrypted = [IO.File]::ReadAllText($encFile).Trim()
+                if ([string]::IsNullOrWhiteSpace($encrypted)) {
+                    throw 'Empty encrypted key'
+                }
+                $secure = ConvertTo-SecureString -String $encrypted -ErrorAction Stop
+                if ($secure.Length -eq 0) { throw 'Empty decrypted key' }
+            } catch {
+                if ($secure) { $secure.Dispose() }
+                $secure = $null
+                Write-Host '保存済みAPIキーを復号できないため再入力します。元の保存ファイルは維持します。' -ForegroundColor Yellow
+            }
+        }
+        if (-not $secure) {
             $secure = Read-Host 'AnythingLLM APIキー' -AsSecureString
+            if ($secure.Length -eq 0) { throw 'APIキーが空です' }
             if ((Read-Host 'このWindowsユーザー専用に暗号化保存する場合 Y（省略可）') -ceq 'Y') {
-                $secure | ConvertFrom-SecureString | Set-Content -LiteralPath $encFile -Encoding ascii
+                $temp = $encFile + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+                $roundTrip = $null
+                try {
+                    $encrypted = ConvertFrom-SecureString -SecureString $secure -ErrorAction Stop
+                    [IO.File]::WriteAllText($temp, $encrypted, [Text.Encoding]::ASCII)
+                    $roundTrip = ConvertTo-SecureString -String ([IO.File]::ReadAllText($temp).Trim()) -ErrorAction Stop
+                    if ([Net.NetworkCredential]::new('', $roundTrip).Password -cne [Net.NetworkCredential]::new('', $secure).Password) {
+                        throw 'Encrypted key round-trip mismatch'
+                    }
+                    if (Test-Path -LiteralPath $encFile) {
+                        $backup = $encFile + '.' + [Guid]::NewGuid().ToString('N') + '.bak'
+                        [IO.File]::Replace($temp, $encFile, $backup)
+                    } else {
+                        [IO.File]::Move($temp, $encFile)
+                    }
+                    Write-Host 'PASS: APIキー暗号化保存・復号照合'
+                } catch {
+                    Write-Host 'APIキーの保存に失敗しました。今回の通信は入力済みキーで続行します。' -ForegroundColor Yellow
+                } finally {
+                    if ($roundTrip) { $roundTrip.Dispose() }
+                    if (Test-Path -LiteralPath $temp) {
+                        Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue
+                    }
+                }
             }
         }
         $key = [Net.NetworkCredential]::new('', $secure).Password

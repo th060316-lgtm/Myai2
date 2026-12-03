@@ -1,3 +1,4 @@
+import { reviewPremises, compareRoutes } from "./decision-core.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
@@ -153,6 +154,15 @@ tools.push(
  {name:"myai2_language",description:"Japanese term definitions, readings and example usage for conversation and analysis. No matches means unknown to this glossary, not nonexistent.",inputSchema:{type:"object",required:["query"],properties:{query:{type:"string"},limit:{type:"integer",minimum:1,maximum:20}},additionalProperties:false}},
  {name:"myai2_source",description:"Read exact pages of original goal documents from the current snapshot; Medium task expected result remains withheld by verifier as before. Follow nextOffset until required source is read.",inputSchema:{type:"object",required:["source","snapshot"],properties:{source:{type:"string",enum:["project","longTerm","major","medium"]},snapshot:{type:"string"},offset:{type:"integer",minimum:0},characters:{type:"integer",minimum:1,maximum:16000}},additionalProperties:false}}
 );
+handlers.myai2_decision=({snapshot,options,premises=[],rejectedIds=[],reason})=>{
+ const s=current();if(publicContext(s,hash).snapshot!==snapshot)throw Error("Source changed; refresh context");
+ if(typeof reason!=="string"||!reason.trim())throw Error("Decision purpose required");
+ const analysis={routes:compareRoutes(options),premises:reviewPremises(premises,rejectedIds)};
+ const e={decisionId:randomUUID(),repo,ids:s.ids,head:s.head,snapshot,createdAt:new Date().toISOString(),reason,claims:{options,premises,rejectedIds},analysis,kind:"ADVISORY_MODEL_CLAIMS_NOT_VERIFIED"};
+ writeFileSync(join(storage,"decision-"+e.decisionId+".json"),JSON.stringify(e,null,2),{encoding:"utf8",flag:"wx"});return e;
+};
+handlers.myai2_decision_history=()=>readdirSync(storage).filter(n=>/^decision-[a-f0-9-]{36}\.json$/.test(n)).map(n=>{try{return JSON.parse(readFileSync(join(storage,n),"utf8"))}catch{return null}}).filter(e=>e&&owns(e)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,10);
+tools.push({name:"myai2_decision",description:"Compare actual route candidates and identify dependencies affected by rejected premises, with supplied evidence references and uncertainty. Advisory only; does not grant authority or independently verify claims. Use reversible choices without unnecessary waiting.",inputSchema:{type:"object",required:["snapshot","options","reason"],properties:{snapshot:{type:"string"},reason:{type:"string"},options:{type:"array",minItems:1,items:{type:"object",required:["id","kind","reason","reversible","status","metrics"],properties:{id:{type:"string"},kind:{enum:["continue","modify","alternative","delegate","hold"]},reason:{type:"string"},reversible:{type:"boolean"},status:{enum:["candidate","blocked","unknown"]},constraintRef:{type:"string"},metrics:{type:"object",description:"Optional contribution,quality,evidence,success,time,cost,rework,intervention; null unknown, otherwise {low,high,basis: measured|fixture|estimate|assumption,ref}. Use same units across routes."}}}},premises:{type:"array",items:{type:"object",required:["id","statement","status","dependsOn"],properties:{id:{type:"string"},statement:{type:"string"},status:{enum:["verified","unverified","rejected"]},dependsOn:{type:"array",items:{type:"string"}},evidenceRef:{type:"string"}}}},rejectedIds:{type:"array",items:{type:"string"}}},additionalProperties:false}},{name:"myai2_decision_history",description:"Read last ten local advisory decision records scoped to this Major; model claims remain claims.",inputSchema:{type:"object",properties:{},additionalProperties:false}});
 const dispatch=makeDispatcher(tools,handlers);
 const lines=createInterface({input:process.stdin,crlfDelay:Infinity});
 for await(const line of lines){

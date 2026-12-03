@@ -1,0 +1,3 @@
+import assert from "node:assert/strict";import {splitText,coverage,verifyQuotes} from "./document-core.mjs";
+const s=Array.from("日本語資料😀\n".repeat(400000)).slice(0,2578890).join("");const chunks=splitText(s);
+assert.equal(Array.from(s).length,2578890);assert.equal(chunks.length,323);assert.ok(coverage(s,chunks));assert.ok(!coverage(s,chunks.slice(1)));assert.ok(!coverage(s,[{...chunks[0],text:"broken"},...chunks.slice(1)]));assert.ok(!verifyQuotes(chunks[0],[{claim:"x",quote:"missing"}]));assert.ok(verifyQuotes(chunks[0],[{claim:"x",quote:"日本語"}]));console.log("7 document coverage checks PASS");

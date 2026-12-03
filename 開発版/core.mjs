@@ -1,4 +1,6 @@
+import { recordReconcile } from "./reconcile-core.mjs";
 export function execute(task, plan) {
+  if(plan?.action==="record_reconcile")return recordReconcile(task,plan);
   if (!task || !Array.isArray(task.rows) || !task.rows.length || !task.expected || typeof task.expected !== "object" || Array.isArray(task.expected)) throw Error("invalid task");
   if (!plan || !["group_sum","group_count"].includes(plan.action) || typeof plan.group !== "string" || typeof plan.reason !== "string" || !plan.reason.trim()) throw Error("invalid plan");
   const counts = new Map();

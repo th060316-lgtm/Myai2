@@ -42,7 +42,8 @@ const handlers={
    const unchanged=publicContext(current(),hash).snapshot===snapshot;
    const evidence={evidenceId:randomUUID(),repo,ids:s.ids,head:s.head,snapshot,createdAt:new Date().toISOString(),outcome,unchanged,status:unchanged?outcome.status:"NOT_ACCEPTED_SOURCE_CHANGED",expected:s.task.expected};
    save(evidence);
-   return evidence;
+   const {expected,...modelVisible}=evidence;
+   return modelVisible;
  },
  myai2_record:({evidenceId})=>{
    const e=load(evidenceId);
@@ -55,7 +56,7 @@ const handlers={
    const posted=api("issues/"+major+"/comments","-f","body="+body);
    return {recorded:true,url:posted.html_url,id:posted.id,status:e.status};
  },
- myai2_history:()=>readdirSync(storage).filter(n=>/^[a-f0-9-]{36}\.json$/.test(n)).map(n=>{try{return load(n.slice(0,-5));}catch{return null;}}).filter(e=>e&&owns(e)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5)
+ myai2_history:()=>readdirSync(storage).filter(n=>/^[a-f0-9-]{36}\.json$/.test(n)).map(n=>{try{return load(n.slice(0,-5));}catch{return null;}}).filter(e=>e&&owns(e)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,5).map(({expected,...modelVisible})=>modelVisible)
 };
 const tools=[
   {
@@ -69,7 +70,7 @@ const tools=[
   },
   {
     "name": "myai2_execute",
-    "description": "Execute Small plans and check results. group is a text COLUMN NAME; value is a numeric COLUMN NAME for group_sum, never an expression or computed answer. Read task.columns from context. If a candidate is invalid, revise from diagnostic.allowed.",
+    "description": "Execute Small plans and check results. group is a text COLUMN NAME; value is a numeric COLUMN NAME for group_sum, never an expression or computed answer. Read task.columns from context. For record_reconcile use task.referenceRows and task.reconcile, keyField and compareFields; no group/value required. If a candidate is invalid, revise from diagnostic.allowed.",
     "inputSchema": {
       "type": "object",
       "required": [
@@ -88,7 +89,6 @@ const tools=[
             "type": "object",
             "required": [
               "action",
-              "group",
               "reason",
               "goalContribution"
             ],
@@ -97,9 +97,12 @@ const tools=[
                 "type": "string",
                 "enum": [
                   "group_sum",
-                  "group_count"
+                  "group_count",
+                  "record_reconcile"
                 ]
               },
+              "keyField":{"type":"string"},
+              "compareFields":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
               "group": {
                 "type": "string"
               },

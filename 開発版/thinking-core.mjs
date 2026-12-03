@@ -1,3 +1,4 @@
+import { reconcileGuide } from "./reconcile-core.mjs";
 import { columnGuide, diagnosePlan } from "./language-core.mjs";
 export function getParent(body,label) {
   const matches=[...String(body??"").matchAll(new RegExp("^"+label+": #([1-9][0-9]*)[ \\t]*$","gm"))];
@@ -26,7 +27,7 @@ export function collect(api,list,major){
 }
 
 export function publicContext(s,hash){
-  return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),project:s.source.project,longTerm:s.source.longTerm,major:s.source.major,medium:s.source.medium.replace(/```myai-task[ \t]*\r?\n[\s\S]*?\r?\n```/g,"[Task contract: expected result retained by verifier]"),task:{goal:s.task.goal,rows:s.task.rows,columns:columnGuide(s.task.rows)},availableActions:[{action:"group_sum",description:"Sum a numeric field grouped by a text field"},{action:"group_count",description:"Count rows grouped by a text field"}]};
+  return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),project:s.source.project,longTerm:s.source.longTerm,major:s.source.major,medium:s.source.medium.replace(/```myai-task[ \t]*\r?\n[\s\S]*?\r?\n```/g,"[Task contract: expected result retained by verifier]"),task:{goal:s.task.goal,rows:s.task.rows,columns:columnGuide(s.task.rows),...(Array.isArray(s.task.referenceRows)?{referenceRows:s.task.referenceRows,reconcile:reconcileGuide(s.task.rows,s.task.referenceRows)}:{})},availableActions:[{action:"group_sum",description:"Sum a numeric field grouped by a text field"},{action:"group_count",description:"Count rows grouped by a text field"},...(Array.isArray(s.task.referenceRows)?[{action:"record_reconcile",description:"Compare observed rows with referenceRows using keyField and compareFields; missing, unexpected, changed"}]:[])]};
 }
 
 export function assess(s,candidates,execute){
@@ -34,10 +35,10 @@ export function assess(s,candidates,execute){
   const results=candidates.map((c,i)=>{
     try{
       if(!c||typeof c.goalContribution!=="string"||!c.goalContribution.trim())throw Error("Explain the contribution to the parent goal");
-      const diagnostic=diagnosePlan(s.task.rows,c);
+      const diagnostic=c.action==='record_reconcile'?{valid:true}:diagnosePlan(s.task.rows,c);
       if(!diagnostic.valid)return {index:i,matched:false,error:"Invalid tool argument; revise using actual column names",diagnostic};
       const out=execute(s.task,c);
-      return {index:i,plan:{action:c.action,group:c.group,value:c.value??null,reason:c.reason,goalContribution:c.goalContribution},actual:out.result,matched:out.pass===true};
+      return {index:i,plan:{action:c.action,...(c.action==='record_reconcile'?{keyField:c.keyField,compareFields:c.compareFields}:{group:c.group,value:c.value??null}),reason:c.reason,goalContribution:c.goalContribution},actual:out.result,matched:out.pass===true};
     }catch(e){return {index:i,matched:false,error:String(e.message)};}
   });
   const selected=results.find(x=>x.matched)??null;

@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {reviewPremises,compareRoutes} from "./decision-core.mjs";
+const pre=[{"id":"fact","statement":"実行成功","status":"verified","evidenceRef":"log","dependsOn":[]},{"id":"cause","statement":"強化が原因","status":"unverified","dependsOn":[]},{"id":"policy","statement":"強化を採用","status":"unverified","dependsOn":["cause"]},{"id":"estimate","statement":"速度改善","status":"unverified","dependsOn":["policy"]}],opts=[{"id":"fix","kind":"modify","reason":"可逆な修正","reversible":true,"status":"candidate","metrics":{}},{"id":"alt","kind":"alternative","reason":"別経路","reversible":true,"status":"unknown","metrics":{}},{"id":"pay","kind":"delegate","reason":"有料","reversible":false,"status":"blocked","constraintRef":"追加課金なし","metrics":{}}];
+assert.deepEqual(reviewPremises(pre,["cause"]).recompute,["policy","estimate"]);
+assert.ok(reviewPremises(pre,["cause"]).unchanged.includes("fact"));
+assert.ok(reviewPremises(pre,[]).unknown.includes("cause"));
+assert.throws(()=>reviewPremises([{...pre[0],evidenceRef:""}],[]));
+assert.throws(()=>reviewPremises([{...pre[0],dependsOn:["missing"]}],[]));
+assert.throws(()=>reviewPremises([{...pre[0],dependsOn:["fact"]}],[]));
+assert.equal(compareRoutes(opts).nondominated.length,2);
+assert.equal(compareRoutes(opts).blocked[0].id,"pay");
+assert.throws(()=>compareRoutes([{...opts[2],constraintRef:""}]));
+const metric=(v)=>({low:v,high:v,basis:"fixture",ref:"fixture"});
+const metrics=(high,low)=>Object.fromEntries(["contribution","quality","evidence","success","time","cost","rework","intervention"].map((k,i)=>[k,metric(i<4?high:low)]));
+assert.deepEqual(compareRoutes([{...opts[0],metrics:metrics(2,1)},{...opts[1],metrics:metrics(1,2)}]).nondominated,["fix"]);
+console.log("10 decision checks PASS");

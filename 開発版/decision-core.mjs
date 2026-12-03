@@ -33,3 +33,50 @@ export function compareRoutes(options){
  const remaining=eligible.filter(a=>!eligible.some(b=>a!==b&&dominates(b,a)));
  return {nondominated:remaining.map(o=>o.id),blocked:options.filter(o=>o.status==="blocked").map(o=>({id:o.id,ref:o.constraintRef})),notCompared:kinds.filter(k=>!options.some(o=>o.kind===k)),unknownMetrics:eligible.map(o=>({id:o.id,axes:Object.keys(axes).filter(k=>o.metrics[k]==null)})),reversibleCandidates:remaining.filter(o=>o.reversible).map(o=>o.id),note:"Supplied ranges and constraints are claims, not independent proof. No weights invented. Unknowns do not require blanket waiting: choose a reversible route or test the decision-changing uncertainty. This result grants no new authority."};
 }
+
+// A route can cite premises for its feasibility and independently for individual
+// measurements. Keep its original claims in the decision record for later review.
+export function assessDecision(options, premises = [], rejectedIds = []) {
+ const impact = reviewPremises(premises, rejectedIds);
+ compareRoutes(options); // Validate the original claims, including invalidated metrics.
+ const known = new Set(premises.map(p => p.id));
+ const stale = new Set([...impact.rejected, ...impact.recompute]);
+ function affected(dependencies = []) {
+  if (!Array.isArray(dependencies) || dependencies.some(id => !known.has(id)))
+   throw Error("Invalid or unknown route premise dependency");
+  return [...new Set(dependencies.filter(id => stale.has(id)))];
+ }
+
+ const reassessRoutes = [];
+ const reassessMetrics = [];
+ const candidates = [];
+ for (const option of options) {
+  const reasons = affected(option.dependsOn);
+  const metrics = {...option.metrics};
+  for (const [axis, metric] of Object.entries(metrics)) {
+   if (metric === null) continue;
+   const ids = affected(metric.dependsOn);
+   if (ids.length) {
+    metrics[axis] = null;
+    reassessMetrics.push({id: option.id, axis, premises: ids});
+   }
+  }
+  if (reasons.length) {
+   reassessRoutes.push({id: option.id, premises: reasons});
+  } else {
+   candidates.push({...option, metrics});
+  }
+ }
+
+ const routes = candidates.length ? compareRoutes(candidates) : {
+  nondominated: [], blocked: [], unknownMetrics: [], reversibleCandidates: [],
+  notCompared: ["continue", "modify", "alternative", "delegate", "hold"],
+  note: "All supplied routes require reassessment."
+ };
+ // A hypothetical route must not suppress a currently available reversible step.
+ const ready = candidates.filter(option => option.reversible && option.status === "candidate");
+ routes.availableReversible = ready.length ? compareRoutes(ready).nondominated : [];
+ routes.reassessRoutes = reassessRoutes;
+ routes.reassessMetrics = reassessMetrics;
+ return {routes, premises: impact};
+}

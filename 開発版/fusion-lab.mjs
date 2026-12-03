@@ -21,7 +21,7 @@ if(fs.existsSync(output))throw Error("Output must be new, never overwrite origin
 const [a,b]=models.map(x=>inspect(x.path,x.licenseRef,x.licenseReviewed));const result=compareModels(a,b);
 if(!result.compatibleCandidate)throw Error(JSON.stringify(result));
 const ratio=plan.ratio??0.5;if(typeof ratio!=="number"||!Number.isFinite(ratio)||ratio<=0||ratio>=1)throw Error("Invalid ratio");
-const target=path.resolve(output),parent=path.dirname(target);for(const m of models){const rel=path.relative(m.path,target);if(!rel.startsWith(".."+path.sep)&&rel!==".."&&!path.isAbsolute(rel))throw Error("Output within source");}
+const parent=fs.realpathSync(path.dirname(path.resolve(output))),target=path.join(parent,path.basename(output));for(const m of models){const rel=path.relative(m.path,target);if(!rel.startsWith(".."+path.sep)&&rel!==".."&&!path.isAbsolute(rel))throw Error("Output within source");}
 const free=fs.statfsSync(parent,{bigint:true});if(free.bavail*free.bsize<BigInt(Math.max(a.bytes,b.bytes))*2n)throw Error("Insufficient free disk for initial candidate");
 const config={merge_method:"linear",models:models.map((m,i)=>({model:m.path,parameters:{weight:i===0?1-ratio:ratio}})),parameters:{normalize:true},dtype:"float16"};
 const conf=target+".merge.json";fs.writeFileSync(conf,JSON.stringify(config,null,2),{flag:"wx"});

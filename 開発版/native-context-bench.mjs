@@ -1,6 +1,6 @@
 const [model,...contexts]=process.argv.slice(2);if(!model||!contexts.length)throw Error("Usage: node native-context-bench.mjs LOCAL_MODEL CONTEXT [CONTEXT...]");
-const api=async(p,body)=>{const response=await fetch("http://127.0.0.1:11434/api/"+p,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(600000)});if(!response.ok)throw Error(p+" HTTP "+response.status);return response.json();};
-const tags=await api("tags");const entry=tags.models?.find(x=>x.name===model||x.model===model);if(!entry)throw Error("Model not installed locally");
+const api=async(p,body)=>{const response=await fetch("http://127.0.0.1:11434/api/"+p,{method:body?"POST":"GET",redirect:"error",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(600000)});if(!response.ok)throw Error(p+" HTTP "+response.status);return response.json();};
+const tags=await api("tags");const entry=tags.models?.find(x=>x.name===model||x.model===model);if(!entry||/cloud/i.test(model)||entry.remote_model||entry.remote_host||!Number.isFinite(entry.size)||entry.size<=0)throw Error("Installed local model required");
 const show=await api("show",{model});const limits=Object.fromEntries(Object.entries(show.model_info??{}).filter(([k])=>k.includes("context_length")));
 const rows=[];
 for(const v of contexts){const n=Number(v);if(!Number.isSafeInteger(n)||n<512||n>2097152)throw Error("Invalid context request");

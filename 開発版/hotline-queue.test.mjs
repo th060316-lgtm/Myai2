@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {runQueue} from './hotline-queue.mjs';
+const qs=[{id:1,key:'a'},{id:2,key:'b'}];
+const store=new Map(),posted=new Map();let calls=0,fail=true;
+const matches=(q,m)=>m?.replyTo===q.id&&m.key===q.key;
+const options={pending:()=>qs.filter(q=>!posted.has(q.id)),load:q=>store.get(q.id)??{},claim:q=>store.set(q.id,{started:true}),invoke:q=>{calls++;return {replyTo:q.id,key:q.key,text:'回答',status:'candidate'};},save:(q,m)=>store.set(q.id,{started:true,result:m}),post:m=>{if(fail&&m.replyTo===1)throw Error('post failure');posted.set(m.replyTo,m);return m;},matches,maxCases:2};
+let x=await runQueue(options);assert.equal(x.results[0].status,'needs_reconcile');assert.equal(x.results[1].status,'recorded');assert.equal(calls,2);
+fail=false;x=await runQueue(options);assert.equal(x.results[0].status,'recorded');assert.equal(calls,2);
+posted.clear();store.clear();store.set(1,{started:true});x=await runQueue({...options,maxCases:1});assert.equal(x.results[0].status,'needs_reconcile');assert.equal(calls,2);
+store.clear();x=await runQueue({...options,maxCases:1,invoke:()=>({replyTo:2,key:'b',text:'wrong'})});assert.equal(x.results[0].status,'needs_reconcile');assert.ok(!posted.has(1));
+store.clear();x=await runQueue({...options,maxCases:1,post:m=>({...m,key:'wrong'})});assert.equal(x.results[0].status,'needs_reconcile');
+await assert.rejects(runQueue({...options,maxCases:0}));console.log('11 HOTLINE QUEUE CHECKS PASS');

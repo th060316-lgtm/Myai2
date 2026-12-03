@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import {runQueue} from './hotline-queue.mjs';
 
 const PREFIX='## Myai2 hotline message (not a new Medium)\n';
 const actors=['chatgpt','anythingllm'];
@@ -45,7 +46,7 @@ if(process.argv.includes('--self-test')){selfTest();process.exit(0);}
 try{
  const cfg=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(0)));
  const {repo,pr,gh,storage,base,apiKey,workspaceName,mode,text}=cfg;
- if(!/^[-\w.]+\/[-\w.]+$/.test(repo)||!Number.isSafeInteger(pr)||pr<1||!existsSync(gh)||typeof storage!=='string'||!['receive','send','read'].includes(mode))throw Error('Invalid hotline configuration');
+ if(!/^[-\w.]+\/[-\w.]+$/.test(repo)||!Number.isSafeInteger(pr)||pr<1||!existsSync(gh)||typeof storage!=='string'||!['receive','receive-batch','send','read'].includes(mode))throw Error('Invalid hotline configuration');
  mkdirSync(storage,{recursive:true});
  const api=(...args)=>JSON.parse(execFileSync(gh,['api',...args],{encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024,windowsHide:true,stdio:['ignore','pipe','pipe']}));
  const owner=api('user').login,path='repos/'+repo;
@@ -81,19 +82,23 @@ try{
  async function chat(message,key){const a=await local('/api/v1/workspace/'+encodeURIComponent(w.slug)+'/chat',{message,mode:'chat',sessionId:'myai2-hotline-'+key});if(a.error||!goodText(a.textResponse)||/<tool_call>/i.test(a.textResponse))throw Error('Invalid local model response');return a.textResponse;}
  const lock=join(storage,'active.lock');writeFileSync(lock,String(process.pid),{flag:'wx'});
  try{
-  if(mode==='receive'){
-   let q;const deadline=Date.now()+Math.max(0,Math.min(600,Number(cfg.waitSeconds)||0))*1000;
-   do{const a=get(),pending=a.reqs.filter(q=>q.to==='anythingllm'&&!a.results.has(q.id));q=cfg.requestId?pending.find(x=>x.id===cfg.requestId):pending[0];if(q||Date.now()>=deadline)break;await new Promise(r=>setTimeout(r,3000));}while(true);
-   if(!q){console.log('NO PENDING REQUEST');process.exitCode=0;}
-   else{
-    const file=join(storage,'result-'+q.id+'.json');let m;
-    if(existsSync(file)){m=JSON.parse(readFileSync(file,'utf8'));if(m.requestHash!==hash(q))throw Error('Saved request mismatch');}
-    else{
-     const answer=await chat('人間が開始した今回の案件の依頼です。以下の原文を読み、許可された分析・設計・文章作成を実行し、具体的成果と未確認事項を日本語で返してください。単なる受領・復唱で終了しない。実行していない操作や試験を成功扱いしない。追加の外部操作・課金・コード実行・次案件開始は行わない。\n'+JSON.stringify({key:q.key,text:q.text}),q.key);
-     m=result(q,answer);writeFileSync(file,JSON.stringify(m),{flag:'wx'});
-    }
-    const x=post(m);console.log('HOTLINE RESULT RECORDED',url(x));console.log(x.text);
-   }
+  if(mode==='receive'||mode==='receive-batch'){
+   const maxCases=mode==='receive'?1:cfg.maxCases;
+   if(mode==='receive-batch'&&cfg.localProviderVerified!==true)throw Error('Confirm this workspace uses a local model before opt-in batch');
+   const pending=()=>{const a=get();return a.reqs.filter(q=>q.to==='anythingllm'&&!a.results.has(q.id)&&(!cfg.requestId||q.id===cfg.requestId));};
+   const deadline=Date.now()+Math.max(0,Math.min(600,Number(cfg.waitSeconds)||0))*1000;
+   while(!pending().length&&Date.now()<deadline)await new Promise(r=>setTimeout(r,3000));
+   const pathFor=(q,kind)=>join(storage,kind+'-'+q.id+'.json');
+   const matches=(q,m)=>valid(m)&&m.kind==='result'&&m.replyTo===q.id&&m.key===q.key&&m.from===q.to&&m.to===q.from&&m.requestHash===hash(q);
+   const report=await runQueue({pending,maxCases,admissionMs:cfg.admissionMs??1200000,matches,
+    load:q=>{const f=pathFor(q,'started'),g=pathFor(q,'result');if(existsSync(f)&&JSON.parse(readFileSync(f,'utf8')).hash!==hash(q))throw Error('Journal request mismatch');return {started:existsSync(f),result:existsSync(g)?JSON.parse(readFileSync(g,'utf8')):null};},
+    claim:q=>writeFileSync(pathFor(q,'started'),JSON.stringify({hash:hash(q),at:new Date().toISOString()}),{flag:'wx'}),
+    invoke:async q=>result(q,await chat('今回の依頼原文に基づき、許可された分析・設計・文章作成を実行し、具体的成果と未確認事項を日本語で返してください。単なる受領・復唱で終了せず、未実行を成功扱いしない。追加の外部操作・課金・コード実行・次案件開始は行わない。\n'+JSON.stringify({key:q.key,text:q.text}),q.key)),
+    save:(q,m)=>writeFileSync(pathFor(q,'result'),JSON.stringify(m),{flag:'wx'}),
+    post:m=>{const x=post(m);console.log('HOTLINE RESULT RECORDED',url(x));console.log(x.text);return x;}
+   });
+   if(!report.results.length)console.log('NO PENDING REQUEST');
+   console.log(JSON.stringify(report));if(report.results.some(x=>x.status!=='recorded'))process.exitCode=1;
   }else{
    if(!goodText(text))throw Error('Enter one user request');
    const file=join(storage,'outgoing.json');let m;

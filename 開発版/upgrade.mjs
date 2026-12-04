@@ -58,7 +58,7 @@ function probe(dir,env){
 export function upgrade({config,gh,mainRef,relayRef}){
  requireThat([mainRef,relayRef].every(r=>/^[a-f0-9]{40}$/.test(r)),'Invalid source commit');
  const raw=fs.readFileSync(config), cfg=parse(raw),entry=cfg.mcpServers?.myai2;
- requireThat(entry?.env?.MYAI2_REPO===REPO&&String(entry.env.MYAI2_MAJOR)==='5'&&Array.isArray(entry.args)&&path.isAbsolute(entry.args[0]??'')&&path.basename(entry.args[0])==='thinking-mcp.mjs','Existing Myai2 registration mismatch');
+ requireThat(entry?.env?.MYAI2_REPO===REPO&&Array.isArray(entry.args)&&path.isAbsolute(entry.args[0]??'')&&path.basename(entry.args[0])==='thinking-mcp.mjs','Existing Myai2 registration mismatch');
  const target=fs.realpathSync(entry.args[0]),dev=path.dirname(target);
  requireThat(fs.statSync(target).isFile()&&typeof entry.env.MYAI2_EVIDENCE_DIR==='string'&&entry.env.MYAI2_EVIDENCE_DIR.length>0,'Existing deployment/evidence configuration missing');
  requireThat(fs.existsSync(gh),'GitHub CLI executable missing');

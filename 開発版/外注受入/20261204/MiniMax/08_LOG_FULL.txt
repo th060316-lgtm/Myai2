@@ -1,0 +1,550 @@
+MYAI2-20261204-M40 / MiniMax M40 execution log
+environment: v22.19.0 / Python 3.11.2
+note: this sandbox is a Linux container, not the target Windows machine.
+
+===== 1. restore (05_RESTORE_SOURCES.mjs) =====
+=== restore ===
+{
+  "status": "RESTORED",
+  "versions": 6,
+  "uniqueBlobs": 56,
+  "files": 155,
+  "root": "/tmp/snap_verify",
+  "redacted": 4
+}
+
+
+===== 2. manifest verification =====
+{
+  "summary": {
+    "fileChecks": 155,
+    "gitBlobExact": 139,
+    "packagedSha256Match": 155,
+    "redactedEntriesSeen": 16,
+    "gitMismatchCount": 0,
+    "pkgMismatchCount": 0,
+    "sizeMismatchCount": 16
+  },
+  "perVersion": {
+    "main": {
+      "branch": "main",
+      "commit": "1c3e9e43fa2aa760558b6a78c1420baf7cf564e0",
+      "files": 26,
+      "gitBlobExact": 26,
+      "redacted": 3
+    },
+    "relay": {
+      "branch": "work/copilot-relay",
+      "commit": "7c66fecf864e1f3c7f6b8f9942ece3ec0a8809a2",
+      "files": 12,
+      "gitBlobExact": 12,
+      "redacted": 1
+    },
+    "decision": {
+      "branch": "work/judgment-improvement",
+      "commit": "045e6f6cde0d9addcec1f1e22b80b9740da4dfed",
+      "files": 26,
+      "gitBlobExact": 26,
+      "redacted": 3
+    },
+    "goals": {
+      "branch": "work/dynamic-goals-20261203",
+      "commit": "80cf1984d8d417e36eb7fc318cf399d9f29cde16",
+      "files": 28,
+      "gitBlobExact": 28,
+      "redacted": 3
+    },
+    "software": {
+      "branch": "work/software-capabilities-20261203",
+      "commit": "9284caab4f63db8830b148df247eedc7b3c41205",
+      "files": 29,
+      "gitBlobExact": 29,
+      "redacted": 3
+    },
+    "lab": {
+      "branch": "work/long-context-model-lab-20261203",
+      "commit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "files": 34,
+      "gitBlobExact": 34,
+      "redacted": 3
+    }
+  },
+  "gitMismatch": [],
+  "pkgMismatch": [],
+  "sizeMismatch": [
+    [
+      "main",
+      "README.md",
+      4044,
+      4058
+    ],
+    [
+      "main",
+      "開発版/AnythingLLM.md",
+      3108,
+      3117
+    ],
+    [
+      "main",
+      "開発版/upgrade.mjs",
+      7387,
+      7396
+    ],
+    [
+      "relay",
+      "README.md",
+      4044,
+      4058
+    ],
+    [
+      "decision",
+      "README.md",
+      4044,
+      4058
+    ],
+    [
+      "decision",
+      "開発版/AnythingLLM.md",
+      3108,
+      3117
+    ],
+    [
+      "decision",
+      "開発版/upgrade.mjs",
+      7387,
+      7396
+    ],
+    [
+      "goals",
+      "README.md",
+      4044,
+      4058
+    ],
+    [
+      "goals",
+      "開発版/AnythingLLM.md",
+      3108,
+      3117
+    ],
+    [
+      "goals",
+      "開発版/upgrade.mjs",
+      7350,
+      7359
+    ],
+    [
+      "software",
+      "README.md",
+      4044,
+      4058
+    ],
+    [
+      "software",
+      "開発版/AnythingLLM.md",
+      3108,
+      3117
+    ],
+    [
+      "software",
+      "開発版/upgrade.mjs",
+      7387,
+      7396
+    ],
+    [
+      "lab",
+      "README.md",
+      4044,
+      4058
+    ],
+    [
+      "lab",
+      "開発版/AnythingLLM.md",
+      3108,
+      3117
+    ],
+    [
+      "lab",
+      "開発版/upgrade.mjs",
+      7387,
+      7396
+    ]
+  ]
+}
+
+
+===== 3. powershell runner structural validation =====
+functions: ['Write-Log', 'Quote', 'Add-Result']
+Add-Result call sites: 23
+status values used: []
+lines: 251 bytes: 13741
+braces balanced: True parens balanced: True
+errors: none
+ps-check exit: 0
+
+
+===== 4. full regression =====
+=== syntax:開発版/decision-core.mjs
+--- command: node --check decision-core.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:00Z
+
+--- exit: 0
+
+=== syntax:開発版/decision.test.mjs
+--- command: node --check decision.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:00Z
+
+--- exit: 0
+
+=== syntax:開発版/document-core.mjs
+--- command: node --check document-core.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:00Z
+
+--- exit: 0
+
+=== syntax:開発版/document-core.test.mjs
+--- command: node --check document-core.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:00Z
+
+--- exit: 0
+
+=== syntax:開発版/document-run.mjs
+--- command: node --check document-run.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:00Z
+
+--- exit: 0
+
+=== syntax:開発版/document-run.test.mjs
+--- command: node --check document-run.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:00Z
+
+--- exit: 0
+
+=== syntax:開発版/fixtures.mjs
+--- command: node --check fixtures.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/fusion-core.mjs
+--- command: node --check fusion-core.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/fusion-core.test.mjs
+--- command: node --check fusion-core.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/fusion-lab.mjs
+--- command: node --check fusion-lab.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/intelligence-provider.mjs
+--- command: node --check intelligence-provider.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/intelligence-provider.test.mjs
+--- command: node --check intelligence-provider.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/learning-core.mjs
+--- command: node --check learning-core.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/learning-core.test.mjs
+--- command: node --check learning-core.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/model-backend.mjs
+--- command: node --check model-backend.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/model-backend.test.mjs
+--- command: node --check model-backend.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/model-eval.mjs
+--- command: node --check model-eval.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/native-context-bench.mjs
+--- command: node --check native-context-bench.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/native-context.test.mjs
+--- command: node --check native-context.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== syntax:開発版/tokenizer-measure.py
+--- command: python3 -m py_compile tokenizer-measure.py (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:01Z
+
+--- exit: 0
+
+=== original:main/core.test.mjs
+--- command: node core.test.mjs (cwd: snapshot/main/開発版)
+--- started: 2026-12-03T21:56:01Z
+8 core checks PASS
+--- exit: 0
+
+=== original:main/decision.test.mjs
+--- command: node decision.test.mjs (cwd: snapshot/main/開発版)
+--- started: 2026-12-03T21:56:01Z
+10 decision checks PASS
+--- exit: 0
+
+=== original:main/language.test.mjs
+--- command: node language.test.mjs (cwd: snapshot/main/開発版)
+--- started: 2026-12-03T21:56:01Z
+13 language and tool contract checks PASS
+--- exit: 0
+
+=== original:main/reconcile.test.mjs
+--- command: node reconcile.test.mjs (cwd: snapshot/main/開発版)
+--- started: 2026-12-03T21:56:01Z
+16 reconciliation integration checks PASS
+--- exit: 0
+
+=== original:main/thinking.test.mjs
+--- command: node thinking.test.mjs (cwd: snapshot/main/開発版)
+--- started: 2026-12-03T21:56:01Z
+16 thinking-core checks PASS
+--- exit: 0
+
+=== original:relay/hotline-queue.test.mjs
+--- command: node hotline-queue.test.mjs (cwd: snapshot/relay/開発版)
+--- started: 2026-12-03T21:56:01Z
+11 HOTLINE QUEUE CHECKS PASS
+--- exit: 0
+
+=== original:relay/relay.test.mjs
+--- command: node relay.test.mjs (cwd: snapshot/relay/開発版)
+--- started: 2026-12-03T21:56:01Z
+8 relay contract checks PASS
+--- exit: 0
+
+=== original:decision/core.test.mjs
+--- command: node core.test.mjs (cwd: snapshot/decision/開発版)
+--- started: 2026-12-03T21:56:02Z
+8 core checks PASS
+--- exit: 0
+
+=== original:decision/decision.test.mjs
+--- command: node decision.test.mjs (cwd: snapshot/decision/開発版)
+--- started: 2026-12-03T21:56:02Z
+10 decision checks PASS
+10 linked route reassessment checks PASS
+--- exit: 0
+
+=== original:decision/language.test.mjs
+--- command: node language.test.mjs (cwd: snapshot/decision/開発版)
+--- started: 2026-12-03T21:56:02Z
+13 language and tool contract checks PASS
+--- exit: 0
+
+=== original:decision/reconcile.test.mjs
+--- command: node reconcile.test.mjs (cwd: snapshot/decision/開発版)
+--- started: 2026-12-03T21:56:02Z
+16 reconciliation integration checks PASS
+--- exit: 0
+
+=== original:decision/thinking.test.mjs
+--- command: node thinking.test.mjs (cwd: snapshot/decision/開発版)
+--- started: 2026-12-03T21:56:02Z
+16 thinking-core checks PASS
+--- exit: 0
+
+=== original:goals/core.test.mjs
+--- command: node core.test.mjs (cwd: snapshot/goals/開発版)
+--- started: 2026-12-03T21:56:02Z
+8 core checks PASS
+--- exit: 0
+
+=== original:goals/decision.test.mjs
+--- command: node decision.test.mjs (cwd: snapshot/goals/開発版)
+--- started: 2026-12-03T21:56:02Z
+10 decision checks PASS
+--- exit: 0
+
+=== original:goals/goal-catalog.test.mjs
+--- command: node goal-catalog.test.mjs (cwd: snapshot/goals/開発版)
+--- started: 2026-12-03T21:56:02Z
+7 goal catalog checks PASS
+--- exit: 0
+
+=== original:goals/language.test.mjs
+--- command: node language.test.mjs (cwd: snapshot/goals/開発版)
+--- started: 2026-12-03T21:56:02Z
+13 language and tool contract checks PASS
+--- exit: 0
+
+=== original:goals/reconcile.test.mjs
+--- command: node reconcile.test.mjs (cwd: snapshot/goals/開発版)
+--- started: 2026-12-03T21:56:02Z
+16 reconciliation integration checks PASS
+--- exit: 0
+
+=== original:goals/thinking.test.mjs
+--- command: node thinking.test.mjs (cwd: snapshot/goals/開発版)
+--- started: 2026-12-03T21:56:02Z
+16 thinking-core checks PASS
+--- exit: 0
+
+=== original:software/capability-inventory.test.mjs
+--- command: node capability-inventory.test.mjs (cwd: snapshot/software/開発版)
+--- started: 2026-12-03T21:56:02Z
+5 capability checks PASS
+--- exit: 0
+
+=== original:software/core.test.mjs
+--- command: node core.test.mjs (cwd: snapshot/software/開発版)
+--- started: 2026-12-03T21:56:02Z
+8 core checks PASS
+--- exit: 0
+
+=== original:software/decision.test.mjs
+--- command: node decision.test.mjs (cwd: snapshot/software/開発版)
+--- started: 2026-12-03T21:56:02Z
+10 decision checks PASS
+--- exit: 0
+
+=== original:software/language.test.mjs
+--- command: node language.test.mjs (cwd: snapshot/software/開発版)
+--- started: 2026-12-03T21:56:02Z
+13 language and tool contract checks PASS
+--- exit: 0
+
+=== original:software/reconcile.test.mjs
+--- command: node reconcile.test.mjs (cwd: snapshot/software/開発版)
+--- started: 2026-12-03T21:56:02Z
+16 reconciliation integration checks PASS
+--- exit: 0
+
+=== original:software/thinking.test.mjs
+--- command: node thinking.test.mjs (cwd: snapshot/software/開発版)
+--- started: 2026-12-03T21:56:02Z
+16 thinking-core checks PASS
+--- exit: 0
+
+=== original:lab/core.test.mjs
+--- command: node core.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:03Z
+8 core checks PASS
+--- exit: 0
+
+=== original:lab/decision.test.mjs
+--- command: node decision.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:03Z
+10 decision checks PASS
+--- exit: 0
+
+=== original:lab/document-core.test.mjs
+--- command: node document-core.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:03Z
+7 document coverage checks PASS
+--- exit: 0
+
+=== original:lab/fusion-core.test.mjs
+--- command: node fusion-core.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:05Z
+3 fusion compatibility checks PASS
+--- exit: 0
+
+=== original:lab/language.test.mjs
+--- command: node language.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:05Z
+13 language and tool contract checks PASS
+--- exit: 0
+
+=== original:lab/reconcile.test.mjs
+--- command: node reconcile.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:05Z
+16 reconciliation integration checks PASS
+--- exit: 0
+
+=== original:lab/thinking.test.mjs
+--- command: node thinking.test.mjs (cwd: snapshot/lab/開発版)
+--- started: 2026-12-03T21:56:05Z
+16 thinking-core checks PASS
+--- exit: 0
+
+=== minimax:開発版/decision.test.mjs
+--- command: node decision.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:05Z
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+--- exit: 0
+
+=== minimax:開発版/document-core.test.mjs
+--- command: node document-core.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:05Z
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+--- exit: 0
+
+=== minimax:開発版/document-run.test.mjs
+--- command: node document-run.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:11Z
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+--- exit: 0
+
+=== minimax:開発版/fusion-core.test.mjs
+--- command: node fusion-core.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:12Z
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+--- exit: 0
+
+=== minimax:開発版/intelligence-provider.test.mjs
+--- command: node intelligence-provider.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:13Z
+143 intelligence-provider contract checks PASS
+--- exit: 0
+
+=== minimax:開発版/learning-core.test.mjs
+--- command: node learning-core.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:13Z
+62 learning-core store, contamination, authority and separation checks PASS
+--- exit: 0
+
+=== minimax:開発版/model-backend.test.mjs
+--- command: node model-backend.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:13Z
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+--- exit: 0
+
+=== minimax:開発版/native-context.test.mjs
+--- command: node native-context.test.mjs (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:13Z
+37 native-context separation, retention and rejection checks PASS
+--- exit: 0
+
+=== minimax:開発版/tokenizer-measure.test.py
+--- command: python3 tokenizer-measure.test.py (cwd: impl/開発版)
+--- started: 2026-12-03T21:56:13Z
+28 tokenizer-measure checks PASS
+--- exit: 0
+

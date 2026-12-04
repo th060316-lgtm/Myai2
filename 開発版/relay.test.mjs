@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {encodeMessage,parseMessage,pending,promptFor} from "./relay-core.mjs";
+const m={kind:"request",from:"chatgpt",to:"anythingllm",key:"relay-fixture-01",replyTo:null,text:"甲😀乙"};
+const d=parseMessage({id:8,body:encodeMessage(m)});
+assert.equal(d.text,m.text);
+assert.equal(pending([d],8).existing,null);
+assert.ok(promptFor(d).includes(m.key));
+assert.equal(parseMessage({id:9,body:"unrelated"}),null);
+assert.throws(()=>encodeMessage({...m,to:"chatgpt"}));
+const reply={kind:"reply",from:"copilot",to:"anythingllm",key:m.key,replyTo:8,text:"reply",id:9};
+assert.equal(pending([d,reply],8).existing.id,9);
+assert.throws(()=>pending([d,reply,{...reply,id:10}],8));
+assert.throws(()=>pending([d],99));
+console.log("8 relay contract checks PASS");

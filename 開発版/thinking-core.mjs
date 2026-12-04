@@ -7,7 +7,7 @@ export function getParent(body,label) {
   return n;
 }
 
-export function collect(api,list,major){
+export function collect(api,list,major,medium){
   const pr=api("pulls/"+major);
   if(pr.state!=="open"||pr.number!==major)throw Error("Major is not an open matching PR");
   const l=getParent(pr.body,"Parent-Long-term"), lt=api("issues/"+l);
@@ -15,7 +15,7 @@ export function collect(api,list,major){
   const p=getParent(lt.body,"Parent-Project"), project=api("issues/"+p);
   if(p===l||p===major||l===major||project.pull_request||project.state!=="open"||project.number!==p)throw Error("Invalid Project");
   const linked=list("issues/"+p+"/sub_issues").some(x=>x.number===l);
-  const active=list("issues/"+major+"/comments").filter(x=>/^## Medium:/m.test(x.body)&&/^Status: ACTIVE[ \t]*$/m.test(x.body)&&x.body.includes("```myai-task"));
+  const active=list("issues/"+major+"/comments").filter(x=>(medium===undefined||x.id===medium)&&/^## Medium:/m.test(x.body)&&/^Status: ACTIVE[ \t]*$/m.test(x.body)&&x.body.includes("```myai-task"));
   if(active.length!==1)throw Error("Expected one active executable Medium for this scenario");
   const m=active[0];
   if(getParent(m.body,"Parent-Major")!==major)throw Error("Medium parent mismatch");

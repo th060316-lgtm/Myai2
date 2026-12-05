@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 export function reviewPremises(premises,rejectedIds){
  if(!Array.isArray(premises)||!Array.isArray(rejectedIds))throw Error("Premises and rejected IDs must be arrays");
  const map=new Map();
@@ -225,12 +226,15 @@ export function compareOutcomes(expected, observed, options = {}) {
  if(!observed || typeof observed !== "object" || Array.isArray(observed))
    throw new Error("Observed outcome must be an object");
  const unit = options.unit ?? expected.unit ?? null;
- const observedUnit = observed.unit ?? unit;
+ const observedUnit = observed.unit ?? null;
  if(unit && observedUnit && unit !== observedUnit)
    throw new Error("Unit mismatch: expected " + unit + ", observed " + observedUnit);
  const tolerance = options.tolerance ?? 0;
+ if (!Number.isFinite(tolerance)||tolerance<0) throw Error("Invalid tolerance");
  const items = [];
  let verified = 0, failed = 0, unverifiable = 0;
+ if (unit && !observedUnit) {items.push({key:"unit",expected:unit,observed:null,verdict:"NOT_OBSERVED"});unverifiable++;}
+ if (!unit && observedUnit) {items.push({key:"unit",expected:null,observed:observedUnit,verdict:"UNEXPECTED"});failed++;}
  for(const key of Object.keys(expected)) {
    if(key === "unit") continue;
    const e = expected[key], o = observed[key];
@@ -245,7 +249,7 @@ export function compareOutcomes(expected, observed, options = {}) {
      items.push({key, expected:e, observed:o, difference, tolerance, verdict:pass ? "MATCH" : "MISMATCH"});
      pass ? verified++ : failed++;
    } else {
-     const pass = String(e) === String(o);
+     const pass = isDeepStrictEqual(e,o);
      items.push({key, expected:e, observed:o, verdict:pass ? "MATCH" : "MISMATCH"});
      pass ? verified++ : failed++;
    }

@@ -1,3 +1,4 @@
+import {validTask} from "./thinking-core.mjs";
 export function discover(api,list){
  const prs=list("pulls?state=all&per_page=100");
  const rows=[], rejected=[], cache=new Map();
@@ -18,7 +19,7 @@ export function discover(api,list){
      if(status.length!==1)throw Error("Invalid Medium status");
      const contracts=[...c.body.matchAll(/```myai-task[ \t]*\r?\n([\s\S]*?)\r?\n```/g)];
      let executable=false;
-     if(contracts.length===1){const t=JSON.parse(contracts[0][1]);executable=typeof t.goal==="string"&&!!t.goal.trim()&&Array.isArray(t.rows)&&!!t.expected&&typeof t.expected==="object";}
+     if(contracts.length===1){const t=JSON.parse(contracts[0][1]);executable=validTask(t);}
      media.push({id:c.id,status:status[0][1],title:c.body.match(/^## Medium:\s*(.*)$/m)?.[1],executable:live&&status[0][1]==="ACTIVE"&&executable});
     }catch(e){rejected.push({major:m,medium:c.id,reason:String(e.message)});}
    }

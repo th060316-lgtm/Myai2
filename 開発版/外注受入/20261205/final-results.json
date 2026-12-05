@@ -1,0 +1,458 @@
+[
+  {
+    "name": "syntax-learning-core.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-hq-direct.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-goal-catalog.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-upgrade.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-run.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-goal-catalog.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-intelligence-provider-stub.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-fixtures.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-thinking-mcp.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-native-context-bench.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-document-run.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-reconcile-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-relay.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-intake-mcp.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-model-backend.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-document-run.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-learning-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-capability-inventory.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-document-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-thinking-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-model-backend.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-host-contract.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-hotline.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-relay-direct.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-core.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-relay-mcp.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-fusion-lab.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-native-context.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-judgment-bench.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-fusion-core.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-model-eval.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-core.expanded.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-decision.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-round2-regression.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-thinking.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-document-core.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-intelligence-provider.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-install-mcp.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-language-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-machine-qa.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-language.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-fusion-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-hotline-queue.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-g60_integration_test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-capability-inventory.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-software-adapters.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-language-bench.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-reconcile.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-relay-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-hotline-queue.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-decision-core.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "syntax-intelligence-provider.test.mjs",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "learning-core.test.mjs",
+    "exit": 0,
+    "stdout": "62 learning-core store, contamination, authority and separation checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "goal-catalog.test.mjs",
+    "exit": 0,
+    "stdout": "7 goal catalog checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "relay.test.mjs",
+    "exit": 0,
+    "stdout": "8 relay contract checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "intake-mcp.test.mjs",
+    "exit": 0,
+    "stdout": "MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "document-run.test.mjs",
+    "exit": 0,
+    "stdout": "40 document-run ingest, resume, DOCX, corruption and CLI checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "capability-inventory.test.mjs",
+    "exit": 0,
+    "stdout": "5 capability checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "model-backend.test.mjs",
+    "exit": 0,
+    "stdout": "49 model-backend inventory, cloud block, loopback policy and transport checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "core.test.mjs",
+    "exit": 0,
+    "stdout": "8 core checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "native-context.test.mjs",
+    "exit": 0,
+    "stdout": "37 native-context separation, retention and rejection checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "fusion-core.test.mjs",
+    "exit": 0,
+    "stdout": "3 fusion compatibility checks PASS\n105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "core.expanded.test.mjs",
+    "exit": 0,
+    "stdout": "PASS core ops >= 12\nPASS group_sum pass\nPASS independentVerify used\nPASS host denies snapshot drift\nPASS path outside denied\nPASS path inside allowed\nPASS safe_write\nPASS safe_read hash match\nPASS verify_artifact\nPASS collision detected\nPASS ledger append\nPASS ledger query has entries\nPASS ledger detects incomplete\nPASS catalog 46\nPASS composite chains >= 3\nPASS composite chain runs\nPASS composite has evidence\n  chain detail: PASS git:PASS,node:PASS,python313:PASS\nPASS default caps include 8 MCP\nPASS dynamic register\nPASS invoke_adapter node\n{\n  \"status\": \"ALL_PASS\",\n  \"passed\": 20,\n  \"failed\": 0,\n  \"note\": \"Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed.\"\n}\n",
+    "stderr": ""
+  },
+  {
+    "name": "decision.test.mjs",
+    "exit": 0,
+    "stdout": "10 decision checks PASS\n10 linked route reassessment checks PASS\n33 decision, contamination, recomputation, evidence and outcome checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "round2-regression.test.mjs",
+    "exit": 0,
+    "stdout": "Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS\nProvider traversal, authority and failed-ledger regressions PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "thinking.test.mjs",
+    "exit": 0,
+    "stdout": "16 thinking-core checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "document-core.test.mjs",
+    "exit": 0,
+    "stdout": "7 document coverage checks PASS\n34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "language.test.mjs",
+    "exit": 0,
+    "stdout": "13 language and tool contract checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "hotline-queue.test.mjs",
+    "exit": 0,
+    "stdout": "11 HOTLINE QUEUE CHECKS PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "reconcile.test.mjs",
+    "exit": 0,
+    "stdout": "16 reconciliation integration checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "intelligence-provider.test.mjs",
+    "exit": 0,
+    "stdout": "144 intelligence-provider contract checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "tokenizer-measure.test.py",
+    "exit": 0,
+    "stdout": "28 tokenizer-measure checks PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "hotline.mjs-self-test",
+    "exit": 0,
+    "stdout": "12 HOTLINE CONTRACT CHECKS PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "hq-direct.mjs-self-test",
+    "exit": 0,
+    "stdout": "9 HQ DIRECT CONTRACT CHECKS PASS\n",
+    "stderr": ""
+  },
+  {
+    "name": "relay-direct.mjs-self-test",
+    "exit": 0,
+    "stdout": "UTF8 NODE ROUND TRIP PASS; RPC error handling PASS\n",
+    "stderr": ""
+  }
+]

@@ -24,7 +24,7 @@ function run(cmd, args = [], opts = {}) {
       cwd: opts.cwd || WORK
     });
     return {
-      started: true, exit: r.status, signal: r.signal,
+      started: !r.error, exit: r.status, signal: r.signal,
       stdout: (r.stdout || "").trim(), stderr: (r.stderr || "").trim(),
       error: r.error ? String(r.error.message) : null, ms: 0
     };
@@ -110,10 +110,12 @@ function detect(item, overrides = {}) {
     inkscape: ["inkscape"], krita: ["krita"],
     shotcut: ["shotcut"], audacity: ["audacity"],
     jupyter: ["jupyter"], "mcp-python": ["python", "python3"],
-    playwright: ["playwright", "npx"]
+    playwright: ["playwright"]
   };
   const names = candidates[item.key] || [item.key];
-  const p = which(names);
+  const official=canonical.find(x=>x.id===item.id);
+  const hints=official?.hint?[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA].filter(Boolean).map(r=>join(r,official.hint)):[];
+  const p = which([...names,...(official?.command?[official.command]:[])])||hints.find(x=>existsSync(x));
   return p ? { path: p, source: "path" } : { path: null, source: "not_found" };
 }
 
@@ -132,7 +134,7 @@ function makeResult(item, phase, ok, detail, evidence = {}) {
 function cliCompute(item, exe, args, expected = "323") {
   if (!exe) return makeResult(item, "execute", false, "executable not found");
   const r = run(exe, args);
-  const pass = r.exit === 0 && r.stdout.includes(expected);
+  const pass = r.exit === 0 && r.stdout.trim() === expected;
   return makeResult(item, "execute", pass, pass ? "compute ok" : `exit=${r.exit} out=${r.stdout.slice(0,100)}`, { stdout: r.stdout.slice(0,200), expected });
 }
 
@@ -202,16 +204,16 @@ adapters.jdk21 = (item, det) => {
 };
 adapters["7z"] = (item, det) => {
   if (!det.path) return makeResult(item, "execute", false, "7z not found");
-  const src = join(WORK, "t.txt");
+  const src = join(WORK, randomUUID()+".txt");
   writeFileSync(src, "payload-" + randomUUID());
-  const arch = join(WORK, "t.7z");
+  const arch = join(WORK, randomUUID()+".7z");
   const r1 = run(det.path, ["a", arch, src]);
   const r2 = run(det.path, ["t", arch]);
   return makeResult(item, "execute", r1.exit === 0 && r2.exit === 0, "archive+test");
 };
 adapters.ffmpeg = (item, det) => {
   if (!det.path) return makeResult(item, "execute", false, "ffmpeg not found");
-  const out = join(WORK, "tone.wav");
+  const out = join(WORK, randomUUID()+".wav");
   const r = run(det.path, ["-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=0.1", out], { timeout: 15000 });
   const ok = r.exit === 0 && existsSync(out);
   return makeResult(item, "execute", ok, ok ? "sine wav generated" : (r.stderr || r.error || "").slice(0, 150));
@@ -252,10 +254,10 @@ function notRunWin(item, reason = "Windows/real-app required; current env cannot
 });
 
 // Fallbacks for remaining
-adapters.krita = (item, det) => det.path ? makeResult(item, "execute", true, "detected " + det.path) : makeResult(item, "execute", false, "NOT_RUN: krita binary not in PATH");
-adapters.inkscape = (item, det) => det.path ? makeResult(item, "execute", true, "detected") : makeResult(item, "execute", false, "NOT_RUN: inkscape not in PATH");
-adapters.shotcut = (item, det) => det.path ? makeResult(item, "execute", true, "detected") : makeResult(item, "execute", false, "NOT_RUN: shotcut not in PATH");
-adapters.audacity = (item, det) => det.path ? makeResult(item, "execute", true, "detected") : makeResult(item, "execute", false, "NOT_RUN: audacity not in PATH");
+adapters.krita = (item, det) => det.path ? makeResult(item, "execute", false, "NOT_RUN: detection only " + det.path) : makeResult(item, "execute", false, "NOT_RUN: krita binary not in PATH");
+adapters.inkscape = (item, det) => det.path ? makeResult(item, "execute", false, "NOT_RUN: detection only") : makeResult(item, "execute", false, "NOT_RUN: inkscape not in PATH");
+adapters.shotcut = (item, det) => det.path ? makeResult(item, "execute", false, "NOT_RUN: detection only") : makeResult(item, "execute", false, "NOT_RUN: shotcut not in PATH");
+adapters.audacity = (item, det) => det.path ? makeResult(item, "execute", false, "NOT_RUN: detection only") : makeResult(item, "execute", false, "NOT_RUN: audacity not in PATH");
 adapters.libreoffice = (item, det) => {
   if (!det.path) return makeResult(item, "execute", false, "NOT_RUN: soffice not in PATH");
   const r = run(det.path, ["--version"]);
@@ -288,14 +290,85 @@ adapters["mcp-python"] = (item) => {
   const r = run("python3", ["-c", "import mcp; print(getattr(mcp,'__version__','ok'))"]);
   return makeResult(item, "execute", r.exit === 0, r.stdout || "mcp package missing");
 };
-adapters.playwright = (item) => {
-  const r = run("npx", ["playwright", "--version"], { timeout: 20000 });
-  return makeResult(item, "execute", r.exit === 0, r.stdout || r.error || "npx playwright missing");
+adapters.playwright = (item, det) => {
+  // No implicit npx download. Prefer already-installed local binary only.
+  const local = which(["playwright"]);
+  if (!local) return makeResult(item, "execute", false, "NOT_RUN: playwright binary not preinstalled (npx implicit DL forbidden)");
+  const r = run(local, ["--version"], { timeout: 15000 });
+  return makeResult(item, "execute", r.exit === 0, r.stdout || r.error || "version failed", { path: local });
 };
 
+// Functional evidence is distinct from version/import probes.
+const versionOnly=new Set(["git-lfs","gh","tesseract","ollama","vscode","godot","libreoffice","jupyter","faster-whisper","openai-whisper","mcp-python","playwright"]);
+const originalExecute=Object.fromEntries([...versionOnly].filter(k=>adapters[k]).map(k=>[k,adapters[k]]));
+for(const [k,fn] of Object.entries(originalExecute))adapters[k]=(item,det)=>{
+  const r=fn(item,det);return r.status==="PASS"?{...r,status:"NOT_RUN",phase:"probe",detail:"NOT_RUN: version/import only; "+r.detail}:r;
+};
+function isolated(item,det,fn){if(!det.path)return makeResult(item,"execute",false,"NOT_RUN: not located");const dir=join(WORK,randomUUID());mkdirSync(dir);try{return fn(dir);}catch(e){return makeResult(item,"execute",false,String(e.message));}}
+adapters.cmake=(item,det)=>isolated(item,det,dir=>{const f=join(dir,"calc.cmake");writeFileSync(f,"math(EXPR V \"17*19\")\nfile(WRITE result.txt \"${V}\")\n");const r=run(det.path,["-P",f],{cwd:dir});const result=existsSync(join(dir,"result.txt"))?readFileSync(join(dir,"result.txt"),"utf8"):null;return makeResult(item,"execute",r.exit===0&&result==="323","CMake script output",{result});});
+adapters.ninja=(item,det)=>isolated(item,det,dir=>{const node=process.execPath.replaceAll("$","$$");writeFileSync(join(dir,"build.ninja"),`rule calc\n  command = "${node}" -e "require('fs').writeFileSync('result.txt',String(17*19))"\nbuild result.txt: calc\n`);const r=run(det.path,["-f","build.ninja"],{cwd:dir});const result=existsSync(join(dir,"result.txt"))?readFileSync(join(dir,"result.txt"),"utf8"):null;return makeResult(item,"execute",r.exit===0&&result==="323","Ninja output",{result});});
+adapters["duckdb-py"]=(item,det)=>{const exe=det.path||which(["python3.13","python3.12","python","python3"]);return cliCompute(item,exe,["-c","import duckdb; print(duckdb.sql('select 17*19').fetchone()[0])"]);};
+adapters.jdk21=(item,det)=>isolated(item,det,dir=>{const f=join(dir,"Calc.java");writeFileSync(f,"class Calc { public static void main(String[] a) { System.out.print(17*19); } }");const v=run(det.path,["-version"]),r=run(det.path,[f],{cwd:dir});return makeResult(item,"execute",v.exit===0&&/version \"?21(?:\.|\")/.test(v.stderr+v.stdout)&&r.exit===0&&r.stdout.trim()==="323","Java source execution",{version:v.stderr,output:r.stdout});});
 // Public API
+
+// --- Composite chains (3+ real software) with failure recovery + evidence ---
+const COMPOSITE_CHAINS = [
+  {
+    id: "git-node-python",
+    name: "git + node + python compute chain",
+    steps: ["git", "node", "python313"],
+    recovery: ["python312"]
+  },
+  {
+    id: "ffmpeg-python-node",
+    name: "ffmpeg probe + python + node",
+    steps: ["ffmpeg", "python313", "node"],
+    recovery: ["python312"]
+  },
+  {
+    id: "cmake-ninja-node",
+    name: "cmake + ninja + node",
+    steps: ["cmake", "ninja", "node"],
+    recovery: []
+  }
+];
+
+export function listCompositeChains() {
+  return COMPOSITE_CHAINS.map(c => ({ id: c.id, name: c.name, steps: c.steps.slice(), recovery: (c.recovery||[]).slice() }));
+}
+
+export function runCompositeChain(chainIdOrObj, overrides = {}) {
+ const chain=typeof chainIdOrObj==="string"?COMPOSITE_CHAINS.find(c=>c.id===chainIdOrObj):chainIdOrObj;
+ if(!chain)throw Error("unknown composite chain");
+ const steps=[];let completed=0;
+ for(const key of chain.steps){let r=executeOne(key,overrides);steps.push(r);
+   if(r.status!=="PASS"&&key==="python313"&&chain.recovery?.includes("python312")){r=executeOne("python312",overrides);steps.push({...r,recovery:true,replaces:key});}
+   if(r.status!=="PASS")break;completed++;
+ }
+ return {id:chain.id,name:chain.name,status:completed===chain.steps.length?"PASS":"FAIL",steps,evidence:{completed,required:chain.steps.length,scope:"ordered independent capability probes, not shared-artifact workflow",hashes:steps.map(r=>sha256(JSON.stringify(r)))},ts:new Date().toISOString()};
+}
+
+export function runAllCompositeChains(overrides = {}) {
+  return COMPOSITE_CHAINS.map(c => {
+    try { return runCompositeChain(c, overrides); }
+    catch (e) { return { id: c.id, status: "FAIL", detail: e.message }; }
+  });
+}
+
+const canonical=JSON.parse(readFileSync(new URL('./software-catalog.json',import.meta.url),'utf8'));
+export function executeSharedWorkflow(){
+ const dir=join(WORK,'workflow-'+randomUUID());mkdirSync(dir);const input=[{category:'A',amount:7},{category:'B',amount:3},{category:'A',amount:5}];writeFileSync(join(dir,'input.json'),JSON.stringify(input));
+ const steps=[];const node=process.execPath;const py=detect(CATALOG.find(x=>x.id===6)).path||detect(CATALOG.find(x=>x.id===7)).path;const git=detect(CATALOG.find(x=>x.id===3)).path;
+ if(!py||!git)return {status:'NOT_RUN',reason:'Existing Python and Git required for this particular route',steps};
+ const invoke=(name,exe,args)=>{const r=run(exe,args,{cwd:dir});steps.push({name,exit:r.exit,error:r.error,stdout:r.stdout});if(r.exit!==0)throw Error(name+' failed');};
+ try{invoke('Node',node,['-e',"const f=require('fs');const rows=JSON.parse(f.readFileSync('input.json'));f.writeFileSync('rows.json',JSON.stringify(rows.map(x=>[x.category,x.amount])))"]);
+ invoke('Python',py,['-c',"import json; from collections import defaultdict; s=defaultdict(int); [s.__setitem__(k,s[k]+v) for k,v in json.load(open('rows.json'))]; json.dump(dict(s),open('result.json','w'),sort_keys=True)"]);
+ invoke('Git init',git,['init','-q']);invoke('Git stage',git,['add','input.json','rows.json','result.json']);invoke('Git readback',git,['show',':result.json']);
+ const independent={};for(const x of input)independent[x.category]=(independent[x.category]||0)+x.amount;const actual=JSON.parse(steps.at(-1).stdout);const match=JSON.stringify(actual)===JSON.stringify(independent);const raw=readFileSync(join(dir,'result.json'));const bytesMatch=steps.at(-1).stdout===raw.toString('utf8');return {status:match&&bytesMatch?'PASS':'FAIL',steps,actual,expected:independent,artifactSHA256:sha256(raw),sharedArtifacts:['input.json','rows.json','result.json'],directory:dir};
+ }catch(e){return {status:'FAIL',steps,reason:String(e.message),directory:dir};}
+}
 export function listCatalog() {
-  return CATALOG.map(c => ({ id: c.id, name: c.name, key: c.key, kind: c.kind, platform: c.platform }));
+  return CATALOG.map(c => ({...canonical.find(x=>x.id===c.id), adapterKey:c.key,kind:c.kind,platform:c.platform}));
 }
 
 export function detectAll(overrides = {}) {
@@ -306,7 +379,7 @@ export function detectAll(overrides = {}) {
 }
 
 export function executeOne(idOrKey, overrides = {}) {
-  const item = CATALOG.find(c => c.id === idOrKey || c.key === idOrKey);
+  const item = CATALOG.find(c => c.id === idOrKey || c.key === idOrKey || canonical.find(x=>x.id===c.id)?.key===idOrKey);
   if (!item) throw Error("Unknown software id/key: " + idOrKey);
   const det = detect(item, overrides);
   const fn = adapters[item.key] || ((it) => makeResult(it, "execute", false, "no adapter implemented"));

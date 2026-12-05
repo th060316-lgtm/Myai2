@@ -63,9 +63,9 @@ export function detectEncoding(bytes){
 
 export function decodeText(bytes){
  const enc=detectEncoding(bytes);
- if(!enc.valid)throw new Error("Source is not valid UTF-8: "+enc.error);
+ if(!enc.valid)throw new Error("Source encoding invalid: "+enc.error);
  const offset=enc.bom==="UTF-8"?3:enc.bom?2:0;
- return { text: new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(offset)), encoding:enc };
+ return { text: new TextDecoder(enc.encoding.toLowerCase(),{fatal:true}).decode(bytes.subarray(offset)), encoding:enc };
 }
 
 // ------------------------------------------------------------------- DOCX

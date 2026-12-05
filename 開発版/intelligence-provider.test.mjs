@@ -115,7 +115,7 @@ const context = {
 
   const noAuth = createIntelligenceProvider({...makeHost(), authorize: undefined});
   const res = await noAuth.execute({operationId:"model.inventory", input:{}, context});
-  ok(res.evidence.some(e => /authority was not checked/.test(e.statement ?? "")),
+  ok(res.status === "BLOCKED" && res.unresolved.some(e => /authority was not checked/.test(e)),
     "a missing authorize function is reported, not silently assumed");
 }
 
@@ -287,8 +287,8 @@ let documentId = null;
 
 // -------------------------------------------------------- learning.reassess
 {
-  const p = createIntelligenceProvider(makeHost());
-  const res = await p.execute({
+  const p = createIntelligenceProvider(makeHost({allowTrustedOutcomeEvidence:true}));
+  const request = {
     operationId:"learning.reassess",
     input:{
       premises:[{id:"p1", statement:"前提", status:"verified", evidenceRef:"log", dependsOn:[]}],
@@ -297,7 +297,10 @@ let documentId = null;
       outcomes:{expected:{latency:10}, observed:{latency:99}, premiseByField:{latency:"p1"}, ref:"run-1"}
     },
     context
-  });
+  };
+  const res=await p.execute(request);
+  const untrusted=await createIntelligenceProvider(makeHost()).execute(request);
+  ok(untrusted.result.demotedIds.length===0,"model-supplied independent evidence is advisory only");
   ok(res.status === "SUCCEEDED", "reassessment succeeds");
   ok(res.result.outcomeVerification.verdict === "CONTRADICTED", "the outcome is verified first");
   ok(res.result.demotedIds.includes("p1"), "the contradicted premise is demoted");

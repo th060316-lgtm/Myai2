@@ -49,7 +49,7 @@ export const SCORERS = {
     return {score:names.length ? okCount / names.length : 0, max:1, details:{fields:results}};
   },
   numeric_within(output, task) {
-    const v = Number(String(output ?? "").replace(/[^0-9.\-]/g, ""));
+    const raw=String(output??"").trim();const v=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)?Number(raw):NaN;
     if(!Number.isFinite(v)) return {score:0, max:1, details:{parsed:null}};
     const tol = task.tolerance ?? 0;
     return {score:Math.abs(v - task.expected) <= tol ? 1 : 0, max:1, details:{parsed:v, expected:task.expected, tolerance:tol}};
@@ -79,13 +79,13 @@ export function scoreTask(task, output) {
 export function detectLeakage({evaluation = [], training = []} = {}) {
  const trainKeys = new Map();
  for(const t of training) {
-   const key = contentKey(t.content ?? t.prompt ?? t.statement ?? "");
+   const key = contentKey(t.content ?? t.prompt ?? t.input ?? t.statement ?? "");
    if(!trainKeys.has(key)) trainKeys.set(key, []);
    trainKeys.get(key).push(t.id ?? null);
  }
  const leaked = [];
  for(const e of evaluation) {
-   const key = contentKey(e.content ?? e.prompt ?? e.statement ?? "");
+   const key = contentKey(e.content ?? e.prompt ?? e.input ?? e.statement ?? "");
    if(trainKeys.has(key)) leaked.push({id:e.id ?? null, key, alsoInTraining:trainKeys.get(key)});
  }
  return {leaked, leakedCount:leaked.length, separation:leaked.length === 0 ? "CLEAN" : "LEAKAGE_DETECTED"};
@@ -102,7 +102,8 @@ export async function runEvaluation(options = {}) {
  if(!Array.isArray(tasks) || !tasks.length) throw new Error("No tasks supplied");
  if(typeof runCandidate !== "function") throw new Error("runCandidate is required");
  const set = evaluationSet ?? tasks;
- const leakage = detectLeakage({evaluation:set, training:trainingSet});
+ const leakage = detectLeakage({evaluation:[...set,...(evaluationSet?tasks:[])], training:trainingSet});
+ if(new Set(candidates.map(c=>c.id)).size!==candidates.length||new Set(tasks.map((t,i)=>t.id??i)).size!==tasks.length)throw Error("Duplicate evaluation identity");
  if(leakage.leakedCount) {
    throw new Error("Evaluation set overlaps the training set (" + leakage.leakedCount + " items). Held-out comparison would be contaminated.");
  }
@@ -133,7 +134,7 @@ export async function runEvaluation(options = {}) {
        scorer:task.scorer ?? "exact_match",
        output,
        error,
-       objective:scored ? scored.objective : null,
+       objective:scored ? scored.objective : error ? 0 : null,
        max:scored ? scored.max : null,
        details:scored ? scored.details : null,
        subjective:{status:"NOT_SCORED_HERE"},

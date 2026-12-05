@@ -1,3 +1,4 @@
+import {pathToFileURL} from "node:url";
 // native-context-bench.mjs — MiniMax-owned (03 §MiniMax所有 / M2-3)
 // Extended from PR #11 (c7fde14). The original CLI contract and output fields
 // are preserved. What is added is the explicit separation of:
@@ -141,7 +142,7 @@ export async function runNativeContextBench(model, contexts, options = {}) {
 
   const usable = rows.filter(r => !r.error);
   const summary = {
-    largestUsableContext: usable.length ? Math.max(...usable.filter(r => r.canariesAnswered === 3).map(r => r.requestedContext)) : null,
+    largestUsableContext: usable.some(r=>r.canariesAnswered===3) ? Math.max(...usable.filter(r => r.canariesAnswered === 3).map(r => r.requestedContext)) : null,
     largestContextTested: usable.length ? Math.max(...usable.map(r => r.requestedContext)) : null,
     fullyRecalledAt: usable.filter(r => r.canariesAnswered === 3).map(r => r.requestedContext),
     partiallyRecalledAt: usable.filter(r => r.canariesAnswered > 0 && r.canariesAnswered < 3).map(r => r.requestedContext),
@@ -178,7 +179,7 @@ async function main() {
   console.log(JSON.stringify(out, null, 2));
 }
 
-if(process.argv[1] && import.meta.url.endsWith(path_basename(process.argv[1]))) {
+if(process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
 function path_basename(p){ return p.split(/[\\/]/).pop(); }

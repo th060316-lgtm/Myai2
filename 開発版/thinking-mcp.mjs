@@ -8,13 +8,18 @@
 import { reviewPremises, compareRoutes, assessDecision } from "./decision-core.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, unlinkSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, unlinkSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { collect, publicContext, assess, makeDispatcher } from "./thinking-core.mjs";
 import { execute } from "./core.mjs";
 import { lookupTerms, sourcePage } from "./language-core.mjs";
 import { discover, choose } from "./goal-catalog.mjs";
+import { createIntelligenceProvider,createLocalModelRouter } from './intelligence-provider.mjs';
+import { createHostAuthorize,createOperationRegistry } from './host-contract.mjs';
+import { listCatalog,executeOne,runCompositeChain,executeSharedWorkflow } from './software-adapters.mjs';
+import { inventory } from './capability-inventory.mjs';
+import { createExperienceStore } from './learning-core.mjs';
 
 const repo = process.env.MYAI2_REPO;
 const ghPath = process.env.MYAI2_GH || "gh";
@@ -32,13 +37,11 @@ const hash = s => createHash("sha256").update(s).digest("hex");
 
 // Persistent selections & snapshots (survive restart)
 function loadJson(path, fallback) {
-  try {
-    if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
-  } catch {}
+  if (existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
   return fallback;
 }
 function saveJson(path, data) {
-  writeFileSync(path, JSON.stringify(data, null, 2), "utf8");
+  const tmp=path+"."+randomUUID()+".tmp";writeFileSync(tmp,JSON.stringify(data,null,2),{encoding:"utf8",flag:"wx"});renameSync(tmp,path);
 }
 let selections = new Map(Object.entries(loadJson(selectionFile, {})));
 let snapshotStore = loadJson(snapshotFile, {});
@@ -54,7 +57,7 @@ function persistSnapshots() {
 
 function gh(...args) {
   if (offlineMode) throw Error("OFFLINE: GitHub API unavailable; use cached snapshot or reconnect");
-  return execFileSync(ghPath, args, {
+  return execFileSync(/\.(?:cjs|mjs)$/.test(ghPath)?process.execPath:ghPath, /\.(?:cjs|mjs)$/.test(ghPath)?[ghPath,...args]:args, {
     encoding: "utf8", timeout: 60000, maxBuffer: 8 * 1024 * 1024,
     windowsHide: true, stdio: ["ignore", "pipe", "pipe"]
   });
@@ -66,8 +69,8 @@ function current(snapshot) {
   const id = selections.get(snapshot);
   if (!id) throw Error("Unknown snapshot; refresh context");
   // Prefer cached if offline or available
-  if (offlineMode && snapshotStore[snapshot]?.linked) {
-    const { cachedAt, authority, ...cached } = snapshotStore[snapshot];
+  if (offlineMode && snapshotStore[snapshot]?.linked && snapshotStore[snapshot]?.cacheRepo===repo) {
+    const { cachedAt, authority, cacheRepo, ...cached } = snapshotStore[snapshot];
     return cached;
   }
   if (offlineMode) throw Error("OFFLINE and no cached body for snapshot " + snapshot);
@@ -75,7 +78,7 @@ function current(snapshot) {
   if (!s.linked) throw Error("Native parent unverified");
   // Do not overwrite the historical snapshot with newly changed sources.
   if (publicContext(s, hash).snapshot === snapshot) {
-    snapshotStore[snapshot] = { ...s, cachedAt: new Date().toISOString(), authority: id };
+    snapshotStore[snapshot] = { ...s, cachedAt: new Date().toISOString(), authority: id, cacheRepo:repo };
     persistSnapshots();
   }
   return s;
@@ -85,7 +88,7 @@ function selectContext(major, medium) {
   let catalog;
   try {
     catalog = offlineMode && Object.keys(snapshotStore).length
-      ? { rows: Object.values(snapshotStore).filter(x => x.ids).map(s => ({
+      ? { rows: Object.values(snapshotStore).filter(x => x.ids&&x.cacheRepo===repo).map(s => ({
           project: s.ids.project, longTerm: s.ids.longTerm, major: s.ids.major,
           title: s.majorTitle || "", state: "open", live: true,
           media: [{ id: s.ids.medium, status: "ACTIVE", executable: true }]
@@ -99,22 +102,22 @@ function selectContext(major, medium) {
   if (id.status) return { ...id, catalog, offline: offlineMode };
   const s = offlineMode && snapshotStore[Object.keys(snapshotStore).find(k => {
     const c = snapshotStore[k];
-    return c.ids?.major === id.major && c.ids?.medium === id.medium;
+    return c.cacheRepo===repo&&c.ids?.major === id.major && c.ids?.medium === id.medium;
   })]
     ? snapshotStore[Object.keys(snapshotStore).find(k => {
         const c = snapshotStore[k];
-        return c.ids?.major === id.major && c.ids?.medium === id.medium;
+        return c.cacheRepo===repo&&c.ids?.major === id.major && c.ids?.medium === id.medium;
       })]
     : collect(api, list, id.major, id.medium);
   if (!s.linked) throw Error("Native parent unverified");
-  const { cachedAt, authority, ...source } = s;
+  const { cachedAt, authority, cacheRepo, ...source } = s;
   const c = publicContext(source, hash);
   selections.set(c.snapshot, id);
   if (selections.size > 256) {
     const first = selections.keys().next().value;
     selections.delete(first);
   }
-  snapshotStore[c.snapshot] = { ...s, cachedAt: new Date().toISOString(), authority: id };
+  snapshotStore[c.snapshot] = { ...s, cachedAt: new Date().toISOString(), authority: id, cacheRepo:repo };
   persistSelections();
   persistSnapshots();
   return offlineMode ? {...c, offline:true, currentSourceVerified:false} : c;
@@ -147,7 +150,7 @@ function inheritAuthority(parentAuth, childClaim) {
 
 const handlers = {
   myai2_context: ({ detail = "full", major, medium } = {}) => {
-    if (detail === "catalog") return offlineMode ? {offline:true, currentSourceVerified:false, snapshots:Object.entries(snapshotStore).map(([snapshot,s])=>({snapshot,ids:s.ids,head:s.head,cachedAt:s.cachedAt}))} : discover(api, list);
+    if (detail === "catalog") return offlineMode ? {offline:true, currentSourceVerified:false, snapshots:Object.entries(snapshotStore).filter(([,s])=>s.cacheRepo===repo).map(([snapshot,s])=>({snapshot,ids:s.ids,head:s.head,cachedAt:s.cachedAt}))} : discover(api, list);
     const c = selectContext(major, medium);
     if (!c.snapshot) return c;
     if (detail === "full") return c;
@@ -175,6 +178,7 @@ const handlers = {
     const s = current(snapshot);
     const context = publicContext(s, hash);
     if (snapshot !== context.snapshot) throw Error("Goal snapshot changed; refresh context and replan");
+    if(s.task.kind==="capability")throw Error("Use myai2_run for capability tasks");
     const outcome = assess(s, candidates, execute);
     let unchanged = false;
     try { unchanged = !offlineMode && publicContext(current(snapshot), hash).snapshot === snapshot; } catch {}
@@ -279,6 +283,8 @@ handlers.myai2_decision_history = () => readdirSync(storage)
 handlers.myai2_next_small = ({ snapshot, constraints = {} }) => {
   const s = current(snapshot);
   const candidates = [];
+  if(publicContext(s,hash).snapshot!==snapshot)throw Error("Snapshot changed");
+  if(s.task.kind==='capability')return {snapshot,candidates:s.task.operations.map(operationId=>({id:randomUUID(),operationId,goal:s.task.goal})),selected:null,note:'Select based on actual goal, requirements and evidence; no automatic first-choice acceptance.'};
   // Derive practical next Small from residual / acceptance gaps
   const residual = s.task?.residual || s.task?.acceptanceGaps || [];
   for (const r of residual) {
@@ -307,7 +313,43 @@ handlers.myai2_next_small = ({ snapshot, constraints = {} }) => {
   };
 };
 
+// Runtime is scoped to the selected, host-read Medium. Model inputs never supply authority or executable overrides.
+const workspace=join(storage,'workspace-'+hash(repo).slice(0,16));mkdirSync(workspace,{recursive:true});
+const receiptDir=join(workspace,'receipts');mkdirSync(receiptDir,{recursive:true});
+const extraOps=[{id:'software.inventory',description:'Discover all 46 canonical software items; detection is not acceptance.'},{id:'software.execute',description:'Run one bounded functional probe; id is the canonical numeric software id.'},{id:'software.chain',description:'Run a registered multi-tool probe chain; not shared-artifact acceptance.'},{id:'software.workflow',description:'Run shared-artifact Node/Python/Git workflow with independent recomputation.'},{id:'learning.history',description:'Read persisted execution and failure records.'}];
+const modelRouter=createLocalModelRouter({config:process.env.MYAI2_LOCAL_BACKENDS?{backends:JSON.parse(process.env.MYAI2_LOCAL_BACKENDS)}:{}});
+const providerOps=createIntelligenceProvider().listOperations();
+const registry=createOperationRegistry([...providerOps,...extraOps]);
+const exposed=new Set([...providerOps,...extraOps].map(x=>x.id));
+function boundTask(snapshot){const s=current(snapshot);if(publicContext(s,hash).snapshot!==snapshot)throw Error('Snapshot changed; refresh context');if(s.task.kind!=='capability')throw Error('Select a capability Medium');return s;}
+handlers.myai2_capabilities=({snapshot})=>{const s=boundTask(snapshot);return {snapshot,operations:registry.list().filter(x=>exposed.has(x.id)&&s.task.operations.includes(x.id)),software:listCatalog(),workspace};};
+handlers.myai2_run=async ({snapshot,operationId,input={},reason,goalContribution})=>{
+ const s=boundTask(snapshot);if(!exposed.has(operationId)||!s.task.operations.includes(operationId))throw Error('Operation not authorized by current task');
+ if(typeof reason!=='string'||!reason.trim()||typeof goalContribution!=='string'||!goalContribution.trim())throw Error('Reason and goal contribution required');
+ const id=randomUUID(),ctx={ids:{...s.ids,small:id},snapshot,head:s.head,requestId:id,authority:'host-derived',route:'local_execute'};
+ const authorize=createHostAuthorize({snapshot,ids:s.ids,allowedRoots:[workspace],capabilities:s.task.operations});
+ const receipt=(e)=>{const rid=randomUUID();writeFileSync(join(receiptDir,rid+'.json'),JSON.stringify(e,null,2),{encoding:'utf8',flag:'wx'});return rid;};
+ const provider=createIntelligenceProvider({workspaceRoot:workspace,storageRoot:workspace,authorize,runModel:(r,signal)=>modelRouter.runModel(r,signal),recordEvidence:receipt,runEvaluation:async ({candidate,task,options})=>{const res=await modelRouter.runModel({model:candidate.model??candidate.id,backend:candidate.backend,messages:[{role:'user',content:String(task.prompt??task.input??task.content??'')}],options});return {output:res.message,measurements:res.measurements,modelIdentity:res.modelIdentity,error:res.status==='SUCCEEDED'?null:JSON.stringify(res.unresolved)};}});
+ let out;
+ try{
+ const grant=authorize({operationId,input,context:ctx});if(!grant.allowed)throw Error(grant.reason);
+ if(operationId==='software.inventory')out={status:'SUCCEEDED',result:inventory(),unresolved:['Discovery is not 46-software functional acceptance']};
+ else if(operationId==='software.execute'){if(!Number.isSafeInteger(input.id)||input.id<1||input.id>46)throw Error('Canonical id 1–46 required');const r=executeOne(input.id);out={status:r.status==='PASS'?'SUCCEEDED':r.status==='FAIL'?'FAILED':'UNVERIFIED',result:r};}
+ else if(operationId==='software.chain'){if(typeof input.chainId!=='string')throw Error('chainId required');const r=runCompositeChain(input.chainId);out={status:r.status==='PASS'?'SUCCEEDED':'UNVERIFIED',result:r,unresolved:['Probe chain alone does not establish shared-artifact workflow acceptance']};}
+ else if(operationId==='software.workflow'){const r=executeSharedWorkflow();out={status:r.status==='PASS'?'SUCCEEDED':r.status==='FAIL'?'FAILED':'UNVERIFIED',result:r};}
+ else if(operationId==='learning.history'){const store=createExperienceStore({root:workspace});store.load();out={status:'SUCCEEDED',result:store.all()};}
+ else out=await provider.execute({operationId,input,context:ctx});
+ }catch(e){out={status:'FAILED',result:null,unresolved:[String(e.message)]};}
+ // Full local result, never posted as model-authored acceptance or raw private input.
+ const payload={operationId,input,context:ctx,reason,goalContribution,out};const payloadHash=hash(JSON.stringify(payload));const receiptId=receipt(payload);
+ const store=createExperienceStore({root:workspace});store.load();store.record({kind:out.status==='SUCCEEDED'?'execution':'failure',statement:operationId+': '+out.status,provenance:{ref:receiptId,kind:'host_receipt'},scope:s.ids,outcome:out.status,independent:false});
+ let unchanged=false;try{unchanged=!offlineMode&&publicContext(current(snapshot),hash).snapshot===snapshot;}catch{}
+ const e={evidenceId:id,repo,ids:s.ids,head:s.head,snapshot,createdAt:new Date().toISOString(),status:unchanged?'EXECUTION_RECORDED_NOT_OBJECTIVE_ACCEPTANCE':offlineMode?'NOT_ACCEPTED_OFFLINE':'NOT_ACCEPTED_SOURCE_CHANGED',unchanged,outcome:{operationId,executionStatus:out.status,receiptId,payloadHash},authority:'host-checked',reasonHash:hash(reason),goalContributionHash:hash(goalContribution)};
+ save(e);return {...e,localResult:out};
+};
 const tools = [
+ {name:'myai2_capabilities',description:'List host-authorized operations for selected capability Medium.',inputSchema:{type:'object',required:['snapshot'],properties:{snapshot:{type:'string'}},additionalProperties:false}},
+ {name:'myai2_run',description:'Execute one goal-scoped capability with host authorization and local evidence; not automatic acceptance.',inputSchema:{type:'object',required:['snapshot','operationId','input','reason','goalContribution'],properties:{snapshot:{type:'string'},operationId:{type:'string'},input:{type:'object'},reason:{type:'string'},goalContribution:{type:'string'}},additionalProperties:false}},
   {
     name: "myai2_context",
     description: "Load goal hierarchy context or catalog. Supports major/medium selection, catalog discovery, full/compact. Draft is candidate not auto-approve or auto-block.",

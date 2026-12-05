@@ -1,0 +1,582 @@
+{
+  "summary": {
+    "total": 46,
+    "PASS": 7,
+    "FAIL": 13,
+    "NOT_RUN": 26,
+    "byId": {
+      "1": "NOT_RUN",
+      "2": "FAIL",
+      "3": "PASS",
+      "4": "FAIL",
+      "5": "FAIL",
+      "6": "PASS",
+      "7": "FAIL",
+      "8": "PASS",
+      "9": "FAIL",
+      "10": "PASS",
+      "11": "PASS",
+      "12": "PASS",
+      "13": "FAIL",
+      "14": "PASS",
+      "15": "NOT_RUN",
+      "16": "NOT_RUN",
+      "17": "NOT_RUN",
+      "18": "NOT_RUN",
+      "19": "NOT_RUN",
+      "20": "FAIL",
+      "21": "NOT_RUN",
+      "22": "NOT_RUN",
+      "23": "NOT_RUN",
+      "24": "NOT_RUN",
+      "25": "NOT_RUN",
+      "26": "NOT_RUN",
+      "27": "NOT_RUN",
+      "28": "NOT_RUN",
+      "29": "FAIL",
+      "30": "NOT_RUN",
+      "31": "NOT_RUN",
+      "32": "FAIL",
+      "33": "NOT_RUN",
+      "34": "NOT_RUN",
+      "35": "NOT_RUN",
+      "36": "NOT_RUN",
+      "37": "NOT_RUN",
+      "38": "NOT_RUN",
+      "39": "NOT_RUN",
+      "40": "FAIL",
+      "41": "NOT_RUN",
+      "42": "NOT_RUN",
+      "43": "FAIL",
+      "44": "FAIL",
+      "45": "FAIL",
+      "46": "NOT_RUN"
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "key": "vs-community",
+      "name": "Visual Studio Community",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:20.441Z"
+    },
+    {
+      "id": 2,
+      "key": "vscode",
+      "name": "Visual Studio Code",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "code not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:20.447Z"
+    },
+    {
+      "id": 3,
+      "key": "git",
+      "name": "Git for Windows",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "isolated commit ok",
+      "evidence": {
+        "head": "b4b26b9759712d4799e243d9c5e092a12907a1e3"
+      },
+      "ts": "2026-12-05T04:16:20.473Z"
+    },
+    {
+      "id": 4,
+      "key": "git-lfs",
+      "name": "Git LFS",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "git-lfs not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:20.478Z"
+    },
+    {
+      "id": 5,
+      "key": "gh",
+      "name": "GitHub CLI",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "gh not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:20.482Z"
+    },
+    {
+      "id": 6,
+      "key": "python313",
+      "name": "Python 3.13",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "version+compute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:21.156Z"
+    },
+    {
+      "id": 7,
+      "key": "python312",
+      "name": "Python 3.12",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "3.13 323",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:21.811Z"
+    },
+    {
+      "id": 8,
+      "key": "node",
+      "name": "Node.js LTS",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "323",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:21.839Z"
+    },
+    {
+      "id": 9,
+      "key": "pwsh",
+      "name": "PowerShell 7",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "pwsh not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:21.845Z"
+    },
+    {
+      "id": 10,
+      "key": "cmake",
+      "name": "CMake",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "CMake script output",
+      "evidence": {
+        "result": "323"
+      },
+      "ts": "2026-12-05T04:16:21.883Z"
+    },
+    {
+      "id": 11,
+      "key": "ninja",
+      "name": "Ninja",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "Ninja output",
+      "evidence": {
+        "result": "323"
+      },
+      "ts": "2026-12-05T04:16:21.912Z"
+    },
+    {
+      "id": 12,
+      "key": "jdk21",
+      "name": "Eclipse Temurin OpenJDK 21",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "Java source execution",
+      "evidence": {
+        "version": "openjdk version \"21.0.12.1\" 2026-08-18\nOpenJDK Runtime Environment (build 21.0.12.1+1-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.12.1+1-1-deb13u1-Debian, mixed mode, sharing)",
+        "output": "323"
+      },
+      "ts": "2026-12-05T04:16:22.401Z"
+    },
+    {
+      "id": 13,
+      "key": "7z",
+      "name": "7-Zip",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "7z not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.408Z"
+    },
+    {
+      "id": 14,
+      "key": "ffmpeg",
+      "name": "FFmpeg",
+      "phase": "execute",
+      "status": "PASS",
+      "detail": "sine wav generated",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.550Z"
+    },
+    {
+      "id": 15,
+      "key": "ahk",
+      "name": "AutoHotkey v2",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.555Z"
+    },
+    {
+      "id": 16,
+      "key": "obs",
+      "name": "OBS Studio",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.559Z"
+    },
+    {
+      "id": 17,
+      "key": "unity-hub",
+      "name": "Unity Hub",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.563Z"
+    },
+    {
+      "id": 18,
+      "key": "unity-cli",
+      "name": "Unity CLI",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.568Z"
+    },
+    {
+      "id": 19,
+      "key": "unity-editor",
+      "name": "Unity Editor LTS＋Windows IL2CPP",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.572Z"
+    },
+    {
+      "id": 20,
+      "key": "godot",
+      "name": "Godot Standard",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "godot not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.578Z"
+    },
+    {
+      "id": 21,
+      "key": "krita",
+      "name": "Krita",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: krita binary not in PATH",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.582Z"
+    },
+    {
+      "id": 22,
+      "key": "inkscape",
+      "name": "Inkscape",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: detection only",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.584Z"
+    },
+    {
+      "id": 23,
+      "key": "shotcut",
+      "name": "Shotcut",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: shotcut not in PATH",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.587Z"
+    },
+    {
+      "id": 24,
+      "key": "reaper",
+      "name": "REAPER",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.591Z"
+    },
+    {
+      "id": 25,
+      "key": "audacity",
+      "name": "Audacity",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: audacity not in PATH",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.596Z"
+    },
+    {
+      "id": 26,
+      "key": "libreoffice",
+      "name": "LibreOffice",
+      "phase": "probe",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: version/import only; LibreOffice 25.2.3.2 520(Build:2)",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.836Z"
+    },
+    {
+      "id": 27,
+      "key": "zotero",
+      "name": "Zotero",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: GUI/app launch not automated here",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.841Z"
+    },
+    {
+      "id": 28,
+      "key": "obsidian",
+      "name": "Obsidian",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: GUI/app launch not automated here",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.845Z"
+    },
+    {
+      "id": 29,
+      "key": "duckdb-cli",
+      "name": "DuckDB CLI",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "duckdb not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.849Z"
+    },
+    {
+      "id": 30,
+      "key": "qgis",
+      "name": "QGIS LTR",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: QGIS binary not probed in this env",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.853Z"
+    },
+    {
+      "id": 31,
+      "key": "drawio",
+      "name": "diagrams.net Desktop",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: diagrams.net desktop not probed",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.857Z"
+    },
+    {
+      "id": 32,
+      "key": "ollama",
+      "name": "Ollama",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "ollama not found",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.861Z"
+    },
+    {
+      "id": 33,
+      "key": "lmstudio",
+      "name": "LM Studio",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.866Z"
+    },
+    {
+      "id": 34,
+      "key": "llamacpp",
+      "name": "llama.cpp",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: llama.cpp binary not in PATH",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.870Z"
+    },
+    {
+      "id": 35,
+      "key": "comfyui",
+      "name": "ComfyUI NVIDIA Portable",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.874Z"
+    },
+    {
+      "id": 36,
+      "key": "whispercpp",
+      "name": "whisper.cpp",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: whisper.cpp not in PATH",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.878Z"
+    },
+    {
+      "id": 37,
+      "key": "tesseract",
+      "name": "Tesseract OCR",
+      "phase": "probe",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: version/import only; tesseract 5.5.0\n leptonica-1.84.1\n  libgif 5.2.2 : libjpeg 6b (libjpeg-turbo 2.1.5) : libpng 1.6.48 ",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.898Z"
+    },
+    {
+      "id": 38,
+      "key": "steamworks",
+      "name": "Steamworks SDK",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:22.900Z"
+    },
+    {
+      "id": 39,
+      "key": "jupyter",
+      "name": "JupyterLab",
+      "phase": "probe",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: version/import only; Selected Jupyter core packages...\nIPython          : 9.14.0\nipykernel        : 7.2.0\nipywidgets       : not installed\njupyter_client   : 8.8.0\njupyter_core     : 5.9.1\njupyter_server   : 2.17.0\njupyterlab       : 4.5.3\nnbclient         : 0.10.4\nnbconvert        : 7.17.1\nnbformat         : 5.10.4\nnotebook         : 7.5.3\nqtconsole        : not installed\ntraitlets        : 5.15.0",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:25.680Z"
+    },
+    {
+      "id": 40,
+      "key": "duckdb-py",
+      "name": "DuckDB Python",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "exit=1 out=",
+      "evidence": {
+        "stdout": "",
+        "expected": "323"
+      },
+      "ts": "2026-12-05T04:16:26.372Z"
+    },
+    {
+      "id": 41,
+      "key": "openwebui",
+      "name": "Open WebUI",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: service/container not started",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:26.376Z"
+    },
+    {
+      "id": 42,
+      "key": "openwebui-desktop",
+      "name": "Open WebUI Desktop",
+      "phase": "execute",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: Windows/real-app required; current env cannot execute",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:26.379Z"
+    },
+    {
+      "id": 43,
+      "key": "faster-whisper",
+      "name": "faster-whisper",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "module missing",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:27.065Z"
+    },
+    {
+      "id": 44,
+      "key": "openai-whisper",
+      "name": "OpenAI Whisper",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "module missing",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:27.747Z"
+    },
+    {
+      "id": 45,
+      "key": "mcp-python",
+      "name": "MCP Python SDK",
+      "phase": "execute",
+      "status": "FAIL",
+      "detail": "mcp package missing",
+      "evidence": {},
+      "ts": "2026-12-05T04:16:28.431Z"
+    },
+    {
+      "id": 46,
+      "key": "playwright",
+      "name": "Playwright＋Chromium",
+      "phase": "probe",
+      "status": "NOT_RUN",
+      "detail": "NOT_RUN: version/import only; Version 1.57.0",
+      "evidence": {
+        "path": "/opt/pyvenv/bin/playwright"
+      },
+      "ts": "2026-12-05T04:16:29.409Z"
+    }
+  ],
+  "workflow": {
+    "status": "PASS",
+    "steps": [
+      {
+        "name": "Node",
+        "exit": 0,
+        "error": null,
+        "stdout": ""
+      },
+      {
+        "name": "Python",
+        "exit": 0,
+        "error": null,
+        "stdout": ""
+      },
+      {
+        "name": "Git init",
+        "exit": 0,
+        "error": null,
+        "stdout": ""
+      },
+      {
+        "name": "Git stage",
+        "exit": 0,
+        "error": null,
+        "stdout": ""
+      },
+      {
+        "name": "Git readback",
+        "exit": 0,
+        "error": null,
+        "stdout": "{\"A\": 12, \"B\": 3}"
+      }
+    ],
+    "actual": {
+      "A": 12,
+      "B": 3
+    },
+    "expected": {
+      "A": 12,
+      "B": 3
+    },
+    "artifactSHA256": "a727a6ed590626bcc94b12b900d6aeff286c98314f38a7a1b653006151cb29b1",
+    "sharedArtifacts": [
+      "input.json",
+      "rows.json",
+      "result.json"
+    ],
+    "directory": "/tmp/myai2-adapters-5915/workflow-86d9fdba-b11f-4a3a-96ad-ada7e51f891a"
+  }
+}

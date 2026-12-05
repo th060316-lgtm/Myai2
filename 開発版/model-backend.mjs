@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 
 export const ROUTER_VERSION = "1.0.0";
 
-const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost", "0.0.0.0", "[::1]"]);
+const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost", "[::1]"]);
 // Cloud-only model families must never be silently routed to a local endpoint
 // that cannot serve them, and never silently routed to a cloud endpoint.
 const CLOUD_PATTERNS = [
@@ -321,6 +321,10 @@ export function createLocalModelRouter(host = {}) {
 
     let payload;
     try {
+      const tags=await request(backend,"tags",null,signal);
+      const local=(tags?.models??[]).find(m=>(m.name??m.model)===modelId&&!m.remote_model&&!m.remote_host);
+      if(!local)throw Error('Requested model is not in the installed local inventory');
+      modelIdentity.digest=local.digest??null;
       payload = await request(backend, "chat", {
         model: modelId,
         messages: Array.isArray(req.messages) ? req.messages : [],
@@ -357,7 +361,7 @@ export function createLocalModelRouter(host = {}) {
     });
     if (!payload?.done) unresolved.push("Runtime reported done=false; output may be truncated.");
     return {
-      status: "SUCCEEDED",
+      status: payload?.done===true&&typeof message==="string"&&message.trim()?"SUCCEEDED":"PARTIAL",
       message,
       modelIdentity,
       settings,

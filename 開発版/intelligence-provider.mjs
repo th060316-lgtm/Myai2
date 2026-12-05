@@ -252,11 +252,12 @@ const OPERATION_TABLE = [
 
 // ------------------------------------------------------------------- helpers
 
-function readSource(spec, storageRoot) {
+function readSource(spec, storageRoot, roots=[]) {
  if(typeof spec === "string") return {text:spec, bytes:Buffer.from(spec,"utf8"), format:"text"};
  if(spec && typeof spec === "object") {
    if(typeof spec.text === "string") return {text:spec.text, bytes:Buffer.from(spec.text,"utf8"), format:"text"};
    if(typeof spec.path === "string") {
+     if(!roots.some(root=>withinRoot(root,spec.path)))throw Error("Read path outside authorized roots");
      const bytes = fs.readFileSync(spec.path);
      if(path.extname(spec.path).toLowerCase() === ".docx") {
        const d = parseDocx(bytes);
@@ -266,7 +267,9 @@ function readSource(spec, storageRoot) {
      return {text, bytes, format:"text", encoding:"UTF-8"};
    }
    if(typeof spec.documentId === "string" && storageRoot) {
+     if(!/^[A-Za-z0-9_-]{1,64}$/.test(spec.documentId))throw Error("Invalid documentId");
      const p = path.join(storageRoot, "intelligence", "documents", spec.documentId, "source.txt");
+     if(!withinRoot(storageRoot,p))throw Error("Document path outside storage");
      if(fs.existsSync(p)) {
        const bytes = fs.readFileSync(p);
        const {text} = decodeText(bytes);
@@ -277,17 +280,15 @@ function readSource(spec, storageRoot) {
  throw new Error("Unsupported document input");
 }
 
-function withinRoot(root, candidate) {
- const resolvedRoot = path.resolve(root);
- const resolved = path.resolve(candidate);
- if(resolved === resolvedRoot) return true;
- return resolved.startsWith(resolvedRoot + path.sep);
+function withinRoot(root,candidate){
+ try{const r=fs.realpathSync(root);let p=path.resolve(candidate),tail=[];while(!fs.existsSync(p)){const parent=path.dirname(p);if(parent===p)return false;tail.unshift(path.basename(p));p=parent;}const target=path.join(fs.realpathSync(p),...tail),rel=path.relative(r,target);return rel===""||(!rel.startsWith(".."+path.sep)&&rel!==".."&&!path.isAbsolute(rel));}catch{return false;}
 }
 
 // ------------------------------------------------------------------ provider
 
 export function createIntelligenceProvider(host = {}) {
  const storageRoot = host.storageRoot ?? null;
+ const readRoots=host.allowedReadRoots ?? [host.workspaceRoot,storageRoot].filter(Boolean);
  const router = createLocalModelRouter(host);
  const operationIndex = new Map(OPERATION_TABLE.map(o => [o.id, o]));
 
@@ -311,7 +312,7 @@ export function createIntelligenceProvider(host = {}) {
      if(typeof host.recordEvidence === "function") {
        try {
          const id = await host.recordEvidence(entry);
-         if(id) entry.ledgerId = id;
+         if(id) entry.ledgerId = id; else entry.ledgerError="No evidence receipt";
        } catch (e) {
          entry.ledgerError = String(e?.message ?? e);
        }
@@ -322,7 +323,7 @@ export function createIntelligenceProvider(host = {}) {
 
  async function authorize(operationId, input, context) {
    if(typeof host.authorize !== "function") {
-     return {allowed:true, reason:"No host authorize function was supplied; authority was not checked.", scope:"unverified", authorityChecked:false};
+     return {allowed:false, reason:"No host authorize function was supplied; authority was not checked.", scope:"unverified", authorityChecked:false};
    }
    const verdict = await host.authorize({operationId, input, context});
    if(!verdict || typeof verdict.allowed !== "boolean")
@@ -340,7 +341,7 @@ export function createIntelligenceProvider(host = {}) {
    }));
  }
 
- async function execute(request = {}, signal) {
+ async function execute(request = {}, signal = request.signal) {
    const operationId = request.operationId;
    const input = request.input ?? {};
    const context = request.context ?? {};
@@ -435,6 +436,7 @@ export function createIntelligenceProvider(host = {}) {
      ...operationEvidence
    ], context, operationId, input);
 
+   if(evidence.some(e=>e.ledgerError)||typeof host.recordEvidence!=="function"){unresolved.push("Evidence persistence not confirmed");if(status==="SUCCEEDED")status="PARTIAL";}
    return {status, result, evidence, artifacts, unresolved, resume};
  }
 
@@ -459,16 +461,19 @@ export function createIntelligenceProvider(host = {}) {
 
  async function ingestOperation(input, io) {
    if(!storageRoot) throw new Error("storageRoot is required to write ingest artifacts");
-   const source = readSource(input, storageRoot);
+   const source = readSource(input, storageRoot, readRoots);
    const chunkCharacters = input.chunkCharacters ?? 8000;
    const chunks = splitSemantic(source.text, {maxChars:chunkCharacters});
    if(!coverage(source.text, chunks)) throw new Error("Coverage mismatch");
-   const requestId = input.sourceId ?? sha256buf(source.bytes).slice(0, 16);
+   const requestId = input.sourceId ?? sha256buf(source.bytes).slice(0, 32);
+   if(!/^[A-Za-z0-9_-]{1,64}$/.test(requestId))throw Error("Invalid sourceId");
    const dir = path.join(storageRoot, "intelligence", "documents", requestId);
    if(!withinRoot(storageRoot, dir)) throw new Error("Artifact path escapes storageRoot");
    fs.mkdirSync(dir, {recursive:true});
    const sourceFile = path.join(dir, source.format === "docx" ? "source.docx" : "source.txt");
-   if(!fs.existsSync(sourceFile)) fs.writeFileSync(sourceFile, source.bytes);
+   if(fs.existsSync(sourceFile)&&sha256buf(fs.readFileSync(sourceFile))!==sha256buf(source.bytes))throw Error("Source ID collision");
+   if(!fs.existsSync(sourceFile))fs.writeFileSync(sourceFile,source.bytes,{flag:"wx"});
+   if(source.format==="docx"){const textFile=path.join(dir,"source.txt");if(!fs.existsSync(textFile))fs.writeFileSync(textFile,source.text,{flag:"wx"});}
    const manifest = {
      documentId:requestId,
      sourceSha256:sha256buf(source.bytes),
@@ -513,7 +518,7 @@ export function createIntelligenceProvider(host = {}) {
  }
 
  async function analyzeOperation(input, io) {
-   const source = readSource(input, storageRoot);
+   const source = readSource(input, storageRoot, readRoots);
    const chunks = splitSemantic(source.text, {maxChars:8000});
    const index = buildIndex(source.text, chunks);
    const task = input.task ?? "all";
@@ -536,8 +541,8 @@ export function createIntelligenceProvider(host = {}) {
  }
 
  async function compareOperation(input, io) {
-   const a = readSource(input.a ?? {path:input.aPath}, storageRoot);
-   const b = readSource(input.b ?? {path:input.bPath}, storageRoot);
+   const a = readSource(input.a ?? {path:input.aPath}, storageRoot, readRoots);
+   const b = readSource(input.b ?? {path:input.bPath}, storageRoot, readRoots);
    const cmp = compareDocuments(a.text, b.text);
    return {
      status:"SUCCEEDED",
@@ -547,7 +552,7 @@ export function createIntelligenceProvider(host = {}) {
  }
 
  async function editOperation(input, io) {
-   const source = readSource(input, storageRoot);
+   const source = readSource(input, storageRoot, readRoots);
    const ed = applyEdits(source.text, input.edits ?? [], {expectedSha256:input.expectedSha256});
    let outputArtifact = null;
    if(input.outputPath) {
@@ -555,7 +560,7 @@ export function createIntelligenceProvider(host = {}) {
      const target = path.isAbsolute(input.outputPath) ? input.outputPath : path.join(storageRoot, input.outputPath);
      if(!withinRoot(storageRoot, target)) throw new Error("Output path escapes storageRoot");
      fs.mkdirSync(path.dirname(target), {recursive:true});
-     fs.writeFileSync(target, ed.text, "utf8");
+     fs.writeFileSync(target, ed.text, {encoding:"utf8",flag:"wx"});
      outputArtifact = {path:target, sha256:sha256buf(Buffer.from(ed.text,"utf8")), type:"edited-document"};
      io.artifacts.push(outputArtifact);
    }
@@ -567,7 +572,7 @@ export function createIntelligenceProvider(host = {}) {
  }
 
  async function qaOperation(input, io) {
-   const source = readSource(input, storageRoot);
+   const source = readSource(input, storageRoot, readRoots);
    const chunks = splitSemantic(source.text, {maxChars:8000});
    const index = buildIndex(source.text, chunks);
    const qa = qaOverDocument(source.text, input.question, {index, topN:input.topN ?? 3});
@@ -704,6 +709,7 @@ export function createIntelligenceProvider(host = {}) {
 
  async function fuseOperation(input, io) {
    const aPath = input.aPath, bPath = input.bPath;
+   for(const p of [aPath,bPath].filter(Boolean))if(!readRoots.some(root=>withinRoot(root,p)))throw Error("Checkpoint outside authorized roots");
    if(!aPath || !bPath) {
      io.unresolved.push("No checkpoint pair was supplied.");
      return {
@@ -714,6 +720,7 @@ export function createIntelligenceProvider(host = {}) {
      };
    }
    const a = loadCheckpoint(aPath), b = loadCheckpoint(bPath);
+   const originalHashes={a:tensorSetHash(a.tensors),b:tensorSetHash(b.tensors)};
    const ratio = input.ratio ?? 0.5;
    const method = input.method ?? "linear";
    const merged = mergeTensorSets(a, b, {ratio, method});
@@ -727,7 +734,7 @@ export function createIntelligenceProvider(host = {}) {
      if(!withinRoot(storageRoot, dir)) throw new Error("Output path escapes storageRoot");
      fs.mkdirSync(dir, {recursive:true});
      const file = path.join(dir, "merged.safetensors");
-     fs.writeFileSync(file, encodeSafetensors(merged.tensors));
+     fs.writeFileSync(file, encodeSafetensors(merged.tensors),{flag:"wx"});
      artifact = {path:file, sha256:sha256buf(fs.readFileSync(file)), type:"merged-weights"};
      io.artifacts.push(artifact);
    }
@@ -739,7 +746,7 @@ export function createIntelligenceProvider(host = {}) {
        resultHash:hash,
        sourceHashes:{a:tensorSetHash(a.tensors), b:tensorSetHash(b.tensors)},
        quantization:{scheme:"int8_sym", relativeRmse:qerr.relativeRmse},
-       sourceUnchanged:true,
+       sourceUnchanged:originalHashes.a===tensorSetHash(loadCheckpoint(aPath).tensors)&&originalHashes.b===tensorSetHash(loadCheckpoint(bPath).tensors),
        artifact
      },
      evidence:[
@@ -753,13 +760,14 @@ export function createIntelligenceProvider(host = {}) {
  }
 
  function loadCheckpoint(dir) {
+   for(const n of fs.readdirSync(dir).filter(n=>["config.json","tokenizer.json","tokenizer_config.json"].includes(n)||n.endsWith(".safetensors")))if(!readRoots.some(root=>withinRoot(root,path.join(dir,n))))throw Error("Checkpoint member outside authorized roots");
    const cfg = fs.readFileSync(path.join(dir, "config.json"));
    const tokenizer = fs.readFileSync(path.join(dir, "tokenizer.json"));
    const template = fs.readFileSync(path.join(dir, "tokenizer_config.json"));
    const tensors = {};
    for(const name of fs.readdirSync(dir).filter(n => n.endsWith(".safetensors"))) {
      const decoded = decodeSafetensors(fs.readFileSync(path.join(dir, name)));
-     for(const [k, v] of Object.entries(decoded.tensors)) tensors[k] = v;
+     for(const [k, v] of Object.entries(decoded.tensors)){if(Object.hasOwn(tensors,k))throw Error("Duplicate checkpoint tensor: "+k);tensors[k]=v;}
    }
    if(!Object.keys(tensors).length) throw new Error("No safetensors weights found in " + dir);
    return {
@@ -802,7 +810,7 @@ export function createIntelligenceProvider(host = {}) {
      routes:input.routes ?? [],
      conclusions:input.conclusions ?? [],
      rejectedIds:input.rejectedIds ?? [],
-     outcomes:input.outcomes ?? null
+     outcomes:input.outcomes ? {...input.outcomes,evidenceKind:host.allowTrustedOutcomeEvidence===true?input.outcomes.evidenceKind:"model_claim"} : null
    });
    return {
      status:"SUCCEEDED",

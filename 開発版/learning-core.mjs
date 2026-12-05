@@ -121,6 +121,7 @@ export function createExperienceStore(options = {}) {
          statement:normalized.statement,
          note:"Identical experience content was recorded again; the entry was not duplicated."
        });
+       persist(existing);
        return {entry:existing, duplicate:true};
      }
      entries.push(normalized);
@@ -134,7 +135,7 @@ export function createExperienceStore(options = {}) {
      e.invalidated = true;
      e.invalidationReason = reason;
      e.updateHistory.push({at:clock(), change:"INVALIDATED", reason});
-     return {updated:true, entry:e};
+     persist(e);return {updated:true, entry:e};
    },
    supersede(id, replacement) {
      const e = entries.find(x => x.id === id);
@@ -142,7 +143,7 @@ export function createExperienceStore(options = {}) {
      e.updateHistory.push({at:clock(), change:"SUPERSEDED", by:replacement});
      e.invalidated = true;
      e.invalidationReason = "superseded by " + replacement;
-     return {updated:true, entry:e};
+     persist(e);return {updated:true, entry:e};
    },
    all() { return entries.slice(); },
    active() { return entries.filter(e => !e.invalidated); },
@@ -153,9 +154,9 @@ export function createExperienceStore(options = {}) {
    // Contamination scope: which stored experiences depend on a rejected premise.
    contamination(premiseIds) {
      const ids = new Set(premiseIds);
-     const direct = entries.filter(e => !e.invalidated && e.premises.some(p => ids.has(p.id) && p.status === "rejected"));
-     const transitive = entries.filter(e => !e.invalidated &&
-       !direct.includes(e) && e.dependsOn.some(d => direct.some(x => x.id === d)));
+     const direct = entries.filter(e => !e.invalidated && e.premises.some(p => ids.has(p.id)));
+     const affected=new Set(direct.map(e=>e.id));let changed=true;while(changed){changed=false;for(const e of entries)if(!e.invalidated&&!affected.has(e.id)&&e.dependsOn.some(d=>affected.has(d))){affected.add(e.id);changed=true;}}
+     const transitive=entries.filter(e=>affected.has(e.id)&&!direct.includes(e));
      const preserved = entries.filter(e => !e.invalidated && !direct.includes(e) && !transitive.includes(e));
      return {
        directlyAffected:direct.map(e => e.id),
@@ -176,11 +177,8 @@ export function createExperienceStore(options = {}) {
    load() {
      if(!file || !fs.existsSync(file)) return 0;
      const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
-     let n = 0;
-     for(const line of lines) {
-       try { entries.push(JSON.parse(line)); n++; } catch { /* skip malformed line */ }
-     }
-     return n;
+     const map=new Map();for(const line of lines){const e=JSON.parse(line);if(typeof e.id!=='string')throw Error('Invalid experience record');map.set(e.id,e);}
+     entries.splice(0,entries.length,...map.values());return entries.length;
    }
  };
 }

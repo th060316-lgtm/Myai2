@@ -118,7 +118,7 @@ export function decodeSafetensors(buffer) {
        case "F16": data[i] = f16ToF32(raw.readUInt16LE(i * 2)); break;
        case "BF16": data[i] = bf16ToF32(raw.readUInt16LE(i * 2)); break;
        case "F8_E4M3": data[i] = f8e4m3ToF32(raw[i]); break;
-       case "F8_E5M2": data[i] = f8e4m3ToF32(raw[i]); break;
+       case "F8_E5M2": {const b=raw[i],sign=b&128?-1:1,e=(b>>2)&31,m=b&3;data[i]=sign*(e===31?(m?NaN:Infinity):e===0?m/4*2**-14:(1+m/4)*2**(e-15));} break;
        case "I64": data[i] = Number(raw.readBigInt64LE(i * 8)); break;
        case "I32": data[i] = raw.readInt32LE(i * 4); break;
        case "I16": data[i] = raw.readInt16LE(i * 2); break;

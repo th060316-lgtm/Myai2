@@ -43,7 +43,7 @@ function independentFactValue(sectionId, factId) {
   const withBom = Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), utf8]);
   const dec = decodeText(withBom);
   assert.equal(dec.text, "日本語の資料です。", "BOM must be stripped");
-  assert.throws(() => decodeText(bad), /not valid UTF-8/);
+  assert.throws(() => decodeText(bad), /encoding invalid/);
 }
 
 // ------------------------------------------------------------------- DOCX

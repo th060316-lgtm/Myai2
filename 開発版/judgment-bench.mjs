@@ -9,7 +9,7 @@ if(!Array.isArray(models)||!models.length||new Set(models).size!==models.length|
 async function api(path,body){const r=await fetch(base+path,{...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(body?600000:30000)});if(!r.ok)throw Error("Ollama HTTP "+r.status);return r.json();}
 const tags=(await api("/api/tags")).models??[];
 const chosen=models.map(name=>{const m=tags.find(x=>x.name===name||x.model===name);if(!m||!Number.isFinite(m.size)||m.size<=0||/cloud/i.test(name)||m.remote_model||m.remote_host)throw Error("Not an installed local model: "+name);return {name,digest:m.digest,size:m.size};});
-const cases=JSON.parse(readFileSync(new URL("./judgment-evaluation.json",import.meta.url),"utf8"));
+const cases=JSON.parse(readFileSync(config.dataset??new URL("./judgment-evaluation.json",import.meta.url),"utf8"));
 const guide=readFileSync(new URL("./judgment-guidance.md",import.meta.url),"utf8");
 const runId=randomUUID(), results=[];
 const schema={type:"object",properties:{choice:{type:"integer",enum:[0,1,2]},reason:{type:"string"},nextAction:{type:"string"}},required:["choice","reason","nextAction"],additionalProperties:false};

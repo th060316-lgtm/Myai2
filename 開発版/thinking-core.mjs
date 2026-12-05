@@ -7,6 +7,9 @@ export function getParent(body,label) {
   return n;
 }
 
+export function validTask(task){
+ return typeof task?.goal==='string'&&!!task.goal.trim()&&(task.kind==='capability' ? Array.isArray(task.operations)&&task.operations.length>0&&task.operations.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_.-]+$/.test(x))&&new Set(task.operations).size===task.operations.length : Array.isArray(task.rows)&&!!task.expected&&typeof task.expected==='object');
+}
 export function collect(api,list,major,medium){
   const pr=api("pulls/"+major);
   if(pr.state!=="open"||pr.number!==major)throw Error("Major is not an open matching PR");
@@ -22,11 +25,12 @@ export function collect(api,list,major,medium){
   const matches=[...m.body.matchAll(/```myai-task[ \t]*\r?\n([\s\S]*?)\r?\n```/g)];
   if(matches.length!==1)throw Error("Expected one task contract");
   const task=JSON.parse(matches[0][1]);
-  if(typeof task.goal!=="string"||!task.goal.trim()||!Array.isArray(task.rows)||!task.expected||typeof task.expected!=="object")throw Error("Invalid task");
+  if(!validTask(task))throw Error("Invalid task");
   return {ids:{project:p,longTerm:l,major,medium:m.id},linked,head:pr.head.sha,source:{project:project.body,longTerm:lt.body,major:pr.body,medium:m.body},task};
 }
 
 export function publicContext(s,hash){
+ if(s.task.kind==='capability')return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),...s.source,task:{goal:s.task.goal,kind:s.task.kind,operations:s.task.operations},availableActions:s.task.operations.map(action=>({action}))};
   return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),project:s.source.project,longTerm:s.source.longTerm,major:s.source.major,medium:s.source.medium.replace(/```myai-task[ \t]*\r?\n[\s\S]*?\r?\n```/g,"[Task contract: expected result retained by verifier]"),task:{goal:s.task.goal,rows:s.task.rows,columns:columnGuide(s.task.rows),...(Array.isArray(s.task.referenceRows)?{referenceRows:s.task.referenceRows,reconcile:reconcileGuide(s.task.rows,s.task.referenceRows)}:{})},availableActions:[{action:"group_sum",description:"Sum a numeric field grouped by a text field"},{action:"group_count",description:"Count rows grouped by a text field"},...(Array.isArray(s.task.referenceRows)?[{action:"record_reconcile",description:"Compare observed rows with referenceRows using keyField and compareFields; missing, unexpected, changed"}]:[])]};
 }
 

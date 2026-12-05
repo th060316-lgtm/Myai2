@@ -1,0 +1,377 @@
+[
+  {
+    "id": 1,
+    "name": "Visual Studio Community（C++/C#/Unity workloads）",
+    "key": "vs",
+    "command": "devenv.exe",
+    "hint": "Microsoft Visual Studio/Installer/vswhere.exe",
+    "acceptance": "C++/C# build and run"
+  },
+  {
+    "id": 2,
+    "name": "Visual Studio Code",
+    "key": "vscode",
+    "command": "code.cmd",
+    "hint": "Microsoft VS Code/bin/code.cmd",
+    "acceptance": "Open and inspect project"
+  },
+  {
+    "id": 3,
+    "name": "Git for Windows",
+    "key": "git",
+    "command": "git.exe",
+    "hint": "Git/cmd/git.exe",
+    "acceptance": "Init and verify a commit"
+  },
+  {
+    "id": 4,
+    "name": "Git LFS",
+    "key": "git-lfs",
+    "command": "git-lfs.exe",
+    "hint": "Git/mingw64/bin/git-lfs.exe",
+    "acceptance": "Track and inspect LFS pointer"
+  },
+  {
+    "id": 5,
+    "name": "GitHub CLI",
+    "key": "gh",
+    "command": "gh.exe",
+    "hint": "GitHub CLI/gh.exe",
+    "acceptance": "Read authorized repo"
+  },
+  {
+    "id": 6,
+    "name": "Python 3.13",
+    "key": "python313",
+    "command": "py.exe",
+    "hint": "",
+    "acceptance": "Run Python 3.13 calculation"
+  },
+  {
+    "id": 7,
+    "name": "Python 3.12（Open WebUI互換用）",
+    "key": "python312",
+    "command": "py.exe",
+    "hint": "",
+    "acceptance": "Run Python 3.12 calculation"
+  },
+  {
+    "id": 8,
+    "name": "Node.js LTS",
+    "key": "node",
+    "command": "node.exe",
+    "hint": "nodejs/node.exe",
+    "acceptance": "Run JavaScript calculation"
+  },
+  {
+    "id": 9,
+    "name": "PowerShell 7",
+    "key": "pwsh",
+    "command": "pwsh.exe",
+    "hint": "PowerShell/7/pwsh.exe",
+    "acceptance": "Run deterministic calculation"
+  },
+  {
+    "id": 10,
+    "name": "CMake",
+    "key": "cmake",
+    "command": "cmake.exe",
+    "hint": "CMake/bin/cmake.exe",
+    "acceptance": "Configure minimal project"
+  },
+  {
+    "id": 11,
+    "name": "Ninja",
+    "key": "ninja",
+    "command": "ninja.exe",
+    "hint": "",
+    "acceptance": "Build minimal target"
+  },
+  {
+    "id": 12,
+    "name": "Eclipse Temurin OpenJDK 21",
+    "key": "jdk",
+    "command": "javac.exe",
+    "hint": "",
+    "acceptance": "Compile and run Java"
+  },
+  {
+    "id": 13,
+    "name": "7-Zip",
+    "key": "7zip",
+    "command": "7z.exe",
+    "hint": "7-Zip/7z.exe",
+    "acceptance": "Archive and extract equality"
+  },
+  {
+    "id": 14,
+    "name": "FFmpeg",
+    "key": "ffmpeg",
+    "command": "ffmpeg.exe",
+    "hint": "",
+    "acceptance": "Generate and inspect media"
+  },
+  {
+    "id": 15,
+    "name": "AutoHotkey v2",
+    "key": "ahk",
+    "command": "AutoHotkey64.exe",
+    "hint": "AutoHotkey/v2/AutoHotkey64.exe",
+    "acceptance": "Run non-GUI test script"
+  },
+  {
+    "id": 16,
+    "name": "OBS Studio",
+    "key": "obs",
+    "command": "obs64.exe",
+    "hint": "obs-studio/bin/64bit/obs64.exe",
+    "acceptance": "Record and verify media"
+  },
+  {
+    "id": 17,
+    "name": "Unity Hub",
+    "key": "unity-hub",
+    "command": "Unity Hub.exe",
+    "hint": "Unity Hub/Unity Hub.exe",
+    "acceptance": "Read editor inventory"
+  },
+  {
+    "id": 18,
+    "name": "Unity CLI",
+    "key": "unity-cli",
+    "command": "unity.exe",
+    "hint": "",
+    "acceptance": "Identify CLI and run project operation"
+  },
+  {
+    "id": 19,
+    "name": "Unity Editor LTS＋Windows IL2CPP",
+    "key": "unity",
+    "command": "Unity.exe",
+    "hint": "",
+    "acceptance": "Build IL2CPP sample"
+  },
+  {
+    "id": 20,
+    "name": "Godot Standard",
+    "key": "godot",
+    "command": "godot.exe",
+    "hint": "",
+    "acceptance": "Headless scene and export"
+  },
+  {
+    "id": 21,
+    "name": "Krita",
+    "key": "krita",
+    "command": "krita.exe",
+    "hint": "Krita (x64)/bin/krita.exe",
+    "acceptance": "Create and export image"
+  },
+  {
+    "id": 22,
+    "name": "Inkscape",
+    "key": "inkscape",
+    "command": "inkscape.com",
+    "hint": "Inkscape/bin/inkscape.com",
+    "acceptance": "SVG to PNG"
+  },
+  {
+    "id": 23,
+    "name": "Shotcut（無料映像編集・PV／トレーラー制作）",
+    "key": "shotcut",
+    "command": "shotcut.exe",
+    "hint": "Shotcut/shotcut.exe",
+    "acceptance": "Render sample timeline"
+  },
+  {
+    "id": 24,
+    "name": "REAPER",
+    "key": "reaper",
+    "command": "reaper.exe",
+    "hint": "REAPER (x64)/reaper.exe",
+    "acceptance": "Render project"
+  },
+  {
+    "id": 25,
+    "name": "Audacity",
+    "key": "audacity",
+    "command": "Audacity.exe",
+    "hint": "Audacity/Audacity.exe",
+    "acceptance": "Apply audio edit and export"
+  },
+  {
+    "id": 26,
+    "name": "LibreOffice",
+    "key": "libreoffice",
+    "command": "soffice.com",
+    "hint": "LibreOffice/program/soffice.com",
+    "acceptance": "Convert document"
+  },
+  {
+    "id": 27,
+    "name": "Zotero",
+    "key": "zotero",
+    "command": "zotero.exe",
+    "hint": "Zotero/zotero.exe",
+    "acceptance": "Import and export bibliography"
+  },
+  {
+    "id": 28,
+    "name": "Obsidian",
+    "key": "obsidian",
+    "command": "Obsidian.exe",
+    "hint": "Obsidian/Obsidian.exe",
+    "acceptance": "Read/write isolated vault"
+  },
+  {
+    "id": 29,
+    "name": "DuckDB CLI",
+    "key": "duckdb-cli",
+    "command": "duckdb.exe",
+    "hint": "",
+    "acceptance": "Run SQL and verify result"
+  },
+  {
+    "id": 30,
+    "name": "QGIS LTR",
+    "key": "qgis",
+    "command": "qgis-bin.exe",
+    "hint": "",
+    "acceptance": "Process sample geometry"
+  },
+  {
+    "id": 31,
+    "name": "diagrams.net Desktop",
+    "key": "drawio",
+    "command": "draw.io.exe",
+    "hint": "draw.io/draw.io.exe",
+    "acceptance": "Export diagram"
+  },
+  {
+    "id": 32,
+    "name": "Ollama",
+    "key": "ollama",
+    "command": "ollama.exe",
+    "hint": "Programs/Ollama/ollama.exe",
+    "acceptance": "Local model inference"
+  },
+  {
+    "id": 33,
+    "name": "LM Studio",
+    "key": "lmstudio",
+    "command": "lms.exe",
+    "hint": "LM Studio/LM Studio.exe",
+    "acceptance": "Local inference"
+  },
+  {
+    "id": 34,
+    "name": "llama.cpp",
+    "key": "llamacpp",
+    "command": "llama-cli.exe",
+    "hint": "",
+    "acceptance": "Local inference"
+  },
+  {
+    "id": 35,
+    "name": "ComfyUI NVIDIA Portable",
+    "key": "comfyui",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Execute local image workflow"
+  },
+  {
+    "id": 36,
+    "name": "whisper.cpp",
+    "key": "whispercpp",
+    "command": "whisper-cli.exe",
+    "hint": "",
+    "acceptance": "Transcribe sample audio"
+  },
+  {
+    "id": 37,
+    "name": "Tesseract OCR",
+    "key": "tesseract",
+    "command": "tesseract.exe",
+    "hint": "Tesseract-OCR/tesseract.exe",
+    "acceptance": "OCR known text"
+  },
+  {
+    "id": 38,
+    "name": "Steamworks SDK",
+    "key": "steamworks",
+    "command": "",
+    "hint": "",
+    "acceptance": "Verify SDK and build local sample"
+  },
+  {
+    "id": 39,
+    "name": "JupyterLab",
+    "key": "jupyter",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Execute notebook",
+    "module": "jupyterlab"
+  },
+  {
+    "id": 40,
+    "name": "DuckDB Python",
+    "key": "duckdb-py",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Execute SQL",
+    "module": "duckdb"
+  },
+  {
+    "id": 41,
+    "name": "Open WebUI",
+    "key": "openwebui",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Local service and inference",
+    "module": "open_webui"
+  },
+  {
+    "id": 42,
+    "name": "Open WebUI Desktop",
+    "key": "openwebui-desktop",
+    "command": "Open WebUI.exe",
+    "hint": "",
+    "acceptance": "Local UI connection"
+  },
+  {
+    "id": 43,
+    "name": "faster-whisper",
+    "key": "fasterwhisper",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Transcribe sample audio",
+    "module": "faster_whisper"
+  },
+  {
+    "id": 44,
+    "name": "OpenAI Whisper",
+    "key": "whisper",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Transcribe sample audio",
+    "module": "whisper"
+  },
+  {
+    "id": 45,
+    "name": "MCP Python SDK",
+    "key": "mcp",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "MCP handshake",
+    "module": "mcp"
+  },
+  {
+    "id": 46,
+    "name": "Playwright＋Chromium",
+    "key": "playwright",
+    "command": "python.exe",
+    "hint": "",
+    "acceptance": "Local Chromium page test",
+    "module": "playwright"
+  }
+]

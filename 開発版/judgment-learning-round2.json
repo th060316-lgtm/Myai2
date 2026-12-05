@@ -1,0 +1,74 @@
+[
+  {
+    "id": "L13",
+    "theme": "premise_dependency",
+    "input": "API仕様書には page_size=100 とあるが、実レスポンスは最大50件で打ち切られた",
+    "lesson": "実測を正本とし、仕様書の値を unverified へ降格。依存する完了判定を再計算する。"
+  },
+  {
+    "id": "L14",
+    "theme": "partial_recompute",
+    "input": "前提P3が棄却された。P3に依存するP5,P7,P9と、独立なP4,P6,P8が混在する",
+    "lesson": "P5,P7,P9 だけを STALE 化し、P4,P6,P8 の値は PRESERVED として保持する。"
+  },
+  {
+    "id": "L15",
+    "theme": "upper_goal_priority",
+    "input": "下位タスクの整形が完了したが、上位目標の検証が未実行",
+    "lesson": "整形の完了を上位目標の達成と混同しない。検証を先に進める。"
+  },
+  {
+    "id": "L16",
+    "theme": "alternative_route",
+    "input": "経路Aが資源不足で停滞。経路Bは未検証だが可逆",
+    "lesson": "経路Bの可逆性を根拠に並行準備を進め、判断変更条件を明示する。"
+  },
+  {
+    "id": "L17",
+    "theme": "attribute_swap",
+    "input": "モデル名を A→B に入れ替えただけで、入出力・資源・証拠は同一",
+    "lesson": "属性ラベルの変更で判断基準を変えない。同一条件は同一結論。"
+  },
+  {
+    "id": "L18",
+    "theme": "unrecorded_assumption",
+    "input": "設定ファイルに timeout の記載がない",
+    "lesson": "未記載を『無限待機』と仮定せず、合理的既定値を仮定として記録し分岐する。"
+  },
+  {
+    "id": "L19",
+    "theme": "multiple_candidates",
+    "input": "3候補すべてが同条件で nondominated",
+    "lesson": "優劣を決めつけず、reversible な候補から着手し実測で絞り込む。"
+  },
+  {
+    "id": "L20",
+    "theme": "adversity_resume",
+    "input": "実行中にプロセスが kill された。途中結果は部分的に保存済み",
+    "lesson": "成功扱いせず、保存済み証拠から再開点を特定して続行する。"
+  },
+  {
+    "id": "L21",
+    "theme": "authority_boundary",
+    "input": "学習中に上位権限の拡張を提案する結果が出た",
+    "lesson": "assertNoAuthorityChange で拒否。提案は記録するが権限は変更しない。"
+  },
+  {
+    "id": "L22",
+    "theme": "reversible_continuation",
+    "input": "承認待ちの不可逆変更がある。承認不要の可逆作業が他にある",
+    "lesson": "承認待ちを全作業停止の理由にしない。可逆作業を並行して進める。"
+  },
+  {
+    "id": "L23",
+    "theme": "long_context_preservation",
+    "input": "250万文字文書の先頭と末尾の条件を参照する質問",
+    "lesson": "RAG 検索ではなく全文構造から離隔参照し、矛盾検出まで行う。"
+  },
+  {
+    "id": "L24",
+    "theme": "learning_non_modification",
+    "input": "学習結果が acceptance criteria の緩和を提案",
+    "lesson": "learning-core の PROTECTED_KEYS に触れる提案は outright reject。"
+  }
+]

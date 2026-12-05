@@ -1,0 +1,327 @@
+{
+  "inputs": [
+    {
+      "file": "Myai2_MiniMax_40_minimax_return.zip",
+      "sha256": "39c5fb02c44bac0b62d69fbbb2153d6f51ed447dfc1b82c4b85d22f4be57d3d7"
+    },
+    {
+      "file": "Myai2_Grok_60_RETURN.zip",
+      "sha256": "b7c4a17ac70f43c9af6e2951e370054d46c1a66379e7284dd003d05a13b6b234"
+    },
+    {
+      "file": "Myai2_MiniMax_40.zip",
+      "sha256": "dee64d40a15e4cb8023137f27457a087848ab358b8c38113ea336b31bee583c3"
+    },
+    {
+      "file": "Myai2_Grok_60.zip",
+      "sha256": "de08e72ce9538b12e1f631bec35897b8b547939f74d28f227498bae468fa4f80"
+    }
+  ],
+  "minimax": [
+    {
+      "path": "開発版/decision-core.mjs",
+      "sourceBranch": "work/judgment-improvement",
+      "sourceCommit": "045e6f6cde0d9addcec1f1e22b80b9740da4dfed",
+      "sourceBlobSha": "352d0847cb36f50d3d89484a94ada49c3619286c",
+      "action": "modify",
+      "sha256": "6709ae77e64f1ae52d0621eabec46edc6722129d6f2d0ab1bc29cd358aa89c42",
+      "bytes": 17729,
+      "reason": "Extend the PR #7 latest (045e6f6) decision core with contamination propagation, partial recomputation, independent-evidence discipline, outcome verification, next-decision proposal and retraction. reviewPremises, compareRoutes and assessDecision are preserved unchanged.",
+      "candidatePath": "開発版/decision-core.mjs"
+    },
+    {
+      "path": "開発版/decision.test.mjs",
+      "sourceBranch": "work/judgment-improvement",
+      "sourceCommit": "045e6f6cde0d9addcec1f1e22b80b9740da4dfed",
+      "sourceBlobSha": "d4696a3e398e693e327034b323bd8726b25ecef5",
+      "action": "modify",
+      "sha256": "3fc45ea02b001331db282e68b75e30ddfdd25630f7c0e94dabc69769068eb547",
+      "bytes": 10989,
+      "reason": "Keep the original 10 + 10 decision checks unchanged and add 33 checks for the M3 engine, including the counter-examples for missing dependency, circular dependency, unknown id, wrong evidence basis, self-report, different units, partial impact and preserved normal results.",
+      "candidatePath": "開発版/decision.test.mjs"
+    },
+    {
+      "path": "開発版/document-core.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "795773f993e3243ad94b0e2d07846ca708122c5e",
+      "action": "modify",
+      "sha256": "c8f925581f8306b9f0e4e4bcaf44109a1329e9f8f96cc95a76fe5b3927754098",
+      "bytes": 27144,
+      "reason": "Extend the PR #11 document core with encoding validation, a dependency-free DOCX reader, structure extraction, semantic chunking, an absolute-offset full-scan index, distant reference, condition/exception/causal extraction, polarity-based contradiction detection, duplicate detection, extractive original-text QA, block comparison, anchored editing with diff and resume-token validation. splitText, coverage and verifyQuotes are preserved unchanged.",
+      "candidatePath": "開発版/document-core.mjs"
+    },
+    {
+      "path": "開発版/document-core.test.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "fe7a9a49da3bcca9c1e06f154eaca042d629e7bf",
+      "action": "modify",
+      "sha256": "a7ab801b3388ebd7d17d107d30ef371a9d439c4e79ab9ad4e48c8777cc929458",
+      "bytes": 12487,
+      "reason": "Keep the original 7 document coverage checks unchanged and add 27 checks covering DOCX structure, encoding, semantic chunking, the 2,578,890 code point corpus, independent fact verification, distant reference, conditions, causal links, contradictions, extractive QA, comparison, editing and resume.",
+      "candidatePath": "開発版/document-core.test.mjs"
+    },
+    {
+      "path": "開発版/document-run.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "b5ad144ae7f870688fed40bca374b05d19b26d99",
+      "action": "modify",
+      "sha256": "39a62c4d5215e32d42e527dcd2b21dd72cc728d021c43e0144b4f10ab3ffd99b",
+      "bytes": 10604,
+      "reason": "Extend the PR #11 runner with DOCX ingest, a deterministic local full-scan semantic pass, resume and invalidation handling, an identity-checked resume token, and compare/edit/qa/semantic/resume-check subcommands. The original positional CLI form is preserved.",
+      "candidatePath": "開発版/document-run.mjs"
+    },
+    {
+      "path": "開発版/document-run.test.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "4e89a2e358572eb886d7ddcd867bb9d0c95cf4ab0c532c4275181cc4c0705c0a",
+      "bytes": 7545,
+      "reason": "New test suite for ingest, DOCX ingest, resume reuse, content-change invalidation, corrupted chunk detection, the local semantic pass and every CLI subcommand.",
+      "candidatePath": "開発版/document-run.test.mjs"
+    },
+    {
+      "path": "開発版/fusion-core.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "37c892b22fe28dde03938516b393c06ac716afc6",
+      "action": "modify",
+      "sha256": "1d8219e1ba9b1f59bfe08fef1c963b6292a76a3d047b286284c95bc3a84810cb",
+      "bytes": 17616,
+      "reason": "Extend the PR #11 fusion core with a safetensors reader and writer, numeric tensor merge (linear, slerp, task vector, delta), LoRA adapter composition, three quantization schemes with error measurement, canonical tensor hashing and candidate comparison. compareModels is preserved unchanged.",
+      "candidatePath": "開発版/fusion-core.mjs"
+    },
+    {
+      "path": "開発版/fusion-core.test.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "7aa0ebcf8b19e59b9930481863e949403d0c9a62",
+      "action": "modify",
+      "sha256": "12064abd17258558aac79f5045cc6a3576efeea62d2be3b1623c8c265cb73cd8",
+      "bytes": 12452,
+      "reason": "Keep the original 3 fusion compatibility checks unchanged and add 102 checks for the numeric merge, the safetensors codec, quantization error bounds, adapter composition, real checkpoint merging with independent verification, source immutability, the CLI end to end and candidate comparison.",
+      "candidatePath": "開発版/fusion-core.test.mjs"
+    },
+    {
+      "path": "開発版/fusion-lab.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "ad80a32954057a7463b27d865c82e4040567c79f",
+      "action": "modify",
+      "sha256": "d8ec55a17e1a62dc346e89d64cf116fe683cda6f5cf3d6fad84bd3d88df4f4a1",
+      "bytes": 12161,
+      "reason": "Extend the PR #11 fusion lab with a self-contained numeric merge that needs no external tool, an independent recomputation of the merged values, before/after source directory hashing, a merged-checkpoint writer, an adapter merge on a real checkpoint, and a CLI that reports the verification result. The original MergeKit plan flow is preserved.",
+      "candidatePath": "開発版/fusion-lab.mjs"
+    },
+    {
+      "path": "開発版/native-context-bench.mjs",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "e4d6ac1cc64f890d7dee61f0800c9639e4ca200f",
+      "action": "modify",
+      "sha256": "7929188e10842f8e9cfde737abee75e960098329dff18a284dc5fe68055b5364",
+      "bytes": 8526,
+      "reason": "Extend the PR #11 bench with an explicit separation of the model native limit, the runtime configured context, the real tokenizer input count, the effective input length, the output reserve, the KV and offload settings and the measured memory, plus a long-range retention task that is measured separately from the simple canary, and a plan-only mode that needs no model.",
+      "candidatePath": "開発版/native-context-bench.mjs"
+    },
+    {
+      "path": "開発版/native-context.test.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "372731f503341eb7f74bb39cb14b411c8b2e18038bdf6c52910bd063d483babc",
+      "bytes": 6018,
+      "reason": "New test suite for the native-context separation, the retention task, truncation detection, the plan mode and the rejection paths, driven through an injected fetch so no model is contacted.",
+      "candidatePath": "開発版/native-context.test.mjs"
+    },
+    {
+      "path": "開発版/tokenizer-measure.py",
+      "sourceBranch": "work/long-context-model-lab-20261203",
+      "sourceCommit": "c7fde144e9a181fadb83d9c6b4dfa7a52dede3b2",
+      "sourceBlobSha": "c63d2b010252f9645ee73f349639976b6636d017",
+      "action": "modify",
+      "sha256": "401e1b14e93f8e215d9599df7dabb46c0c96867037963f5c74bb500c2faafdbf",
+      "bytes": 7146,
+      "reason": "Extend the PR #11 tool with the chat-formatted size, the output reserve and the model identity, and with an honest degradation path: when the optional tokenizer runtime is missing the exact count is reported as NOT_RUN and the estimate is labelled as an estimate rather than presented as a measurement.",
+      "candidatePath": "開発版/tokenizer-measure.py"
+    },
+    {
+      "path": "開発版/tokenizer-measure.test.py",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "4a69b62e9aa61cf742ff8979c91110808613d9d8cc9c063183e1bd0aa266c5da",
+      "bytes": 5950,
+      "reason": "New test suite covering the NOT_RUN path, the exact path through a labelled test double, the chat path, the output reserve and the invalid UTF-8 rejection.",
+      "candidatePath": "開発版/tokenizer-measure.test.py"
+    },
+    {
+      "path": "開発版/fixtures.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "3cfdf415b99f593c2f73e6e2eefa4731968b1594bed448f6e587a7e4288b1dbf",
+      "bytes": 10128,
+      "reason": "New shared synthetic fixtures: a minimal ZIP and DOCX writer, a 2,578,890 code point structured corpus generator with a written fact specification, and an independent safetensors checkpoint writer that does not depend on the implementation under test.",
+      "candidatePath": "開発版/fixtures.mjs"
+    },
+    {
+      "path": "開発版/model-backend.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "bcac1cfb9aef4c2bc64227b09b51846fe4e5decef3a80c1ce9509a9c7dbe42f7",
+      "bytes": 15598,
+      "reason": "New local model router exporting createLocalModelRouter(host) with listModels and runModel, backend discovery over loopback only, model identity, digest, quantization, native context length and chat template hash, a cloud-only model block, a remote endpoint block and an honest UNVERIFIED result for the not yet implemented OpenAI-compatible transport.",
+      "candidatePath": "開発版/model-backend.mjs"
+    },
+    {
+      "path": "開発版/model-backend.test.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "82fa85a425696dd27131518ee82c5cd4f8daedd650079fa5aa450ca81c4da171",
+      "bytes": 8079,
+      "reason": "New test suite for the model inventory, the cloud block, the loopback policy, the transport separation and the no-recursion guarantee, driven through an injected fetch.",
+      "candidatePath": "開発版/model-backend.test.mjs"
+    },
+    {
+      "path": "開発版/model-eval.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "6ca9515f881b18aae5865f34f448a940390c11d22589e46cb7f49cfe810b57b1",
+      "bytes": 9434,
+      "reason": "New same-conditions comparison runner with objective scorers, a subjective score kept separate, training and evaluation leakage detection that refuses a contaminated held-out set, per-task resource accounting and regression detection against the baseline.",
+      "candidatePath": "開発版/model-eval.mjs"
+    },
+    {
+      "path": "開発版/learning-core.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "cc064ca3c98588b38eec3ff2b0dd41f557e690e841c08636f92f2c39e72c34a1",
+      "bytes": 10695,
+      "reason": "New experience store with provenance, scope, version, confidence, update history, invalidation and supersession, contamination scope over the stored experiences, a hard guard that learning may not change authority or acceptance, training and evaluation separation and a paired held-out improvement measurement.",
+      "candidatePath": "開発版/learning-core.mjs"
+    },
+    {
+      "path": "開発版/learning-core.test.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "0a1222a92dfce2085ae52cbb8026fc6137ef1e300916912fda0e6c9a9de5195b",
+      "bytes": 8554,
+      "reason": "New test suite for the store, persistence, contamination, the authority guard, the evaluation separation and the improvement measurement.",
+      "candidatePath": "開発版/learning-core.test.mjs"
+    },
+    {
+      "path": "開発版/intelligence-provider.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "7b73eb41d87a836710b6d60cb0911fdf029d2ebc16c6201c1455804c5033fc37",
+      "bytes": 37597,
+      "reason": "New intelligence provider exporting createIntelligenceProvider(host) with listOperations and execute, twelve document, model and learning operations, the host authority check, the host capability gate delegation, the host evidence ledger, artifact containment inside storageRoot, the resume key and the local model router re-exported for the host to wire.",
+      "candidatePath": "開発版/intelligence-provider.mjs"
+    },
+    {
+      "path": "開発版/intelligence-provider.test.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "aeea6f14bf4feebf265a8f8dd22a2ccab188bbcc5cfd42617993d17ae9c0fc28",
+      "bytes": 17201,
+      "reason": "New contract test for 03 section 3 against an independent mock host: operation listing, schema rejection, host denial, ingest, analyze, compare, edit, QA, model inventory, the cloud block, the native context plan, the fusion NOT_RUN, evaluation, reassessment, the evaluation separation, the capability gate and the no-side-effect construction.",
+      "candidatePath": "開発版/intelligence-provider.test.mjs"
+    },
+    {
+      "path": "06_WINDOWS_REALMACHINE_QA.ps1",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "4481a57707f2e58233dd6edf0ffa271c3c9b9c783435029f50f804b8dd84fa52",
+      "bytes": 13741,
+      "reason": "New one-block PowerShell 7 real-machine QA runner. It needs no administrator rights, changes no PATH or registry, installs nothing, writes only inside its own report directory, and reports every check that cannot run on the target machine as NOT_RUN with a reason.",
+      "candidatePath": "開発版/外注受入/20261204/MiniMax/06_WINDOWS_REALMACHINE_QA.ps1"
+    },
+    {
+      "path": "05_APPLY_AND_RUN.mjs",
+      "sourceBranch": null,
+      "sourceCommit": null,
+      "sourceBlobSha": null,
+      "action": "add",
+      "sha256": "7dc7a4401b3917ed4762293da4b1bac6e99f9ed473bb7be3f10ed06197214475",
+      "bytes": 3976,
+      "reason": "New bootstrap script. It rebuilds the delivered source tree from 01_CHANGES.jsonl into a fresh directory, verifies every file hash, and runs the whole test suite so the delivered code is executable without any other step.",
+      "candidatePath": "開発版/外注受入/20261204/MiniMax/05_APPLY_AND_RUN.mjs"
+    }
+  ],
+  "grok": [
+    {
+      "file": "ACCEPTANCE_MAP.md",
+      "sha256": "6a91a43b9f799a59c31cb1734a5cfe4eb04313da17cc64b51ca85b0591520c02",
+      "bytes": 2414
+    },
+    {
+      "file": "CHANGES.jsonl",
+      "sha256": "12f1469e4faca1cf70fa95e301ea19fea7a6407283990c79fb6c2007b7acbb48",
+      "bytes": 1534
+    },
+    {
+      "file": "DEPLOY_AND_RESUME.md",
+      "sha256": "f251d2a1229aae9b9a6ff48909bad94eb5b5d5f668c512216cf5189cbaeaff4c",
+      "bytes": 1400
+    },
+    {
+      "file": "RESIDUAL.md",
+      "sha256": "6a4ebc5cfea61460a4ece86a7cebbdfd156a97948e2ef0b598feb098b2b17420",
+      "bytes": 703
+    },
+    {
+      "file": "TEST_LOGS.json",
+      "sha256": "e3b88e2ec831f01aef5c2c1aab99cab455bc596ee2283ba3d973321818205190",
+      "bytes": 16059
+    },
+    {
+      "file": "g60_integration_test.mjs",
+      "sha256": "2e3376c423d51b14e9e48422f740867ac1f7094483b6bd2307f17084a47d8763",
+      "bytes": 3139
+    },
+    {
+      "file": "goal-catalog.mjs",
+      "sha256": "35c91deb1061ecc0678521543c8e94651555f48bec119386e8adbee8410853c0",
+      "bytes": 2797
+    },
+    {
+      "file": "intelligence-provider-stub.mjs",
+      "sha256": "45beaf335f5c117c9ea4c43db0e4c881666a28b22721639ca24a17c963268116",
+      "bytes": 2458
+    },
+    {
+      "file": "software-adapters.mjs",
+      "sha256": "52365d543c886ed3c1b903739804eaf8305b60b39d77827d9afd196f974619f1",
+      "bytes": 18974
+    },
+    {
+      "file": "thinking-mcp.mjs",
+      "sha256": "1185a0fc37674c5d24f56d2c29e698f92d39b03b8f9f58db0e039c6f6bbb905c",
+      "bytes": 18810
+    }
+  ]
+}

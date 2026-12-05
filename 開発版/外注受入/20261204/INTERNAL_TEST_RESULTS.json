@@ -1,0 +1,761 @@
+{
+  "scope": "Linux isolated fixtures and syntax only; not Windows or live GitHub, live LLM, real 46-software tests",
+  "node": "v22.16.0",
+  "python": "3.13.5",
+  "commands": 70,
+  "passed": 70,
+  "results": [
+    {
+      "args": [
+        "node",
+        "--check",
+        "language.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.07
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "fusion-lab.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.07
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "document-run.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.09
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "decision.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.06
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "g60_integration_test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "relay-direct.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.06
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "decision-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "model-backend.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.06
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "learning-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "document-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "model-eval.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "capability-inventory.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "reconcile.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "capability-inventory.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "language-bench.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "hotline-queue.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "relay-mcp.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "native-context-bench.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "thinking-mcp.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "intelligence-provider.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "language-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "run.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "thinking-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.02
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "judgment-bench.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "thinking.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "document-core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "hotline.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.02
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "hotline-queue.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "intelligence-provider.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "software-adapters.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "fusion-core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "relay-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "reconcile-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.06
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "upgrade.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.02
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "install-mcp.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "learning-core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "goal-catalog.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.06
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "intelligence-provider-stub.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "hq-direct.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "fusion-core.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "model-backend.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.04
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "fixtures.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.07
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "native-context.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.02
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "goal-catalog.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.05
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "document-run.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "relay.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "--check",
+        "intake-mcp.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.03
+    },
+    {
+      "args": [
+        "node",
+        "language.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "13 language and tool contract checks PASS\n",
+      "stderr": "",
+      "seconds": 0.09
+    },
+    {
+      "args": [
+        "node",
+        "document-run.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "40 document-run ingest, resume, DOCX, corruption and CLI checks PASS\n",
+      "stderr": "",
+      "seconds": 1.27
+    },
+    {
+      "args": [
+        "node",
+        "decision.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "10 decision checks PASS\n10 linked route reassessment checks PASS\n33 decision, contamination, recomputation, evidence and outcome checks PASS\n",
+      "stderr": "",
+      "seconds": 0.1
+    },
+    {
+      "args": [
+        "node",
+        "capability-inventory.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "5 capability checks PASS\n",
+      "stderr": "",
+      "seconds": 0.08
+    },
+    {
+      "args": [
+        "node",
+        "reconcile.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "16 reconciliation integration checks PASS\n",
+      "stderr": "",
+      "seconds": 0.06
+    },
+    {
+      "args": [
+        "node",
+        "intelligence-provider.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "143 intelligence-provider contract checks PASS\n",
+      "stderr": "",
+      "seconds": 0.39
+    },
+    {
+      "args": [
+        "node",
+        "thinking.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "16 thinking-core checks PASS\n",
+      "stderr": "",
+      "seconds": 0.07
+    },
+    {
+      "args": [
+        "node",
+        "document-core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "7 document coverage checks PASS\n34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS\n",
+      "stderr": "",
+      "seconds": 5.06
+    },
+    {
+      "args": [
+        "node",
+        "hotline-queue.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "11 HOTLINE QUEUE CHECKS PASS\n",
+      "stderr": "",
+      "seconds": 0.09
+    },
+    {
+      "args": [
+        "node",
+        "core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "8 core checks PASS\n",
+      "stderr": "",
+      "seconds": 0.09
+    },
+    {
+      "args": [
+        "node",
+        "fusion-core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "3 fusion compatibility checks PASS\n105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS\n",
+      "stderr": "",
+      "seconds": 0.32
+    },
+    {
+      "args": [
+        "node",
+        "learning-core.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "62 learning-core store, contamination, authority and separation checks PASS\n",
+      "stderr": "",
+      "seconds": 0.09
+    },
+    {
+      "args": [
+        "node",
+        "goal-catalog.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "7 goal catalog checks PASS\n",
+      "stderr": "",
+      "seconds": 0.15
+    },
+    {
+      "args": [
+        "node",
+        "model-backend.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "49 model-backend inventory, cloud block, loopback policy and transport checks PASS\n",
+      "stderr": "",
+      "seconds": 0.13
+    },
+    {
+      "args": [
+        "node",
+        "native-context.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "37 native-context separation, retention and rejection checks PASS\n",
+      "stderr": "",
+      "seconds": 0.4
+    },
+    {
+      "args": [
+        "node",
+        "relay.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "8 relay contract checks PASS\n",
+      "stderr": "",
+      "seconds": 0.07
+    },
+    {
+      "args": [
+        "node",
+        "intake-mcp.test.mjs"
+      ],
+      "exit": 0,
+      "stdout": "MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS\n",
+      "stderr": "",
+      "seconds": 2.02
+    },
+    {
+      "args": [
+        "python",
+        "tokenizer-measure.test.py"
+      ],
+      "exit": 0,
+      "stdout": "28 tokenizer-measure checks PASS\n",
+      "stderr": "",
+      "seconds": 4.98
+    },
+    {
+      "args": [
+        "node",
+        "hotline.mjs",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": "12 HOTLINE CONTRACT CHECKS PASS\n",
+      "stderr": "",
+      "seconds": 0.08
+    },
+    {
+      "args": [
+        "node",
+        "relay-direct.mjs",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": "UTF8 NODE ROUND TRIP PASS; RPC error handling PASS\n",
+      "stderr": "",
+      "seconds": 0.14
+    },
+    {
+      "args": [
+        "node",
+        "hq-direct.mjs",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": "9 HQ DIRECT CONTRACT CHECKS PASS\n",
+      "stderr": "",
+      "seconds": 0.09
+    }
+  ]
+}

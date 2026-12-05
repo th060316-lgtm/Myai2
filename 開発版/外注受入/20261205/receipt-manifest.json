@@ -1,0 +1,81 @@
+{
+  "source": "返却物.zip",
+  "sha256": "bd14df9cd57a3bb26d50cde31947c962eecdc20c26b4f2c047fdfb6d935bde50",
+  "files": [
+    {
+      "name": "Deepseek (2).txt",
+      "bytes": 18510,
+      "sha256": "1b93e2e47a0c60d5b4369f9f4bbbcbdf4289d8c17b338e0203b31576af68bde5"
+    },
+    {
+      "name": "Kimi.txt",
+      "bytes": 17483,
+      "sha256": "a1b1c719ca9cda1a3386478e470ce82a401707571b4c9a0aa78362dd8cfa4ec9"
+    },
+    {
+      "name": "Nemotron.txt",
+      "bytes": 24502,
+      "sha256": "5b4e1bc28c788d4307899d7b2fbbc32a514ad37e536c7608ed457bd09d7f8b37"
+    },
+    {
+      "name": "P01_Grok_return.zip",
+      "bytes": 32777,
+      "sha256": "ab51e36a7c5b7616f9d386935cd02b28282b895bc065db5d052594b5c1f005e9"
+    },
+    {
+      "name": "PerplecityMyai.txt",
+      "bytes": 28760,
+      "sha256": "1a11931171b0628bb121f4a548b3e5ad7e9f9e19bbc8b8bef8893dae8c700d59"
+    },
+    {
+      "name": "Publer.txt",
+      "bytes": 25437,
+      "sha256": "9260f53c0f01ed14eae93a38476770152f8ce4c087d9dbc60335806a97d510ad"
+    },
+    {
+      "name": "Z.ai/M02_実機一括試験_PowerShell7.ps1",
+      "bytes": 3740,
+      "sha256": "816534597b83980bac732c7e8ed5efddcb3b297e224eb36d9493ca0b99e6e291"
+    },
+    {
+      "name": "Z.ai/M02_権限制度反証報告書.docx",
+      "bytes": 51658,
+      "sha256": "bdb5c174ae1adeccde41688ac88fb6953975dfc9f730d85f03fa090c00643a0d"
+    },
+    {
+      "name": "Z.ai/M02_権限制度反証報告書.pdf",
+      "bytes": 1171505,
+      "sha256": "a43d395864a36cbce58a4a1180c6128a489f59239fbacac7d87dba75205afb1b"
+    },
+    {
+      "name": "Z.ai/decision-core.packet-copy.mjs",
+      "bytes": 17730,
+      "sha256": "44e2ea38d883e4cd125b47e220038f7518cf0e38d1bcb95b380972e541d4253a"
+    },
+    {
+      "name": "Z.ai/m02_adversarial.mjs",
+      "bytes": 15502,
+      "sha256": "17e1fc79e72f120a36c631927a60bd5e69bf316047c5f8702a33c9dd649c91dc"
+    },
+    {
+      "name": "Z.ai/m02_adversarial_results.linux.json",
+      "bytes": 14942,
+      "sha256": "ad1703b32c798d634a26ca339787ab7934a831ee936f26edc498fe214d66150f"
+    },
+    {
+      "name": "iaks.txt",
+      "bytes": 16823,
+      "sha256": "94641ce561d416569397e84e2513445d37f9e367be0a7c27f885ab086ab0ba13"
+    },
+    {
+      "name": "p03-qa総合監査報告-pr-#12-統合候補-9720644d.md",
+      "bytes": 33309,
+      "sha256": "864e0b4d29001fbd81b8b343ed71c57ab991ad3575d52c9dda683bde8aa82e58"
+    },
+    {
+      "name": "qwen.txt",
+      "bytes": 17568,
+      "sha256": "37930343b31ef4f638e2b10a6e96717e62a04f2785c5d7adc0dece3d7a113fb8"
+    }
+  ]
+}

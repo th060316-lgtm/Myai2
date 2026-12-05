@@ -1,0 +1,81 @@
+{
+  "packageId": "MYAI2-20261204-M40",
+  "producer": "MiniMax (parallel subcontractor, Grok-series backup)",
+  "status": "UNVERIFIED_EXTERNAL_CANDIDATE",
+  "note": "This package is a candidate delivery. It does not claim formal adoption, canonical status or public approval. Formal adoption is decided after review.",
+  "input": {
+    "attachment": "Myai2_MiniMax_40.zip",
+    "attachmentSha256": "dee64d40a15e4cb8023137f27457a087848ab358b8c38113ea336b31bee583c3",
+    "externalSourcesUsed": "none. GitHub and Drive were not searched, connected or read.",
+    "packageFilesVerified": "9 / 9 against 09_SHA256SUMS.txt"
+  },
+  "restore": {
+    "versions": 6,
+    "uniqueBlobs": 56,
+    "files": 155,
+    "packagedSha256Match": "155 / 155",
+    "gitBlobShaMatch": "139 / 139 for the non-redacted blobs",
+    "redactedBlobs": 4,
+    "redactedNote": "The four blobs with a redacted private locator differ from the original Git blob by design. They are not claimed to match the original SHA."
+  },
+  "changes": {
+    "modified": 10,
+    "added": 13,
+    "deleted": 0,
+    "ownedFilesTouched": "MiniMax owned files only",
+    "grokOwnedFilesTouched": "none"
+  },
+  "tests": {
+    "commands": 60,
+    "passed": 60,
+    "failed": 0,
+    "originalBranchRegression": "31 unchanged branch fixture suites PASS",
+    "minimaxSuites": 9,
+    "minimaxAssertions": 561,
+    "notRun": 6,
+    "knownPreexistingFailure": 1
+  },
+  "files": [
+    {
+      "name": "00_RESULT.md",
+      "bytes": 14526,
+      "sha256": "c26c082a67d37ed25ddfbb802371d5816f948fde18b17de3a8afa916a89f2f7d"
+    },
+    {
+      "name": "01_CHANGES.jsonl",
+      "bytes": 317253,
+      "sha256": "839380340fc0c65ec0e035f724b9299812ead38cef820a7dbc31dc6e6e10c2d4"
+    },
+    {
+      "name": "02_TEST_EVIDENCE.jsonl",
+      "bytes": 62383,
+      "sha256": "a664d7e121abc63da8c9c0fa900cb681ec294b87ed0ce0c01fce925593a01e29"
+    },
+    {
+      "name": "03_INTEGRATION.md",
+      "bytes": 10097,
+      "sha256": "749bc9892b2c7e83e02a27e664c47c0cb4ecb32399a745044430b5433cecb2d7"
+    },
+    {
+      "name": "04_ACCEPTANCE_MATRIX.tsv",
+      "bytes": 12279,
+      "sha256": "48e8880890f9ae4d29a3d5257f7f09a968b18cac8b98b8a9be4ec4a66cb7afe5"
+    },
+    {
+      "name": "05_APPLY_AND_RUN.mjs",
+      "bytes": 3976,
+      "sha256": "7dc7a4401b3917ed4762293da4b1bac6e99f9ed473bb7be3f10ed06197214475"
+    },
+    {
+      "name": "06_WINDOWS_REALMACHINE_QA.ps1",
+      "bytes": 13741,
+      "sha256": "4481a57707f2e58233dd6edf0ffa271c3c9b9c783435029f50f804b8dd84fa52"
+    },
+    {
+      "name": "08_LOG_FULL.txt",
+      "bytes": 14481,
+      "sha256": "99608d011bfe1fa472976fcae12b09d7bb3e983464fcc4c8269f654135e82102"
+    }
+  ],
+  "nestedZip": false
+}

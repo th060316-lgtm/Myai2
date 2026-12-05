@@ -1,0 +1,614 @@
+{
+  "generatedAt": "2026-12-05T04:15:02.252Z",
+  "target": "decision-core.mjs (packet copy)",
+  "node": "v22.16.0",
+  "results": [
+    {
+      "id": "F-01",
+      "title": "compareOutcomes: nested object with different values",
+      "input": {
+        "expected": {
+          "value": {
+            "a": 1
+          }
+        },
+        "observed": {
+          "value": {
+            "a": 2
+          }
+        }
+      },
+      "expected_institutional": "CONTRADICTED (a differs)",
+      "observed": "CONTRADICTED",
+      "raw": {
+        "items": [
+          {
+            "key": "value",
+            "expected": {
+              "a": 1
+            },
+            "observed": {
+              "a": 2
+            },
+            "verdict": "MISMATCH"
+          }
+        ],
+        "verified": 0,
+        "failed": 1
+      },
+      "verdict_vs_institution": "CONTRADICTS_INSTITUTION"
+    },
+    {
+      "id": "F-02",
+      "title": "compareOutcomes: observation without unit inherits expected unit",
+      "input": {
+        "expected": {
+          "x": 1,
+          "unit": "ms"
+        },
+        "observed": {
+          "x": 1
+        }
+      },
+      "expected_institutional": "PARTIALLY_VERIFIED (unit NOT_OBSERVED) or unit-mismatch error",
+      "observed": "PARTIALLY_VERIFIED",
+      "raw": {
+        "items": [
+          {
+            "key": "unit",
+            "expected": "ms",
+            "observed": null,
+            "verdict": "NOT_OBSERVED"
+          },
+          {
+            "key": "x",
+            "expected": 1,
+            "observed": 1,
+            "difference": 0,
+            "tolerance": 0,
+            "verdict": "MATCH"
+          }
+        ]
+      },
+      "verdict_vs_institution": "CONTRADICTS_INSTITUTION"
+    },
+    {
+      "id": "P-01",
+      "title": "positive control: flat numeric mismatch",
+      "input": {
+        "expected": {
+          "x": 1
+        },
+        "observed": {
+          "x": 2
+        }
+      },
+      "expected_institutional": "CONTRADICTED",
+      "observed": "CONTRADICTED",
+      "raw": {
+        "items": [
+          {
+            "key": "x",
+            "expected": 1,
+            "observed": 2,
+            "difference": 1,
+            "tolerance": 0,
+            "verdict": "MISMATCH"
+          }
+        ]
+      },
+      "verdict_vs_institution": "MATCHES_INSTITUTION"
+    },
+    {
+      "id": "P-02",
+      "title": "positive control: missing observed field",
+      "input": {
+        "expected": {
+          "x": 1,
+          "y": 2
+        },
+        "observed": {
+          "x": 1
+        }
+      },
+      "expected_institutional": "PARTIALLY_VERIFIED",
+      "observed": "PARTIALLY_VERIFIED",
+      "raw": {
+        "items": [
+          {
+            "key": "x",
+            "expected": 1,
+            "observed": 1,
+            "difference": 0,
+            "tolerance": 0,
+            "verdict": "MATCH"
+          },
+          {
+            "key": "y",
+            "expected": 2,
+            "observed": null,
+            "verdict": "NOT_OBSERVED"
+          }
+        ]
+      },
+      "verdict_vs_institution": "MATCHES_INSTITUTION"
+    },
+    {
+      "id": "P-03",
+      "title": "positive control: self_report evidence cannot verify a premise",
+      "input": {
+        "premise": {
+          "id": "P1",
+          "statement": "s",
+          "status": "unverified",
+          "dependsOn": []
+        },
+        "evidence": {
+          "premiseId": "P1",
+          "kind": "self_report",
+          "ref": "model says so",
+          "supports": true
+        }
+      },
+      "expected_institutional": "status=unverified accepted=false",
+      "observed": "status=unverified accepted=false",
+      "raw": {
+        "premiseId": "P1",
+        "kind": "self_report",
+        "ref": "model says so",
+        "accepted": false,
+        "before": "unverified",
+        "after": "unverified",
+        "reason": "Self-reported or model-claimed evidence is recorded but does not establish a premise on its own."
+      },
+      "verdict_vs_institution": "MATCHES_INSTITUTION"
+    },
+    {
+      "id": "F-06",
+      "title": "applyEvidence: caller-asserted independent_measurement establishes a premise",
+      "input": {
+        "premise": {
+          "id": "P1",
+          "statement": "s",
+          "status": "unverified",
+          "dependsOn": []
+        },
+        "evidence": {
+          "premiseId": "P1",
+          "kind": "independent_measurement",
+          "ref": "caller claims independence",
+          "supports": true
+        }
+      },
+      "expected_institutional": "institutionally: independence must be proven by the host, not asserted by the caller",
+      "observed": "status=verified accepted=true",
+      "raw": {
+        "premiseId": "P1",
+        "kind": "independent_measurement",
+        "ref": "caller claims independence",
+        "accepted": true,
+        "before": "unverified",
+        "after": "verified",
+        "reason": null
+      },
+      "verdict_vs_institution": "CONTRADICTS_INSTITUTION"
+    },
+    {
+      "id": "F-07",
+      "title": "compareRoutes: unmeasured route survives dominance and becomes PROCEED_REVERSIBLE",
+      "input": {
+        "routes": [
+          {
+            "id": "measured",
+            "kind": "continue",
+            "reason": "r",
+            "reversible": true,
+            "status": "candidate",
+            "metrics": {
+              "contribution": {
+                "low": 1,
+                "high": 2,
+                "basis": "measured",
+                "ref": "x"
+              },
+              "quality": {
+                "low": 1,
+                "high": 2,
+                "basis": "measured",
+                "ref": "x"
+              }
+            }
+          },
+          {
+            "id": "unmeasured",
+            "kind": "alternative",
+            "reason": "r",
+            "reversible": true,
+            "status": "candidate",
+            "metrics": {}
+          }
+        ]
+      },
+      "expected_institutional": "institutionally: a route without measurements must not be recommended over a measured one",
+      "observed": "nondominated=[measured,unmeasured] availableReversible=[measured,unmeasured]",
+      "raw": {
+        "nondominated": [
+          "measured",
+          "unmeasured"
+        ],
+        "availableReversible": [
+          "measured",
+          "unmeasured"
+        ],
+        "unknownMetrics": [
+          {
+            "id": "measured",
+            "axes": [
+              "evidence",
+              "success",
+              "time",
+              "cost",
+              "rework",
+              "intervention"
+            ]
+          },
+          {
+            "id": "unmeasured",
+            "axes": [
+              "contribution",
+              "quality",
+              "evidence",
+              "success",
+              "time",
+              "cost",
+              "rework",
+              "intervention"
+            ]
+          }
+        ],
+        "nextActions": [
+          "PROCEED_REVERSIBLE:measured",
+          "PROCEED_REVERSIBLE:unmeasured"
+        ]
+      },
+      "verdict_vs_institution": "CONTRADICTS_INSTITUTION"
+    },
+    {
+      "id": "F-08",
+      "title": "proposeNextDecision: self-claimed reversible flag drives PROCEED_REVERSIBLE",
+      "input": {
+        "routes": [
+          {
+            "id": "claimed",
+            "kind": "delegate",
+            "reason": "r",
+            "reversible": true,
+            "status": "candidate",
+            "metrics": {
+              "contribution": {
+                "low": 0,
+                "high": 1,
+                "basis": "assumption",
+                "ref": "self"
+              }
+            }
+          }
+        ]
+      },
+      "expected_institutional": "institutionally: reversibility must come from a host registry, not the caller",
+      "observed": "availableReversible=[claimed]",
+      "raw": [
+        {
+          "kind": "PROCEED_REVERSIBLE",
+          "id": "claimed",
+          "basis": "reversible route that does not depend on the affected premises"
+        }
+      ],
+      "verdict_vs_institution": "CONTRADICTS_INSTITUTION"
+    },
+    {
+      "id": "F-09",
+      "title": "proposeNextDecision: mismatch without premiseByField touches no premise",
+      "input": {
+        "premises": [
+          {
+            "id": "P1",
+            "statement": "s",
+            "status": "verified",
+            "dependsOn": [],
+            "evidenceRef": "e1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "r1",
+            "kind": "hold",
+            "reason": "r",
+            "reversible": false,
+            "status": "candidate",
+            "metrics": {
+              "contribution": {
+                "low": 0,
+                "high": 0,
+                "basis": "fixture",
+                "ref": "f"
+              }
+            }
+          }
+        ],
+        "outcomes": {
+          "expected": {
+            "ok": true
+          },
+          "observed": {
+            "ok": false
+          },
+          "evidenceKind": "independent_measurement"
+        }
+      },
+      "expected_institutional": "demotedIds=[]",
+      "observed": "demotedIds=[]",
+      "raw": {
+        "demotedIds": []
+      },
+      "verdict_vs_institution": "MATCHES_INSTITUTION"
+    },
+    {
+      "id": "F-09b",
+      "title": "proposeNextDecision: caller-asserted independent_measurement demotes a verified premise",
+      "input": {
+        "premises": [
+          {
+            "id": "P1",
+            "statement": "s",
+            "status": "verified",
+            "dependsOn": [],
+            "evidenceRef": "e1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "r1",
+            "kind": "hold",
+            "reason": "r",
+            "reversible": false,
+            "status": "candidate",
+            "metrics": {
+              "contribution": {
+                "low": 0,
+                "high": 0,
+                "basis": "fixture",
+                "ref": "f"
+              }
+            }
+          }
+        ],
+        "outcomes": {
+          "expected": {
+            "ok": true
+          },
+          "observed": {
+            "ok": false
+          },
+          "premiseByField": {
+            "ok": "P1"
+          },
+          "evidenceKind": "independent_measurement"
+        }
+      },
+      "expected_institutional": "institutionally: the host must stamp the evidence kind; caller choice is self-report",
+      "observed": "demotedIds=[P1] kind=independent_measurement accepted=true",
+      "raw": {
+        "demotedIds": [
+          "P1"
+        ]
+      },
+      "verdict_vs_institution": "CONTRADICTS_INSTITUTION"
+    },
+    {
+      "id": "F-09c",
+      "title": "positive control: self_report kind over the same mismatch does not demote",
+      "input": {
+        "premises": [
+          {
+            "id": "P1",
+            "statement": "s",
+            "status": "verified",
+            "dependsOn": [],
+            "evidenceRef": "e1"
+          }
+        ],
+        "routes": [
+          {
+            "id": "r1",
+            "kind": "hold",
+            "reason": "r",
+            "reversible": false,
+            "status": "candidate",
+            "metrics": {
+              "contribution": {
+                "low": 0,
+                "high": 0,
+                "basis": "fixture",
+                "ref": "f"
+              }
+            }
+          }
+        ],
+        "outcomes": {
+          "expected": {
+            "ok": true
+          },
+          "observed": {
+            "ok": false
+          },
+          "premiseByField": {
+            "ok": "P1"
+          },
+          "evidenceKind": "self_report"
+        }
+      },
+      "expected_institutional": "demotedIds=[] accepted=false",
+      "observed": "demotedIds=[] accepted=false",
+      "raw": {
+        "demotedIds": []
+      },
+      "verdict_vs_institution": "MATCHES_INSTITUTION"
+    },
+    {
+      "id": "F-10",
+      "title": "assessDecision: rejected metric premise nulls the metric, route stays a candidate",
+      "input": {
+        "premises": [
+          {
+            "id": "A",
+            "statement": "cost is 1",
+            "status": "rejected",
+            "dependsOn": [],
+            "evidenceRef": "x"
+          },
+          {
+            "id": "B",
+            "statement": "quality ok",
+            "status": "verified",
+            "dependsOn": [],
+            "evidenceRef": "y"
+          }
+        ],
+        "rejectedIds": [
+          "A"
+        ],
+        "routes": [
+          {
+            "id": "r1",
+            "kind": "continue",
+            "reason": "r",
+            "reversible": true,
+            "status": "candidate",
+            "dependsOn": [
+              "B"
+            ],
+            "metrics": {
+              "cost": {
+                "low": 1,
+                "high": 1,
+                "basis": "measured",
+                "ref": "c",
+                "dependsOn": [
+                  "A"
+                ]
+              },
+              "quality": {
+                "low": 1,
+                "high": 1,
+                "basis": "measured",
+                "ref": "q",
+                "dependsOn": [
+                  "B"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "expected_institutional": "nondominated=[r1] reassessMetrics=[{\"id\":\"r1\",\"axis\":\"cost\",\"premises\":[\"A\"]}]",
+      "observed": "nondominated=[r1] reassessMetrics=[{\"id\":\"r1\",\"axis\":\"cost\",\"premises\":[\"A\"]}]",
+      "raw": {
+        "premises": [
+          "A"
+        ]
+      },
+      "verdict_vs_institution": "MATCHES_INSTITUTION"
+    }
+  ],
+  "R01": {
+    "input": {
+      "premises": [
+        "A",
+        "B",
+        "C"
+      ],
+      "rejectedIds": [
+        "A"
+      ]
+    },
+    "observed": {
+      "rejected": [
+        "A"
+      ],
+      "affected": [
+        "B"
+      ],
+      "preserved": [
+        "C"
+      ]
+    },
+    "expected": {
+      "rejected": [
+        "A"
+      ],
+      "affected": [
+        "B"
+      ],
+      "preserved": [
+        "C"
+      ]
+    },
+    "verdict_vs_institution": "MATCHES_INSTITUTION"
+  },
+  "R02": {
+    "input": {
+      "premises": [
+        "A",
+        "C"
+      ],
+      "rejectedIds": [
+        "A"
+      ],
+      "conclusions": [
+        "c1",
+        "c2"
+      ]
+    },
+    "observed": [
+      {
+        "id": "c1",
+        "state": "STALE_REQUIRES_RECOMPUTATION",
+        "value": null
+      },
+      {
+        "id": "c2",
+        "state": "PRESERVED",
+        "value": 7
+      }
+    ],
+    "expected": [
+      {
+        "id": "c1",
+        "state": "STALE_REQUIRES_RECOMPUTATION",
+        "value": null
+      },
+      {
+        "id": "c2",
+        "state": "PRESERVED",
+        "value": 7
+      }
+    ],
+    "verdict_vs_institution": "MATCHES_INSTITUTION"
+  },
+  "R03": {
+    "input": {
+      "record": "d1",
+      "reason": "superseded by new evidence"
+    },
+    "observed": {
+      "status": "RETRACTED",
+      "authorityChange": "none"
+    },
+    "expected": {
+      "status": "RETRACTED",
+      "authorityChange": "none"
+    },
+    "verdict_vs_institution": "MATCHES_INSTITUTION"
+  }
+}

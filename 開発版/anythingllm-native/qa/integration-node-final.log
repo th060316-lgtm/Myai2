@@ -1,0 +1,141 @@
+✔ ordinary chat is untouched (1.768101ms)
+✔ explicit help and unknown command (0.828148ms)
+✔ real legacy reconciliation with independent expected result (4.371861ms)
+✔ workspace identity comes from host scope (1.115143ms)
+✔ missing scope fails (0.298252ms)
+✔ duplicate IDs fail (0.373794ms)
+✔ false success from operation fails independent comparison (0.665647ms)
+✔ invalid JSON fails (0.303089ms)
+✔ document adapter checks genuine source spans (injected fixture) (0.675802ms)
+✔ fabricated document quote is rejected (injected fixture) (0.651796ms)
+✔ unsupported upstream blob is refused (0.743993ms)
+✔ disabled host falls through without importing unavailable capabilities (2.234933ms)
+✔ natural intent produces a real verified artifact and durable scoped experience (36.040175ms)
+✔ host scope and paths cannot be widened by model plan (5.810223ms)
+✔ corpus query directly scans configured real sources and retains revision evidence (3.647287ms)
+✔ second busy request cannot release first request lock (4.030675ms)
+✔ offline goal records validate parents and cannot contradict configured IDs (4.779465ms)
+✔ two service instances share a scope lease and cannot read private state as job input (2.40175ms)
+✔ pinned upstream blob and unmodified original (1.61184ms)
+✔ actual patched chat handler calls internal legacy operation and saves result (7.430946ms)
+✔ reserved and agent routes remain reachable (1.335039ms)
+✔ ordinary chat reaches unchanged provider routing (1.899166ms)
+✔ DB failure is never finalized as success (1.412114ms)
+✔ client disconnect cancels internal work and cleans host listener (8.191283ms)
+5 capability checks PASS
+✔ 開発版/capability-inventory.test.mjs (157.516814ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ 開発版/core.expanded.test.mjs (473.493102ms)
+8 core checks PASS
+✔ 開発版/core.test.mjs (185.330013ms)
+✔ full-source corrections, conditions and exceptions aggregate with exact Unicode evidence (9.891653ms)
+✔ same revision disagreement refuses answer rather than silently last-wins (0.664385ms)
+✔ missing conditions remain unknown, strict numbers, chained relations and cycles (4.283871ms)
+✔ declarative natural-language patterns carry original citation (0.423718ms)
+✔ cross-document edits are hash/span guarded and do not mutate sources (2.969993ms)
+✔ model reader checks every chunk and rejects invented quote and stale checkpoint (2.068947ms)
+✔ Unicode condition/causal spans and absent-identifier extraction remain faithful (24.989423ms)
+✔ model-reader interruption emits resumable checkpoints and changed reader identity is rejected (0.96519ms)
+✔ existing document runner exposes multi-source analysis through direct API and real CLI (149.502028ms)
+✔ missing aggregate values and unknown predicates cannot masquerade as complete (1.656645ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ 開発版/decision.test.mjs (96.110206ms)
+✔ Japanese embedded word (12.140968ms)
+✔ Japanese exception (0.548484ms)
+✔ Japanese natural-language query (0.394294ms)
+✔ Astral character before term (0.248448ms)
+✔ Existing English lookup (0.61423ms)
+✔ Existing spaced Japanese (0.251913ms)
+✔ Absent English word (0.137805ms)
+✔ Absent Japanese word (0.146808ms)
+✔ Cross-chunk term (1.627903ms)
+✔ Distant occurrences (12.204361ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ 開発版/document-core.test.mjs (5789.859425ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ 開発版/document-run.test.mjs (1275.296469ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ 開発版/fusion-core.test.mjs (229.79734ms)
+7 goal catalog checks PASS
+✔ 開発版/goal-catalog.test.mjs (103.99895ms)
+✔ old and current Major formats (2.260942ms)
+✔ conflicting or duplicated parents fail (0.895147ms)
+✔ catalog and collect share hierarchy checks (1.649776ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ 開発版/hotline-queue.test.mjs (68.298163ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ 開発版/intake-mcp.test.mjs (3362.780727ms)
+144 intelligence-provider contract checks PASS
+✔ 開発版/intelligence-provider.test.mjs (324.012377ms)
+13 language and tool contract checks PASS
+✔ 開発版/language.test.mjs (139.890079ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ 開発版/learning-core.test.mjs (112.384545ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ 開発版/model-backend.test.mjs (77.149184ms)
+✔ fusion handoff verifies real bytes and never declares model quality (22.09922ms)
+37 native-context separation, retention and rejection checks PASS
+✔ 開発版/native-context.test.mjs (300.279361ms)
+16 reconciliation integration checks PASS
+✔ 開発版/reconcile.test.mjs (100.321704ms)
+8 relay contract checks PASS
+✔ 開発版/relay.test.mjs (93.722181ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ 開発版/round2-regression.test.mjs (117.875816ms)
+16 thinking-core checks PASS
+✔ 開発版/thinking.test.mjs (94.557029ms)
+✔ natural goal discovers CSV aggregation stages and publishes independently checked real JSON (9.616105ms)
+✔ document editing preserves Unicode and untouched text with independent replacement verification (2.815994ms)
+✔ record reconciliation uses existing executor and writes real missing/changed report (4.748039ms)
+✔ incorrect executor output is rejected, alternate route repairs before publishing (2.337295ms)
+✔ pause and new executor resume reverify inputs, preserve completed steps, then publish (3.010122ms)
+✔ source drift on resume blocks before any new artifact is written (1.099069ms)
+✔ host denies operation without widening permissions or publishing output (0.975286ms)
+✔ existing output is preserved and never falsely accepted (1.544229ms)
+✔ path traversal and symlink escapes fail within trusted boundary (1.204996ms)
+✔ changing job or authority context cannot reuse prior checkpoint (1.289822ms)
+✔ model plan cannot evade task acceptance with a wrong but self-consistent artifact (0.886475ms)
+✔ cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute (1.647742ms)
+✔ actual process interruption releases stale lock and resumes an idempotent trusted skill (72.117975ms)
+✔ interrupted skill without explicit idempotency blocks replay and preserves its side effect (0.840376ms)
+✔ reconciliation ordering matches executor across case and Japanese identifiers (2.643239ms)
+✔ explicit numeric columns reject null, booleans, arrays, blank and non-decimal coercions (7.665573ms)
+ℹ tests 83
+ℹ suites 0
+ℹ pass 83
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5945.147865

@@ -1,0 +1,43 @@
+{
+  "scope": "Actual AnythingLLM public core HTTP+Prisma SQLite, Linux isolation; no model inference",
+  "checks": [
+    {
+      "name": "full core HTTP ping",
+      "status": "PASS"
+    },
+    {
+      "name": "real internal record reconciliation via streaming HTTP",
+      "status": "PASS"
+    },
+    {
+      "name": "actual SQLite persisted included chat and API history",
+      "status": "PASS"
+    },
+    {
+      "name": "actual server restart retains persisted chat history",
+      "status": "PASS"
+    },
+    {
+      "name": "Japanese document spans via actual internal source module",
+      "status": "PASS"
+    },
+    {
+      "name": "cross-workspace thread URL is denied by actual middleware",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary chat reaches original local provider failure path",
+      "status": "PASS"
+    },
+    {
+      "name": "agent route creates actual DB invocation and websocket handshake",
+      "status": "PASS"
+    },
+    {
+      "name": "reserved reset still uses actual history mutation",
+      "status": "PASS"
+    }
+  ],
+  "upstream": "758d816c9805a206d82df1b050a06020caad651b",
+  "status": "PASS"
+}

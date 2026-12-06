@@ -5,8 +5,9 @@ import tempfile
 import unittest
 import numpy as np
 from safetensors.numpy import save_file, load_file
-import torch
-from safetensors.torch import save_file as torch_save, load_file as torch_load
+import json
+import struct
+from safetensors import deserialize
 
 spec=importlib.util.spec_from_file_location('fusion_stream',Path(__file__).with_name('fusion-stream.py'))
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -28,11 +29,18 @@ class FusionTests(unittest.TestCase):
             self.assertGreater(result['chunks'],4);self.assertEqual(result['modelQuality'],'NOT_TESTED')
         self.assertEqual([p.read_bytes() for p in (self.a,self.b)],before)
     def test_bfloat16(self):
-        a=torch.tensor([-100.,-1.5,.25,2.,16.,32.,.125],dtype=torch.bfloat16);b=a.flip(0)
-        torch_save({'w':a},self.a);torch_save({'w':b},self.b)
+        values=[-100.,-1.5,.25,2.,16.,32.,.125]
+        header=json.dumps({'w':{'dtype':'BF16','shape':[7],'data_offsets':[0,14]}}).encode()
+        header+=b' '*(-len(header)%8)
+        for path,data in ((self.a,values),(self.b,list(reversed(values)))):
+            path.write_bytes(struct.pack('<Q',len(header))+header+b''.join(struct.pack('<f',v)[2:] for v in data))
+        # Independently precomputed BF16 round-to-nearest-even values.
+        expected=[-62.5,11.0625,6.15625,2.,10.125,19.5,-37.5]
         for backend in ('numpy','scalar'):
             dst=self.root/(backend+'.safetensors');m.merge(self.a,self.b,dst,.375,3,backend)
-            self.assertTrue(torch.equal(torch_load(dst)['w'],(.625*a.float()+.375*b.float()).bfloat16()))
+            raw=bytes(dict(deserialize(dst.read_bytes()))['w']['data'])
+            actual=[struct.unpack('<f',b'\0\0'+raw[i:i+2])[0] for i in range(0,len(raw),2)]
+            self.assertEqual(actual,expected)
     def test_shape_mismatch(self):
         self.data();save_file({'f32':np.zeros(2,dtype='f4')},self.b)
         with self.assertRaises(ValueError):m.merge(self.a,self.b,self.out)

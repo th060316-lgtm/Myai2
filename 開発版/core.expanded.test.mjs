@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 /**
  * core.expanded.test.mjs — local evidence for expanded core + host + adapters
  * Run: node core.expanded.test.mjs
@@ -58,14 +58,15 @@ ok("core ops >= 12", listCoreOperations().length >= 12, listCoreOperations().len
 
 // 5. safe_write / safe_read / verify under host
 {
-  const root = join(tmpdir(), "myai2-core-test-" + process.pid);
+  const root = mkdtempSync(join(tmpdir(), "myai2-core-test-"));
+  process.once("exit",()=>rmSync(root,{recursive:true,force:true}));
   mkdirSync(root, { recursive: true });
   const auth = createHostAuthorize({ allowedRoots: [root], snapshot: "s" });
   const host = { authorize: auth, allowedRoots: [root], cwd: root, context: { snapshot: "s" } };
   const target = join(root, "artifact.txt");
   const w = execute(
     { goal: "write", content: "evidence-body" },
-    { action: "safe_write", path: target, content: "evidence-body", reason: "test write", overwrite: true },
+    { action: "safe_write", path: target, content: "evidence-body", reason: "test write" },
     host
   );
   ok("safe_write", w.pass === true && w.result?.hash);
@@ -93,7 +94,8 @@ ok("core ops >= 12", listCoreOperations().length >= 12, listCoreOperations().len
 
 // 6. ledger append + query (duplicates / incomplete)
 {
-  const root = join(tmpdir(), "myai2-ledger-test-" + process.pid);
+  const root = mkdtempSync(join(tmpdir(), "myai2-ledger-test-"));
+  process.once("exit",()=>rmSync(root,{recursive:true,force:true}));
   const host = { ledgerDir: root, actor: "grok-test" };
   const a1 = execute(
     { goal: "ledger", correlationId: "c1" },

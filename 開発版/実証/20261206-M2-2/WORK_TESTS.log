@@ -1,0 +1,24 @@
+✔ natural goal discovers CSV aggregation stages and publishes independently checked real JSON (16.259139ms)
+✔ document editing preserves Unicode and untouched text with independent replacement verification (5.621221ms)
+✔ record reconciliation uses existing executor and writes real missing/changed report (9.219997ms)
+✔ incorrect executor output is rejected, alternate route repairs before publishing (3.24868ms)
+✔ pause and new executor resume reverify inputs, preserve completed steps, then publish (4.23215ms)
+✔ source drift on resume blocks before any new artifact is written (1.385936ms)
+✔ host denies operation without widening permissions or publishing output (1.371495ms)
+✔ existing output is preserved and never falsely accepted (2.89027ms)
+✔ path traversal and symlink escapes fail within trusted boundary (1.687841ms)
+✔ changing job or authority context cannot reuse prior checkpoint (2.040401ms)
+✔ model plan cannot evade task acceptance with a wrong but self-consistent artifact (1.330693ms)
+✔ cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute (2.015554ms)
+✔ actual process interruption releases stale lock and resumes an idempotent trusted skill (101.675567ms)
+✔ interrupted skill without explicit idempotency blocks replay and preserves its side effect (1.655442ms)
+✔ reconciliation ordering matches executor across case and Japanese identifiers (5.989455ms)
+✔ explicit numeric columns reject null, booleans, arrays, blank and non-decimal coercions (14.710488ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 432.360495

@@ -390,14 +390,14 @@ const CAUSAL_PATTERNS=[
 ];
 
 export function extractConditions(text){
- const chars=cp(text);
+ const chars=cp(text), positions=cpPrefixMap(text);
  const found=[];
  const seen=new Set();
  for(const re of CONDITION_PATTERNS){
    const rx=new RegExp(re.source,re.flags);
    let m;
    while((m=rx.exec(text))!==null){
-     const start=m.index,end=m.index+m[0].length;
+     const start=positions[m.index],end=positions[m.index+m[0].length];
      if(!m[0].trim())continue;
      const key=start+":"+end;
      if(seen.has(key))continue;
@@ -409,14 +409,14 @@ export function extractConditions(text){
 }
 
 export function extractCausal(text){
- const chars=cp(text);
+ const chars=cp(text), positions=cpPrefixMap(text);
  const found=[];
  const seen=new Set();
  for(const re of CAUSAL_PATTERNS){
    const rx=new RegExp(re.source,re.flags);
    let m;
    while((m=rx.exec(text))!==null){
-     const start=m.index,end=m.index+m[0].length;
+     const start=positions[m.index],end=positions[m.index+m[0].length];
      if(!m[0].trim())continue;
      const key=start+":"+end;
      if(seen.has(key))continue;
@@ -501,13 +501,46 @@ function sentenceBoundaries(chars){
 export function qaOverDocument(text,question,options={}){
  const chars=cp(text);
  const index=options.index??buildIndex(text,options.chunks??splitText(text,options.maxChars??8000));
- const qterms=[...new Set(tokenize(String(question??"")).map(t=>t.term))];
+ const query=String(question??"");
+ const cjk=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+ const extra=typeof Intl.Segmenter==="function" && cjk.test(query)
+   ? [...new Intl.Segmenter("ja",{granularity:"word"}).segment(query)]
+       .filter(s=>s.isWordLike&&cjk.test(s.segment)&&cp(s.segment).length>=2).map(s=>s.segment.toLowerCase())
+   : [];
+ const qterms=[...new Set([...tokenize(query).map(t=>t.term),...extra])];
+ const identifiers=tokenize(query).map(t=>t.term).filter(t=>/[a-z0-9][_-][a-z0-9]/i.test(t)&&/\d/.test(t));
+ if(identifiers.some(t=>!text.toLowerCase().includes(t)))return {answer:null,quotes:[],answerBasis:"NO_SOURCE_MATCH",questionTerms:qterms,note:"An explicit query identifier is absent; generic words cannot substitute for it."};
  const wanted=new Set(qterms);
  const hits=[];
  const total=Math.max(1,Object.values(index.terms??{}).reduce((a,v)=>a+v.length,0));
  for(const [term,occ] of Object.entries(index.terms??{})){
    if(!wanted.has(term))continue;
    for(const o of occ)hits.push({term,start:o.start,end:o.end,chunk:o.chunk,idf:Math.log(1+total/Math.max(1,occ.length))});
+ }
+ // Supplement the whitespace-oriented index with exact CJK source matches.
+ // Keep the original lexical index intact; return source spans, not inferred answers.
+ const cjkTerms=qterms.filter(t=>cjk.test(t));
+ if(cjkTerms.length){
+   const astral=[]; let offset=0;
+   for(const ch of text){if(ch.length===2)astral.push(offset);offset+=ch.length;}
+   const toCP=n=>{let l=0,r=astral.length;while(l<r){const m=(l+r)>>1;if(astral[m]<n)l=m+1;else r=m;}return n-l;};
+   const chunks=options.chunks??splitText(text,options.maxChars??8000);
+   const seen=new Set(hits.map(h=>JSON.stringify([h.term,h.start,h.end])));
+   for(const term of cjkTerms){
+     const locations=[]; let cursor=0, ci=0;
+     while(cursor<text.length){
+       const at=text.indexOf(term,cursor);if(at<0)break;
+       const start=toCP(at),end=toCP(at+term.length);
+       cursor=at+Math.max(1,term.length);
+       while(ci+1<chunks.length&&chunks[ci].end<=start)ci++;
+       locations.push({term,start,end,chunk:chunks[ci]?.index??null});
+     }
+     const idf=Math.log(1+total/Math.max(1,locations.length));
+     for(const location of locations){
+       const key=JSON.stringify([location.term,location.start,location.end]);
+       if(!seen.has(key)){hits.push({...location,idf});seen.add(key);}
+     }
+   }
  }
  if(!hits.length){
    return {answer:null,quotes:[],answerBasis:"NO_SOURCE_MATCH",questionTerms:qterms,

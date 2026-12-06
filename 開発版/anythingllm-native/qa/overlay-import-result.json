@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "server/utils/chats/stream.js",
-      "sha256": "f3946027f592bb909618ef69a50120bc28ab4512118029fee479a30446fd21ec"
+      "sha256": "5e6e06f30bc38739eafa1dd9614f94fa33d0b4400fee64c73a013f6a4231b756"
     },
     {
       "path": "server/utils/myai2/native-runtime.cjs",
@@ -11,11 +11,11 @@
     },
     {
       "path": "server/utils/myai2/native-service.cjs",
-      "sha256": "2f0722c85d8249916cf6fb2645c388080b4487333161c1a7506f7129d85ccf67"
+      "sha256": "6151e1005577d55d8c2f3d61c14b427ca8d8556a180c408a188c959229025a10"
     },
     {
       "path": "server/utils/myai2/native-host.cjs",
-      "sha256": "ea26e126bb5e0a08a2a6377012c3b72344e457f039bc58a369b2bda7f9a9cd86"
+      "sha256": "2e18dc98ed28e033d0a5d32007505a2d19fa815d6b351918e185a070be429ab2"
     },
     {
       "path": "server/utils/myai2/reconcile-core.mjs",
@@ -23,11 +23,11 @@
     },
     {
       "path": "server/utils/myai2/document-core.mjs",
-      "sha256": "ff55a3096a2fb6e3f670528bac69e628a49366d2c74d9e2eabd459811c200ea8"
+      "sha256": "dd9bf7467404dab9d2e72bd019c0cc1e9f826c8f1a81bf686f9565ed5ff6be10"
     },
     {
       "path": "server/utils/myai2/work-executor.mjs",
-      "sha256": "52e5c285aa50b91ba9312fabed961d81b9465b92ad5cfb322193fb55dfa949dd"
+      "sha256": "1b76d6dc6ea0d8b4bceb75daf840e25007b76d59384ad670dd926657dbcac263"
     },
     {
       "path": "server/utils/myai2/core.mjs",

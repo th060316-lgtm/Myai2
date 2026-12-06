@@ -64,3 +64,52 @@ Actual Playwright launch could not start: the installed chromium wrapper
 references a missing binary. A scratch-only headless-shell download failed
 with CDN403/fallback400. No screenshot, human UI evaluation, Windows Desktop
 installation, or update/restore success is claimed.
+
+## Natural-message transport with fixture planner output
+
+`fixture-planner-http.cjs` checks the complete public-core connection:
+HTTP chat → native-host `planLocal` → loopback Ollama inventory and chat
+transport → #26's actual filesystem executor → actual SQLite chat → full
+server restart → native saved-job resume. Five checks passed. The CSV input
+is independently checked against output `{a:8,b:7}`; source bytes and output
+modification time remain unchanged on resume, and two chat records are saved.
+The host owns the configured goals, workspace authorization and file roots.
+
+**The model inventory and returned planner JSON are fixtures.** This verifies
+transport, direct module composition, actual artifact generation, persistence
+and resumption. It is not real-model natural language understanding, capability
+improvement, or an independent external AI evaluation. The fixture endpoint
+never downloads a model or forwards anything externally.
+
+Run against the same disposable core with the latest generated overlay:
+
+```sh
+MYAI2_QA_DISPOSABLE=1 MYAI2_QA_CORE=/absolute/disposable-core \
+MYAI2_QA_OUTPUT=/absolute/new-evidence-directory \
+node /absolute/Myai2/開発版/anythingllm-native/qa/fixture-planner-http.cjs
+```
+
+The harness creates and removes its own temporary host config, input, artifact,
+private native state and uniquely named DB workspace. `fixture-planner-result.json`
+contains the five results and exact fixture transport calls.
+`fixture-planner-overlay.json` records hashes of the generated candidate assets
+used in this test; the earlier import-closure evidence has its own manifest.
+The first harness attempt incorrectly expected skill objects, while the actual
+registered skill catalog returns string IDs. Correcting that test assertion
+permitted the successful final run; no product source change was required.
+
+## Four-PR isolated integration
+
+`integration-result.json` records the exact tested code assets and inherited
+proof boundaries. All four branches were merged into a local candidate without
+conflicts; no integration branch, new PR or main merge was published. Final Node
+run:83/83 pass,0 skipped; Python whole-model17,stream7 and tokenizer28 checks pass.
+The first final Node run exposed inherited PID-based temporary directory reuse
+in `core.expanded.test.mjs`. Its before-log is retained. The test now uses unique
+mkdtemp roots; non-overwrite runtime behavior was preserved, and the final full
+suite passed. Do not hide the earlier failure or infer production runtime change.
+
+The real #22 numerical fixture output was inspected by #37's candidate handoff.
+This proves byte-level connection only. Original gates stay unchecked. Review
+#26/#33 before #37; #22 is independent. Read the original Major acceptance gates
+before deciding whether to accept partial implementation into main.

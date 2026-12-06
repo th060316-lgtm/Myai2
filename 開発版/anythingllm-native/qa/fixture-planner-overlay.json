@@ -1,0 +1,70 @@
+{
+  "upstreamCommit": "758d816c9805a206d82df1b050a06020caad651b",
+  "originalStreamBlob": "fdd90e4cd13e93832163d8f8e08c8efa0f146d7f",
+  "dependencies": {
+    "execution": true,
+    "documents": true
+  },
+  "files": [
+    {
+      "path": "server/utils/chats/stream.js",
+      "sha256": "5e6e06f30bc38739eafa1dd9614f94fa33d0b4400fee64c73a013f6a4231b756"
+    },
+    {
+      "path": "server/utils/myai2/native-runtime.cjs",
+      "sha256": "33bc4b4e27ed66913175ca08cbadac59e0a444ba46d1ac64a28980af555a5dfe"
+    },
+    {
+      "path": "server/utils/myai2/native-service.cjs",
+      "sha256": "6151e1005577d55d8c2f3d61c14b427ca8d8556a180c408a188c959229025a10"
+    },
+    {
+      "path": "server/utils/myai2/native-host.cjs",
+      "sha256": "2e18dc98ed28e033d0a5d32007505a2d19fa815d6b351918e185a070be429ab2"
+    },
+    {
+      "path": "server/utils/myai2/reconcile-core.mjs",
+      "sha256": "c47b2b7085a8729b6ee5969ed6e2f663b5b304572b2fd5521e52f0babc01175b"
+    },
+    {
+      "path": "server/utils/myai2/document-core.mjs",
+      "sha256": "dd9bf7467404dab9d2e72bd019c0cc1e9f826c8f1a81bf686f9565ed5ff6be10"
+    },
+    {
+      "path": "server/utils/myai2/work-executor.mjs",
+      "sha256": "1b76d6dc6ea0d8b4bceb75daf840e25007b76d59384ad670dd926657dbcac263"
+    },
+    {
+      "path": "server/utils/myai2/core.mjs",
+      "sha256": "b3bb7ddf99aaa6d1c5d7e1a4033851cc72c5d44936a612206f81e1298773c81e"
+    },
+    {
+      "path": "server/utils/myai2/software-adapters.mjs",
+      "sha256": "503ef74b3d19f8f15dad2ec12f5df4d91ed90dfabf626b3ef08579ced436a9e8"
+    },
+    {
+      "path": "server/utils/myai2/corpus-core.mjs",
+      "sha256": "d34b26d346f366e64ee8210dbc575d3cb615cfc22cb243bbed33a9e964602592"
+    },
+    {
+      "path": "server/utils/myai2/learning-core.mjs",
+      "sha256": "831b9e4a3a2233b5379b71737aeed5227f30ce055be19b494e8590f2bf2f8246"
+    },
+    {
+      "path": "server/utils/myai2/model-backend.mjs",
+      "sha256": "93799edbe5d20687fbeda14e13f93ec21ee91e931a9601bba4f23e54204c067d"
+    },
+    {
+      "path": "server/utils/myai2/goal-hierarchy.mjs",
+      "sha256": "9539e5a6f8d317076d9fc2de3768e7c8fe778e959c0f2865d24b6e5ffe2f36b0"
+    },
+    {
+      "path": "server/utils/myai2/model-candidate.mjs",
+      "sha256": "13d9976df695f95ce3e87a93ca131655d4a5baf008c15eab11c8d8060c6c3935"
+    },
+    {
+      "path": "server/utils/myai2/software-catalog.json",
+      "sha256": "8d990e901bd4d32820bfb39c9db7f3157874a45768f890c4dad1f2656e25ae27"
+    }
+  ]
+}

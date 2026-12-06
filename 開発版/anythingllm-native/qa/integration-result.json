@@ -1,0 +1,126 @@
+{
+  "date": "2026-12-06",
+  "status": "INTEGRATED_IMPLEMENTATION_CANDIDATE",
+  "projectAcceptance": "NOT_ACHIEVED",
+  "mainUnchanged": "6e35f426a294d4127baf352ad9f79b3c0a92e993",
+  "isolatedIntegrationCommit": "e699c4248ee6db56e48af1bcc822c69b7199744a",
+  "isolatedIntegrationTree": "b54122ecff13e18020925fd0d320705cc5a12dcc",
+  "inputs": {
+    "PR22": "86b05a590c45e75e98968434d9390582d0201487",
+    "PR26": "e758ea70fe74884dd8e04bdcdaad8c111577e182",
+    "PR33": "c650b4519d70c50c377a273174d0f03fd6ed93f8",
+    "PR37TestedLocalSource": "061189b58e5cdbf8a03ba3d5a1b0253bdea2201a"
+  },
+  "regressions": {
+    "node": {
+      "passed": 83,
+      "failed": 0,
+      "skipped": 0,
+      "durationMs": 5945.147865
+    },
+    "wholeModelPython": {
+      "passed": 17,
+      "failed": 0
+    },
+    "streamPython": {
+      "passed": 7,
+      "failed": 0
+    },
+    "tokenizerPythonChecks": 28,
+    "actualCoreHttpChecks": 9,
+    "fixturePlannerActualHttpChecks": 5
+  },
+  "failureAndResolution": {
+    "initial": "core.expanded.test.mjs safe_write failed on a reused PID-named temporary directory; null result then TypeError",
+    "causeEvidence": "Persistent /tmp/myai2-core-test-PID artifacts and safeWrite non-overwrite behavior; standalone fresh PID passed",
+    "change": "Unique mkdtemp directory and cleanup for artifact/ledger tests; runtime non-overwrite behavior unchanged",
+    "beforeLog": "integration-node-before-isolation.log",
+    "afterLog": "integration-node-final.log"
+  },
+  "handoff22to37": {
+    "status": "CANDIDATE_BYTES_VERIFIED",
+    "basis": "Actual fusion-model.py output from synthetic 4-tensor/3-shard fixture inspected by model-candidate.mjs",
+    "modelQuality": "NOT_TESTED",
+    "loadInference": "NOT_TESTED"
+  },
+  "corpus": {
+    "exactModelTokenizer": "Qwen/Qwen2.5-0.5B pinned060db6499f32faf8b98477b0a26969ef7d8b9987",
+    "rawTokens": 4158164,
+    "basis": "Explicit fact grammar over synthetic three-document source; not general model comprehension",
+    "eligibleCount": 5715,
+    "sum": 2852607
+  },
+  "ownershipAndMerge": {
+    "conflicts": 0,
+    "implementationOrder": [
+      "22 independent",
+      "26 and 33 independent",
+      "37 after 26+33"
+    ],
+    "branchPolicy": "Only existing four PR branches published; isolated integration branch remains local; main never merged",
+    "gates": "All original Major gates remain unchecked; conditionally reviewable implementation subsets only"
+  },
+  "remaining": [
+    "No real model acquisition, training, load/inference or quality comparison",
+    "No real local planner understanding or RAG answer-quality evaluation",
+    "No Windows/Desktop deployment/update/restore",
+    "No rendered UI: missing browser binary; download403/400",
+    "No all46 GUI execution or Astra comparison",
+    "Multi-process simultaneous stale-scope-lock recovery unverified"
+  ],
+  "sourceAssetSha256": {
+    "開発版/anythingllm-native/native-host.cjs": "2e18dc98ed28e033d0a5d32007505a2d19fa815d6b351918e185a070be429ab2",
+    "開発版/anythingllm-native/native-runtime.cjs": "33bc4b4e27ed66913175ca08cbadac59e0a444ba46d1ac64a28980af555a5dfe",
+    "開発版/anythingllm-native/native-service.cjs": "6151e1005577d55d8c2f3d61c14b427ca8d8556a180c408a188c959229025a10",
+    "開発版/anythingllm-native/prepare-overlay.cjs": "e5a76226b793e6c929bcfc4354550af82851857c0bd4be74604d96b46f14d16d",
+    "開発版/capability-inventory.mjs": "645252c4f7807447aed0003d3903bc5843c8fc523337924ec63dc052bf8f89e7",
+    "開発版/core.mjs": "b3bb7ddf99aaa6d1c5d7e1a4033851cc72c5d44936a612206f81e1298773c81e",
+    "開発版/corpus-bench.mjs": "ce9e702b648dceb4df8f7a0b4ee59c6bb4f4b6c8ae22c547fd6384390317cc8d",
+    "開発版/corpus-core.mjs": "d34b26d346f366e64ee8210dbc575d3cb615cfc22cb243bbed33a9e964602592",
+    "開発版/decision-core.mjs": "6a614fd05764e22221cebb619e7fe889ac0c6a85378cb299e94287c7f0c75035",
+    "開発版/document-core.mjs": "dd9bf7467404dab9d2e72bd019c0cc1e9f826c8f1a81bf686f9565ed5ff6be10",
+    "開発版/document-run.mjs": "3ca07fa19f03c0fa718f8153375c664fe72c9e38e7f727e0c440ba5c6149fbe7",
+    "開発版/fixtures.mjs": "3cfdf415b99f593c2f73e6e2eefa4731968b1594bed448f6e587a7e4288b1dbf",
+    "開発版/fusion-core.mjs": "4ad075dd2f7bf08be62305e2282ac7e1d51a56567bdb9d164417a22fdbc91ece",
+    "開発版/fusion-lab.mjs": "d8ec55a17e1a62dc346e89d64cf116fe683cda6f5cf3d6fad84bd3d88df4f4a1",
+    "開発版/fusion-model-bench.py": "5ba9cfb181cbe557d3f3a34093de6ae31c3ef844b7addac37650d9640b43c02e",
+    "開発版/fusion-model.py": "a0ddeebe147a448f5caa4acbc92c5052af21262bf887355ea32c00f2e227eb7e",
+    "開発版/fusion-stream.py": "ac7b690cd16d3640fb6d28a2ea5b4dda2e99a80fd73c7290f73f56c8e3ad6590",
+    "開発版/g60_integration_test.mjs": "2e3376c423d51b14e9e48422f740867ac1f7094483b6bd2307f17084a47d8763",
+    "開発版/goal-catalog.mjs": "5d612cac02c1fb18049d4194f83e2d51939c97af9417ae2711ccd1f0d0e6f97a",
+    "開発版/goal-hierarchy.mjs": "9539e5a6f8d317076d9fc2de3768e7c8fe778e959c0f2865d24b6e5ffe2f36b0",
+    "開発版/host-contract.mjs": "cd3cfe6782cd4eb67b55e25383b618be708c78b47d0bca60d6ff2c18f4e32c5c",
+    "開発版/hotline-queue.mjs": "96034b4d669b629e26a6fe455daf6c7aa9a8ee3ae76f56742637036268035227",
+    "開発版/hotline.mjs": "c36cf879f2c2add13b39ddb0eb249e5d53c91f58f29d39919c2bdfb4a0007bfa",
+    "開発版/hq-direct.mjs": "886c994f3128cebbfe27d216147aebc43656cd1a4c8005382a21e89ec50cc389",
+    "開発版/install-mcp.mjs": "eef55cd2043cd9c50f553ad94a3f010357fca7dd01d8d46718f0eca180cc12c4",
+    "開発版/intelligence-provider-stub.mjs": "45beaf335f5c117c9ea4c43db0e4c881666a28b22721639ca24a17c963268116",
+    "開発版/intelligence-provider.mjs": "be93a0f3968483fb3999a1780ef55c062114309f28cdb37e972aed9a9c839dbd",
+    "開発版/judgment-bench.mjs": "f4aec6c6c41ae5b1e3f17dd82793741b629856dbe87fd2801b92e6a30169274f",
+    "開発版/judgment-evaluation-round2.json": "8d28a0eb92202225861323dc9c6ceda78a7042d6c6bcea4a021271221051bfc9",
+    "開発版/judgment-evaluation.json": "bddb84e5f0f42a1be07e6f0e8cc35462770032b1ac124afd1d3f0e8c5b2425b3",
+    "開発版/judgment-learning-round2.json": "f33b648b4432a374c9c4936ecc4f22237462364433cede8ec9977bcc923d12c6",
+    "開発版/judgment-learning.json": "4a100fd4c9e4e6545cc88737aca393a8cdc391bb6ef4c841cbeeed2301b5eedd",
+    "開発版/language-bench.mjs": "3150f320c3e3be756d27fe0755e2e4fd6228139b655308ca9bf3929e82dce3e4",
+    "開発版/language-core.mjs": "6d1f73ae51f394bf359263e9fb01860ca4b13977b80e5beed17c72638286f8ad",
+    "開発版/learning-core.mjs": "831b9e4a3a2233b5379b71737aeed5227f30ce055be19b494e8590f2bf2f8246",
+    "開発版/machine-qa.mjs": "f8051ef738d87d7353b3b87cf08fe21489f68fa04d94ca30fc255fb2e5d85578",
+    "開発版/model-backend.mjs": "93799edbe5d20687fbeda14e13f93ec21ee91e931a9601bba4f23e54204c067d",
+    "開発版/model-candidate.mjs": "13d9976df695f95ce3e87a93ca131655d4a5baf008c15eab11c8d8060c6c3935",
+    "開発版/model-eval.mjs": "ecb3182501b396e622ecce4c9b40aca60208d11eee1e92d89fa3a1c3fba67058",
+    "開発版/native-context-bench.mjs": "c613d76835212f0fa623a9d0bf5cdfac3e80513e1a18c4dfa3e9f098aeb8e54a",
+    "開発版/reconcile-core.mjs": "c47b2b7085a8729b6ee5969ed6e2f663b5b304572b2fd5521e52f0babc01175b",
+    "開発版/relay-core.mjs": "574b5b9fe7befc4c0f373e0480e30860ade689e8219f8261761e629caedd299e",
+    "開発版/relay-direct.mjs": "4514bb55ad7e6641de9d13be2c7a5127f7b8d7af3f071978f1ce094f60a4d214",
+    "開発版/relay-mcp.mjs": "a3de9016d61838506b55dbd4c3f92e7ecd519321b955669a0bd862da25fef0af",
+    "開発版/run.mjs": "e829a1d469c4b8e3fa2cfe8a5d0c02fca62a5c10c02abf74d997f720480b9d2d",
+    "開発版/software-adapters.mjs": "503ef74b3d19f8f15dad2ec12f5df4d91ed90dfabf626b3ef08579ced436a9e8",
+    "開発版/software-catalog.json": "8d990e901bd4d32820bfb39c9db7f3157874a45768f890c4dad1f2656e25ae27",
+    "開発版/thinking-core.mjs": "eba50bc4e9894b08f0520d0036e0279368cb318fd3736135b9cebb1e2f320177",
+    "開発版/thinking-mcp.mjs": "2fab34b837ad3e07c3ad6a269a6f265d022c1b38db12f383888f59d2e4078732",
+    "開発版/tokenizer-measure.py": "401e1b14e93f8e215d9599df7dabb46c0c96867037963f5c74bb500c2faafdbf",
+    "開発版/upgrade.mjs": "d4cab80574cc7178a6569f8851f43461ab27ee8496c0363461c1746ac0b1e5ac",
+    "開発版/work-executor-demo.mjs": "73282c3c3ed76ac1922adfb12df6c7882623d7ffdd807d3028f8daea580e9769",
+    "開発版/work-executor.mjs": "1b76d6dc6ea0d8b4bceb75daf840e25007b76d59384ad670dd926657dbcac263"
+  }
+}

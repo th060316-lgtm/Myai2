@@ -7,9 +7,18 @@ const BASE='fdd90e4cd13e93832163d8f8e08c8efa0f146d7f';
 const ANCHOR='  if (isAgentChat) return;';
 const IMPORT='const { handleMyai2Chat } = require("../myai2/native-host.cjs");\n';
 const HOOK=`
-  const myai2 = await handleMyai2Chat(message, {
-    workspaceId: workspace.id, threadId: thread?.id ?? null, userId: user?.id ?? null,
-  }, { requestId: uuid });
+  const myai2Abort = new AbortController();
+  const myai2OnClose = () => myai2Abort.abort();
+  response.once?.("close", myai2OnClose);
+  let myai2;
+  try {
+    myai2 = await handleMyai2Chat(message, {
+      workspaceId: workspace.id, threadId: thread?.id ?? null, userId: user?.id ?? null,
+    }, { requestId: uuid, signal: myai2Abort.signal });
+  } finally {
+    response.removeListener?.("close", myai2OnClose);
+  }
+  if (myai2Abort.signal.aborted) return;
   if (myai2) {
     const textResponse = JSON.stringify(myai2, null, 2);
     const saved = await WorkspaceChats.new({

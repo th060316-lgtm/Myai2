@@ -1,0 +1,31 @@
+✔ full-source corrections, conditions and exceptions aggregate with exact Unicode evidence (7.84926ms)
+✔ same revision disagreement refuses answer rather than silently last-wins (0.555248ms)
+✔ missing conditions remain unknown, strict numbers, chained relations and cycles (1.433384ms)
+✔ declarative natural-language patterns carry original citation (0.395687ms)
+✔ cross-document edits are hash/span guarded and do not mutate sources (2.162776ms)
+✔ model reader checks every chunk and rejects invented quote and stale checkpoint (1.667868ms)
+✔ Unicode condition/causal spans and absent-identifier extraction remain faithful (18.279316ms)
+✔ model-reader interruption emits resumable checkpoints and changed reader identity is rejected (0.767539ms)
+✔ existing document runner exposes multi-source analysis through direct API and real CLI (108.604758ms)
+✔ missing aggregate values and unknown predicates cannot masquerade as complete (1.895722ms)
+✔ Japanese embedded word (18.862305ms)
+✔ Japanese exception (0.444281ms)
+✔ Japanese natural-language query (0.383519ms)
+✔ Astral character before term (0.282447ms)
+✔ Existing English lookup (0.545334ms)
+✔ Existing spaced Japanese (0.253703ms)
+✔ Absent English word (0.150467ms)
+✔ Absent Japanese word (0.233803ms)
+✔ Cross-chunk term (0.453635ms)
+✔ Distant occurrences (13.734915ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ 開発版/document-core.test.mjs (5926.081428ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5942.905446

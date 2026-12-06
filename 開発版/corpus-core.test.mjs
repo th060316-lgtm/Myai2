@@ -68,6 +68,7 @@ test('Unicode condition/causal spans and absent-identifier extraction remain fai
  const text='😀先頭。冬季のみ適用される。😀遅延は通信障害によるため、再試行する。';
  for(const f of [...extractConditions(text),...extractCausal(text)])assert.equal([...text].slice(f.start,f.end).join(''),f.text);
  assert.equal(qaOverDocument('試験環境ではこの条件を適用しない。','存在しない識別子 ZZZZ-9999').answer,null);
+ assert.ok(qaOverDocument('The winter rule applies.','winter-only').answer?.includes('winter')); // Natural hyphenated words are not numeric identifiers.
 });
 
 test('model-reader interruption emits resumable checkpoints and changed reader identity is rejected',async()=>{

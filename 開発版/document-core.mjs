@@ -508,7 +508,7 @@ export function qaOverDocument(text,question,options={}){
        .filter(s=>s.isWordLike&&cjk.test(s.segment)&&cp(s.segment).length>=2).map(s=>s.segment.toLowerCase())
    : [];
  const qterms=[...new Set([...tokenize(query).map(t=>t.term),...extra])];
- const identifiers=tokenize(query).map(t=>t.term).filter(t=>/[a-z0-9][_-][a-z0-9]/i.test(t));
+ const identifiers=tokenize(query).map(t=>t.term).filter(t=>/[a-z0-9][_-][a-z0-9]/i.test(t)&&/\d/.test(t));
  if(identifiers.some(t=>!text.toLowerCase().includes(t)))return {answer:null,quotes:[],answerBasis:"NO_SOURCE_MATCH",questionTerms:qterms,note:"An explicit query identifier is absent; generic words cannot substitute for it."};
  const wanted=new Set(qterms);
  const hits=[];

@@ -42,3 +42,6 @@ Integrate corpus-core API into #37 internally; use a permitted installed local m
 
 ## Do Not Redo
 Do not substitute character count for the measured token count, retry the fixed absent-identifier bug without new evidence, claim model inference from a reader callback, duplicate old fixture generation, or call this Major/Project complete.
+
+## Follow-up — English compound-word preservation
+The absent-identifier gate now applies to digit-bearing compound identifiers only. Natural hyphenated words such as `winter-only` retain the existing component-word lookup. Added regression; affected corpus/CJK/document suites rerun successfully (21 Node tests, including the existing 7+34 document assertion suites). This does not broaden retrieval into semantic inference.

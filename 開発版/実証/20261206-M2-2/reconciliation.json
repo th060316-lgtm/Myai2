@@ -1,0 +1,16 @@
+{
+  "missing": [
+    "a"
+  ],
+  "unexpected": [
+    "extra"
+  ],
+  "changed": [
+    {
+      "id": "b",
+      "field": "value",
+      "reference": 20,
+      "actual": 22
+    }
+  ]
+}

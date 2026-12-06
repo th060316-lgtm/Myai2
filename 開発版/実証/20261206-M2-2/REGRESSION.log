@@ -1,0 +1,65 @@
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ 開発版/core.expanded.test.mjs (344.970735ms)
+8 core checks PASS
+✔ 開発版/core.test.mjs (121.490049ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ 開発版/decision.test.mjs (109.88697ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ 開発版/document-core.test.mjs (4311.277201ms)
+144 intelligence-provider contract checks PASS
+✔ 開発版/intelligence-provider.test.mjs (250.110465ms)
+16 thinking-core checks PASS
+✔ 開発版/thinking.test.mjs (105.815985ms)
+✔ natural goal discovers CSV aggregation stages and publishes independently checked real JSON (12.479844ms)
+✔ document editing preserves Unicode and untouched text with independent replacement verification (5.654462ms)
+✔ record reconciliation uses existing executor and writes real missing/changed report (8.381222ms)
+✔ incorrect executor output is rejected, alternate route repairs before publishing (3.028263ms)
+✔ pause and new executor resume reverify inputs, preserve completed steps, then publish (3.909378ms)
+✔ source drift on resume blocks before any new artifact is written (1.325503ms)
+✔ host denies operation without widening permissions or publishing output (1.380886ms)
+✔ existing output is preserved and never falsely accepted (2.054679ms)
+✔ path traversal and symlink escapes fail within trusted boundary (1.393004ms)
+✔ changing job or authority context cannot reuse prior checkpoint (1.75536ms)
+✔ model plan cannot evade task acceptance with a wrong but self-consistent artifact (1.655099ms)
+✔ cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute (3.082084ms)
+✔ actual process interruption releases stale lock and resumes an idempotent trusted skill (123.490288ms)
+✔ interrupted skill without explicit idempotency blocks replay and preserves its side effect (3.346282ms)
+✔ reconciliation ordering matches executor across case and Japanese identifiers (5.153219ms)
+✔ explicit numeric columns reject null, booleans, arrays, blank and non-decimal coercions (12.130369ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4328.375297

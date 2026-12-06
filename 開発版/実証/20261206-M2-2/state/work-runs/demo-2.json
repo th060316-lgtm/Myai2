@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "id": "demo-2",
+  "jobHash": "c50a93f79133580bbb4104755bad0904ea82bbbb03042f50f5e8394dfdb05bc5",
+  "scopeHash": "7ab3db8a3c60933e96c94c95cbb54856ea04268f5c0cdbc673fdc3f7238d335a",
+  "goal": "実績と参照記録を照合し差分報告を作成",
+  "plan": {
+    "steps": [
+      {
+        "id": "source",
+        "routes": [
+          {
+            "skill": "source.read",
+            "input": {
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/observed.json"
+            }
+          }
+        ]
+      },
+      {
+        "id": "reference",
+        "routes": [
+          {
+            "skill": "source.read",
+            "input": {
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reference.json"
+            }
+          }
+        ]
+      },
+      {
+        "id": "transform",
+        "routes": [
+          {
+            "skill": "reconcile.transform",
+            "input": {
+              "source": {
+                "$step": "source"
+              },
+              "reference": {
+                "$step": "reference"
+              },
+              "job": {
+                "goal": "実績と参照記録を照合し差分報告を作成",
+                "source": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/observed.json",
+                "reference": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reference.json",
+                "output": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reconciliation.json",
+                "keyField": "id",
+                "compareFields": [
+                  "value"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "artifact",
+        "routes": [
+          {
+            "skill": "artifact.publish",
+            "input": {
+              "value": {
+                "$step": "transform"
+              },
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reconciliation.json",
+              "kind": "reconcile"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "status": "ACCEPTED",
+  "completed": [
+    {
+      "id": "source",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/observed.json",
+        "sha256": "f268f0126ea56bcfb2ef8b829c666e7a6fdc585de611de1692a705eea33ad02e",
+        "format": "json",
+        "data": [
+          {
+            "id": "b",
+            "value": 22
+          },
+          {
+            "id": "extra",
+            "value": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "reference",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reference.json",
+        "sha256": "8faa47fcb17628d1005744d48b408b9042a0e00528230cd49aa5a10198792751",
+        "format": "json",
+        "data": [
+          {
+            "id": "a",
+            "value": 10
+          },
+          {
+            "id": "b",
+            "value": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "transform",
+      "route": 0,
+      "result": {
+        "missing": [
+          "a"
+        ],
+        "unexpected": [
+          "extra"
+        ],
+        "changed": [
+          {
+            "id": "b",
+            "field": "value",
+            "reference": 20,
+            "actual": 22
+          }
+        ]
+      }
+    },
+    {
+      "id": "artifact",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reconciliation.json",
+        "sha256": "161165a380d88564f7b2fdabff2ada2092ed0702481f4b415fccef1d81a861a1",
+        "bytes": 181
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "step": "source",
+      "skill": "source.read",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.890Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "reference",
+      "skill": "source.read",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.891Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "transform",
+      "skill": "reconcile.transform",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.892Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "artifact",
+      "skill": "artifact.publish",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.892Z",
+      "status": "VERIFIED"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/reconciliation.json",
+      "sha256": "161165a380d88564f7b2fdabff2ada2092ed0702481f4b415fccef1d81a861a1",
+      "bytes": 181
+    }
+  ],
+  "createdAt": "2026-12-06T03:42:52.890Z",
+  "metrics": {
+    "interventions": 0,
+    "rejectedResults": 0,
+    "fallbacks": 0
+  },
+  "acceptedAt": "2026-12-06T03:42:52.894Z"
+}

@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "id": "demo-0",
+  "jobHash": "e28f3b84a3ae4b9ea4b01f4048830d656749ce45dbfa23aee1e201a91f09076c",
+  "scopeHash": "7ab3db8a3c60933e96c94c95cbb54856ea04268f5c0cdbc673fdc3f7238d335a",
+  "goal": "部門ごとに金額を合計して集計表を作成",
+  "plan": {
+    "steps": [
+      {
+        "id": "source",
+        "routes": [
+          {
+            "skill": "source.read",
+            "input": {
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income.csv"
+            }
+          }
+        ]
+      },
+      {
+        "id": "transform",
+        "routes": [
+          {
+            "skill": "aggregate.transform",
+            "input": {
+              "source": {
+                "$step": "source"
+              },
+              "job": {
+                "goal": "部門ごとに金額を合計して集計表を作成",
+                "source": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income.csv",
+                "output": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income-report.json"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "artifact",
+        "routes": [
+          {
+            "skill": "artifact.publish",
+            "input": {
+              "value": {
+                "$step": "transform"
+              },
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income-report.json",
+              "kind": "aggregate"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "status": "ACCEPTED",
+  "completed": [
+    {
+      "id": "source",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income.csv",
+        "sha256": "c8842e2ff051b51b0fbe184235f9fc06fd9b8fc9b9eeafbdef4996f80c3cebf9",
+        "format": "csv",
+        "data": [
+          {
+            "部門": "北",
+            "金額": "120"
+          },
+          {
+            "部門": "南",
+            "金額": "80"
+          },
+          {
+            "部門": "北",
+            "金額": "30"
+          }
+        ]
+      }
+    },
+    {
+      "id": "transform",
+      "route": 0,
+      "result": {
+        "北": 150,
+        "南": 80
+      }
+    },
+    {
+      "id": "artifact",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income-report.json",
+        "sha256": "347f4bed39b5c63e7e478052f1ee0815fe0584142ab9f18eacfbd81075967ee6",
+        "bytes": 30
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "step": "source",
+      "skill": "source.read",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.880Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "transform",
+      "skill": "aggregate.transform",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.883Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "artifact",
+      "skill": "artifact.publish",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.884Z",
+      "status": "VERIFIED"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/income-report.json",
+      "sha256": "347f4bed39b5c63e7e478052f1ee0815fe0584142ab9f18eacfbd81075967ee6",
+      "bytes": 30
+    }
+  ],
+  "createdAt": "2026-12-06T03:42:52.880Z",
+  "metrics": {
+    "interventions": 0,
+    "rejectedResults": 0,
+    "fallbacks": 0
+  },
+  "acceptedAt": "2026-12-06T03:42:52.887Z"
+}

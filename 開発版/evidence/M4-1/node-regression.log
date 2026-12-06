@@ -1,0 +1,97 @@
+5 capability checks PASS
+✔ 開発版/capability-inventory.test.mjs (94.136082ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ 開発版/core.expanded.test.mjs (365.49869ms)
+8 core checks PASS
+✔ 開発版/core.test.mjs (82.786949ms)
+✔ full-source corrections, conditions and exceptions aggregate with exact Unicode evidence (5.255257ms)
+✔ same revision disagreement refuses answer rather than silently last-wins (0.524979ms)
+✔ missing conditions remain unknown, strict numbers, chained relations and cycles (0.33939ms)
+✔ declarative natural-language patterns carry original citation (1.225121ms)
+✔ cross-document edits are hash/span guarded and do not mutate sources (1.533404ms)
+✔ model reader checks every chunk and rejects invented quote and stale checkpoint (1.351831ms)
+✔ Unicode condition/causal spans and absent-identifier extraction remain faithful (11.586941ms)
+✔ model-reader interruption emits resumable checkpoints and changed reader identity is rejected (0.620793ms)
+✔ existing document runner exposes multi-source analysis through direct API and real CLI (81.044756ms)
+✔ missing aggregate values and unknown predicates cannot masquerade as complete (1.562658ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ 開発版/decision.test.mjs (126.061077ms)
+✔ Japanese embedded word (16.333412ms)
+✔ Japanese exception (0.561033ms)
+✔ Japanese natural-language query (0.501975ms)
+✔ Astral character before term (0.378899ms)
+✔ Existing English lookup (0.830478ms)
+✔ Existing spaced Japanese (0.291147ms)
+✔ Absent English word (0.189655ms)
+✔ Absent Japanese word (0.236075ms)
+✔ Cross-chunk term (0.337317ms)
+✔ Distant occurrences (12.234323ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ 開発版/document-core.test.mjs (5416.53842ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ 開発版/document-run.test.mjs (1234.012807ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ 開発版/fusion-core.test.mjs (260.020791ms)
+7 goal catalog checks PASS
+✔ 開発版/goal-catalog.test.mjs (79.418147ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ 開発版/hotline-queue.test.mjs (101.856377ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ 開発版/intake-mcp.test.mjs (3415.608099ms)
+144 intelligence-provider contract checks PASS
+✔ 開発版/intelligence-provider.test.mjs (296.066974ms)
+13 language and tool contract checks PASS
+✔ 開発版/language.test.mjs (91.608017ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ 開発版/learning-core.test.mjs (104.073053ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ 開発版/model-backend.test.mjs (168.752033ms)
+37 native-context separation, retention and rejection checks PASS
+✔ 開発版/native-context.test.mjs (282.000373ms)
+16 reconciliation integration checks PASS
+✔ 開発版/reconcile.test.mjs (128.064021ms)
+8 relay contract checks PASS
+✔ 開発版/relay.test.mjs (115.59448ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ 開発版/round2-regression.test.mjs (122.112022ms)
+16 thinking-core checks PASS
+✔ 開発版/thinking.test.mjs (69.93964ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5440.414234

@@ -1,0 +1,27 @@
+{
+  "characters": 5078970,
+  "source_sha256": "84d3a93377a98b4bbe6050b6c355398daa5c4db6ecba8759c135809cab7d3d65",
+  "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "model_id": "Qwen/Qwen2.5-0.5B",
+  "tokenizer_available": true,
+  "raw_input_tokens": 4158164,
+  "token_basis": "EXACT_TOKENIZER",
+  "output_reserve_tokens": 0,
+  "estimated_total_with_reserve": 4158164,
+  "character_estimate_tokens": 1603760,
+  "character_estimate_basis": "CJK 1.5 chars/token, other 4.0 chars/token. ESTIMATE ONLY, not a tokenizer measurement.",
+  "chat": {
+    "template_present": false,
+    "messages_present": false,
+    "chat_characters": null,
+    "chat_tokens": null,
+    "chat_basis": "NOT_RUN"
+  },
+  "scope": "Exact raw text for this tokenizer; chat template, system prompt, output reserve and deployed model identity not included.",
+  "notes": [
+    "raw_input_tokens is the exact count produced by this tokenizer.json."
+  ],
+  "tokenizer_source_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B/resolve/060db6499f32faf8b98477b0a26969ef7d8b9987/tokenizer.json",
+  "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+  "runtime": "tokenizers 0.23.3 / Python 3.12.16, isolated scratch dependency"
+}

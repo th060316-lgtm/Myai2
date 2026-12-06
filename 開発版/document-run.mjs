@@ -1,7 +1,9 @@
 import fs from "node:fs";import path from "node:path";import {createHash} from "node:crypto";
 import {splitText,coverage,verifyQuotes,decodeText,parseDocx,splitSemantic,buildIndex,extractConditions,extractCausal,detectContradictions,detectDuplicates,compareDocuments,applyEdits,qaOverDocument,buildResumeToken,validateResumeToken,sha256} from "./document-core.mjs";
 
-export const RUNNER_VERSION = "1.1.0";
+import {scanCorpus,queryCorpus} from "./corpus-core.mjs";
+
+export const RUNNER_VERSION = "1.2.0";
 const hash=s=>createHash("sha256").update(s).digest("hex");
 
 function loadSource(input){
@@ -13,6 +15,15 @@ function loadSource(input){
  }
  const {text,encoding}=decodeText(bytes);
  return {text,bytes,format:"text",encoding:encoding.encoding,blocks:null,tables:null,metadata:null};
+}
+
+// Multi-source entry point shared by CLI and directly embedded hosts.
+// Paths and declarative extraction rules are supplied by the trusted host.
+export function analyzeCorpusFiles(inputs, options={}) {
+ if(!Array.isArray(inputs)||!inputs.length)throw new Error("Corpus inputs required");
+ const documents=inputs.map(input=>({id:input.id,text:loadSource(input.path).text}));
+ const index=scanCorpus(documents,options);
+ return options.query ? queryCorpus(index,options.query) : index;
 }
 
 // Local full-scan semantic pass. This never calls a model: it is a
@@ -112,11 +123,18 @@ export async function ingest(input,out,options={}){
 }
 
 // ------------------------------------------------------------------- CLI
-const SUBCOMMANDS=new Set(["ingest","compare","edit","qa","semantic","resume-check"]);
+const SUBCOMMANDS=new Set(["ingest","compare","edit","qa","semantic","resume-check","corpus"]);
 async function main(){
  const argv=process.argv.slice(2);
  const first=argv[0];
  if(SUBCOMMANDS.has(first)&&!fs.existsSync(first)){
+   if(first==="corpus"){
+     const [manifestFile]=argv.slice(1);
+     if(!manifestFile)throw new Error("Usage: node document-run.mjs corpus MANIFEST_JSON");
+     const spec=JSON.parse(fs.readFileSync(manifestFile,"utf8"));
+     console.log(JSON.stringify(analyzeCorpusFiles(spec.inputs,spec.options??{}),null,2));
+     return;
+   }
    if(first==="compare"){
      const [a,b]=argv.slice(1);
      if(!a||!b)throw new Error("Usage: node document-run.mjs compare FILE_A FILE_B");

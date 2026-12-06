@@ -390,14 +390,14 @@ const CAUSAL_PATTERNS=[
 ];
 
 export function extractConditions(text){
- const chars=cp(text);
+ const chars=cp(text), positions=cpPrefixMap(text);
  const found=[];
  const seen=new Set();
  for(const re of CONDITION_PATTERNS){
    const rx=new RegExp(re.source,re.flags);
    let m;
    while((m=rx.exec(text))!==null){
-     const start=m.index,end=m.index+m[0].length;
+     const start=positions[m.index],end=positions[m.index+m[0].length];
      if(!m[0].trim())continue;
      const key=start+":"+end;
      if(seen.has(key))continue;
@@ -409,14 +409,14 @@ export function extractConditions(text){
 }
 
 export function extractCausal(text){
- const chars=cp(text);
+ const chars=cp(text), positions=cpPrefixMap(text);
  const found=[];
  const seen=new Set();
  for(const re of CAUSAL_PATTERNS){
    const rx=new RegExp(re.source,re.flags);
    let m;
    while((m=rx.exec(text))!==null){
-     const start=m.index,end=m.index+m[0].length;
+     const start=positions[m.index],end=positions[m.index+m[0].length];
      if(!m[0].trim())continue;
      const key=start+":"+end;
      if(seen.has(key))continue;
@@ -508,6 +508,8 @@ export function qaOverDocument(text,question,options={}){
        .filter(s=>s.isWordLike&&cjk.test(s.segment)&&cp(s.segment).length>=2).map(s=>s.segment.toLowerCase())
    : [];
  const qterms=[...new Set([...tokenize(query).map(t=>t.term),...extra])];
+ const identifiers=tokenize(query).map(t=>t.term).filter(t=>/[a-z0-9][_-][a-z0-9]/i.test(t));
+ if(identifiers.some(t=>!text.toLowerCase().includes(t)))return {answer:null,quotes:[],answerBasis:"NO_SOURCE_MATCH",questionTerms:qterms,note:"An explicit query identifier is absent; generic words cannot substitute for it."};
  const wanted=new Set(qterms);
  const hits=[];
  const total=Math.max(1,Object.values(index.terms??{}).reduce((a,v)=>a+v.length,0));

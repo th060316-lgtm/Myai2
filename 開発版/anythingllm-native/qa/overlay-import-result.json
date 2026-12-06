@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "files": [
+    {
+      "path": "server/utils/chats/stream.js",
+      "sha256": "f3946027f592bb909618ef69a50120bc28ab4512118029fee479a30446fd21ec"
+    },
+    {
+      "path": "server/utils/myai2/native-runtime.cjs",
+      "sha256": "33bc4b4e27ed66913175ca08cbadac59e0a444ba46d1ac64a28980af555a5dfe"
+    },
+    {
+      "path": "server/utils/myai2/native-service.cjs",
+      "sha256": "2f0722c85d8249916cf6fb2645c388080b4487333161c1a7506f7129d85ccf67"
+    },
+    {
+      "path": "server/utils/myai2/native-host.cjs",
+      "sha256": "ea26e126bb5e0a08a2a6377012c3b72344e457f039bc58a369b2bda7f9a9cd86"
+    },
+    {
+      "path": "server/utils/myai2/reconcile-core.mjs",
+      "sha256": "c47b2b7085a8729b6ee5969ed6e2f663b5b304572b2fd5521e52f0babc01175b"
+    },
+    {
+      "path": "server/utils/myai2/document-core.mjs",
+      "sha256": "ff55a3096a2fb6e3f670528bac69e628a49366d2c74d9e2eabd459811c200ea8"
+    },
+    {
+      "path": "server/utils/myai2/work-executor.mjs",
+      "sha256": "52e5c285aa50b91ba9312fabed961d81b9465b92ad5cfb322193fb55dfa949dd"
+    },
+    {
+      "path": "server/utils/myai2/core.mjs",
+      "sha256": "b3bb7ddf99aaa6d1c5d7e1a4033851cc72c5d44936a612206f81e1298773c81e"
+    },
+    {
+      "path": "server/utils/myai2/software-adapters.mjs",
+      "sha256": "503ef74b3d19f8f15dad2ec12f5df4d91ed90dfabf626b3ef08579ced436a9e8"
+    },
+    {
+      "path": "server/utils/myai2/corpus-core.mjs",
+      "sha256": "d34b26d346f366e64ee8210dbc575d3cb615cfc22cb243bbed33a9e964602592"
+    },
+    {
+      "path": "server/utils/myai2/learning-core.mjs",
+      "sha256": "831b9e4a3a2233b5379b71737aeed5227f30ce055be19b494e8590f2bf2f8246"
+    },
+    {
+      "path": "server/utils/myai2/model-backend.mjs",
+      "sha256": "93799edbe5d20687fbeda14e13f93ec21ee91e931a9601bba4f23e54204c067d"
+    },
+    {
+      "path": "server/utils/myai2/goal-hierarchy.mjs",
+      "sha256": "9539e5a6f8d317076d9fc2de3768e7c8fe778e959c0f2865d24b6e5ffe2f36b0"
+    },
+    {
+      "path": "server/utils/myai2/model-candidate.mjs",
+      "sha256": "13d9976df695f95ce3e87a93ca131655d4a5baf008c15eab11c8d8060c6c3935"
+    },
+    {
+      "path": "server/utils/myai2/software-catalog.json",
+      "sha256": "8d990e901bd4d32820bfb39c9db7f3157874a45768f890c4dad1f2656e25ae27"
+    }
+  ],
+  "esmModules": 10
+}

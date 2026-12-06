@@ -1,5 +1,10 @@
 'use strict';
 const {createHash} = require('node:crypto');
+const path=require('node:path');
+const fs=require('node:fs');
+const {pathToFileURL}=require('node:url');
+const root=fs.existsSync(path.join(__dirname,'core.mjs'))?__dirname:path.join(__dirname,'..');
+const asset=name=>import(pathToFileURL(path.join(root,name)).href);
 const PREFIX = '/myai2';
 const MAX_BYTES = 1024 * 1024; // Initial command transport limit, not model capacity.
 function digest(value) { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
@@ -38,7 +43,7 @@ function reconcileExpected(rows, refs, key, fields) {
   for(const id of a.keys()) if(!b.has(id)) unexpected.push(id);
   return {missing,unexpected,changed};
 }
-function createNativeRuntime({loadReconcile=()=>import('./reconcile-core.mjs'),loadDocument=()=>import('./document-core.mjs')}={}) {
+function createNativeRuntime({loadReconcile=()=>asset('reconcile-core.mjs'),loadDocument=()=>asset('document-core.mjs')}={}) {
   async function handle(message, scope) {
     // Only the validated chat handler supplies scope; JSON cannot select another workspace/user.
     if (typeof message !== 'string' || !(message === PREFIX || message.startsWith(PREFIX+' '))) return null;

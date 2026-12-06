@@ -13,13 +13,13 @@ if(!root)throw Error('MYAI2_UPSTREAM must point at the pinned core checkout.');
 const original=fs.readFileSync(path.join(root,'server/utils/chats/stream.js'),'utf8');
 const patched=patchStream(original);
 const runtime=createNativeRuntime({loadReconcile:()=>import('../reconcile-core.mjs')});
-function setup(){
+function setup(dbFailure=false){
   const records=[], chunks=[], calls=[];
   const mocks={
-    '../myai2/native-runtime.cjs':{handleMyai2:runtime.handle},
+    '../myai2/native-host.cjs':{handleMyai2Chat:runtime.handle},
     'uuid':{v4:()=> 'fixture-uuid'},
     '../DocumentManager':{},
-    '../../models/workspaceChats':{WorkspaceChats:{new:async data=>{records.push(data);return {chat:{id:123}};}}},
+    '../../models/workspaceChats':{WorkspaceChats:{new:async data=>{records.push(data);return dbFailure?{chat:null,message:"fixture DB error"}:{chat:{id:123}};}}},
     '../../models/workspaceParsedFiles':{},
     '../helpers':{resolveProviderConnector:async()=>{calls.push('provider');throw Error('fixture provider');}},
     '../helpers/modelPricing':{},
@@ -34,6 +34,8 @@ function setup(){
   return {call:message=>module.exports.streamChatWithWorkspace({}, {id:17,slug:'fixture'},message,'chat',{id:9},{id:2}),records,chunks,calls};
 }
 test('pinned upstream blob and unmodified original',()=>{assert.equal(blobSha(Buffer.from(original)),'fdd90e4cd13e93832163d8f8e08c8efa0f146d7f');assert.equal(fs.readFileSync(path.join(root,'server/utils/chats/stream.js'),'utf8'),original);});
-test('actual patched chat handler calls internal legacy operation and saves result',async()=>{const f=setup();await f.call('/myai2 reconcile '+JSON.stringify({rows:[{id:'a',n:3}],referenceRows:[{id:'a',n:4}],keyField:'id',compareFields:['n']}));assert.deepEqual(f.calls,[]);assert.equal(f.records.length,1);assert.equal(f.records[0].workspaceId,17);assert.equal(f.records[0].threadId,2);assert.equal(f.records[0].user.id,9);const out=JSON.parse(f.records[0].response.text);assert.equal(out.status,'VERIFIED_OPERATION');assert.equal(out.result.changed[0].actual,3);assert.equal(f.chunks[0].type,'textResponseChunk');assert.equal(f.chunks[1].chatId,123);});
+test('actual patched chat handler calls internal legacy operation and saves result',async()=>{const f=setup();await f.call('/myai2 reconcile '+JSON.stringify({rows:[{id:'a',n:3}],referenceRows:[{id:'a',n:4}],keyField:'id',compareFields:['n']}));assert.deepEqual(f.calls,['agent']);assert.equal(f.records.length,1);assert.equal(f.records[0].workspaceId,17);assert.equal(f.records[0].include,true);assert.equal(f.records[0].threadId,2);assert.equal(f.records[0].user.id,9);const out=JSON.parse(f.records[0].response.text);assert.equal(out.status,'VERIFIED_OPERATION');assert.equal(out.result.changed[0].actual,3);assert.equal(f.chunks[0].type,'textResponseChunk');assert.equal(f.chunks[1].chatId,123);});
 test('reserved and agent routes remain reachable',async()=>{const f=setup();await f.call('/fixture');assert.equal(f.chunks[0].type,'reserved');await f.call('@agent fixture');assert.deepEqual(f.calls,['agent']);assert.equal(f.records.length,0);});
 test('ordinary chat reaches unchanged provider routing',async()=>{const f=setup();await f.call('normal chat');assert.deepEqual(f.calls,['agent','provider']);assert.equal(f.chunks[0].type,'abort');assert.match(f.chunks[0].error,/fixture provider/);});
+
+test('DB failure is never finalized as success',async()=>{const f=setup(true);await f.call('/myai2 help');assert.equal(f.chunks.length,1);assert.equal(f.chunks[0].type,'abort');assert.match(f.chunks[0].error,/persistence failed/);});

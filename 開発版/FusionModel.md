@@ -28,3 +28,59 @@ Input index members must be flat local files; symlinks, duplicate JSON/tensor ke
 | Dequantize, merge, requantize | Quantized parents need valid conversion and target runtime support | Separate conversion stage required; rejected by direct numeric path | Quantization-specific numerical error and real-runtime capability comparison |
 
 Architecture mismatch therefore selects a different research/transfer route; it does not establish that all fusion is impossible. No new model or actual training was authorized or acquired in this run. No local model weights were found in the task workspace/cache. Official Safetensors tests use generated numerical fixtures; they are not LLM intelligence evaluations.
+
+## Installed-runtime capability comparison (2026-12-14)
+
+`fusion-evaluation.mjs` connects the existing local model router to the existing
+held-out evaluator. Import `evaluateFusionRuntime(spec, host)` or run
+`node fusion-evaluation.mjs LOCAL_SPEC.json`. It neither imports weights into a
+runtime nor downloads/trains models. Before this step, retain the existing
+`fusion-model.py --verify` and AnythingLLM `inspectFusionCandidate` checks.
+
+The specification contains `candidate` and nonempty `parents`, each with a unique
+`id`, explicit `backend`, installed `model` name and exact `expectedDigest` from
+local inventory. `routerConfig.backends` (CLI) or `host.routerHost.config`
+(API) names local endpoints; the existing router rejects ungranted remote
+endpoints. `conditions` requires `datasetVersion`, a `promptTemplate` containing
+`{{prompt}}`, and explicit `settings` (`seed`, `temperature`, `num_ctx`,
+`num_predict`). Tasks require unique `id`, `prompt`, `axis` and normal model-eval
+scorer/ground truth. Missing/empty objective oracle fields, empty JSON field maps, nonfinite numeric targets and missing semantic rubrics are rejected before runtime requests. Creative quality requires the independent verifier; a formatting/keyword match is insufficient. Duplicate model digests under different ids are explicit non-independent-model confounds. Supported axes are `japanese`, `reasoning`, `creativity`,
+`domain_knowledge`, `retention`. Examples should be frozen independently from
+training material; `trainingSet` detects known exact overlaps. This does not
+prove absence of unknown contamination.
+
+Discovery must find the installed model and expected digest; no inference runs
+if inventory binding fails. Each request rechecks its local digest, output model
+identity and complete output status. Every parent and candidate receives the
+same prompts/options. Dataset and template hashes, raw answers, source identity,
+per-axis and per-task parent deltas, retention regressions, duration/token
+accounting, host RSS and CPU are retained. Unknown runtime RAM/VRAM stays null.
+Missing runtime quantization/template/context metadata, unequal quantization or
+templates, or context requests beyond the reported maximum are explicit
+comparison confounds. Neither two missing conditions nor `executionMode:
+real_model` constitutes evidence.
+
+For a separately judged creative or semantic task use `scorer:
+external_verifier`, a nonempty `rubric`, and a frozen `assessmentKind` (`subjective` for creative quality, otherwise `objective` or `subjective`), then provide API `host.verifyOutput({task, output})`. This
+callback receives no candidate branding and must return `{kind: 'objective' |
+'subjective', score: 0..1, evidence: 'nonempty independent rationale'}`. The host
+is responsible for the independent judge/rubric. Subjective scores are reported
+separately in `subjectiveByAxis`; they never enter the objective composite.
+Without the judge the task remains unscored, including in CLI execution.
+
+`COMPARISON_RECORDED` means the configured measurements and judgments were
+recorded, including regressions. It never means improvement, authentic model
+weights, correct candidate-parent conversion lineage, reviewed license rights,
+Major acceptance or activation. Transport can be a fixture; HTTP identity alone
+cannot establish genuine model computation. Verify loader/conversion provenance,
+exact artifact bytes and actual model rights independently before adoption.
+
+The current environment found no real model weights and neither default local
+runtime was reachable. Therefore no real LLM comparison, transfer gain,
+interference/forgetting result or architecture load is claimed. Evidence under
+`evidence/20261214-fusion/` includes this discovery and new regression execution.
+The tests cover simulated HTTP responses and synthetic tensor fixtures, including
+all finite binary16 patterns against NumPy and BF16 rounding vectors/finite word
+round-trips. Windows single-shard publication now uses no-replace `os.rename`
+instead of requiring hardlinks; the missing output parent is created. Windows
+execution and power-loss behavior remain untested.

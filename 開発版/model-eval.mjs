@@ -97,7 +97,7 @@ export function detectLeakage({evaluation = [], training = []} = {}) {
  * {output, measurements?, modelIdentity?, error?}.
  */
 export async function runEvaluation(options = {}) {
- const {candidates = [], tasks = [], runCandidate, evaluationSet = null, trainingSet = [], baselineId = "baseline", runOptions = {}} = options;
+ const {candidates = [], tasks = [], runCandidate, evaluationSet = null, trainingSet = [], baselineId = "baseline", runOptions = {}, verifyOutput} = options;
  if(!Array.isArray(candidates) || !candidates.length) throw new Error("No candidates supplied");
  if(!Array.isArray(tasks) || !tasks.length) throw new Error("No tasks supplied");
  if(typeof runCandidate !== "function") throw new Error("runCandidate is required");
@@ -126,7 +126,19 @@ export async function runEvaluation(options = {}) {
      }
      let scored = null;
      if(!error) {
-       try { scored = scoreTask(task, output); }
+       try {
+         scored = scoreTask(task, output);
+         if(task.scorer === "external_verifier" && typeof verifyOutput === "function") {
+           // Deliberately omit model/candidate identity: judge the response against
+           // the independent task, not model branding or planner self-assessment.
+           const verdict = await verifyOutput({task:structuredClone(task),output:structuredClone(output)});
+           if(!verdict || !Number.isFinite(verdict.score) || verdict.score<0 || verdict.score>1 || !["objective","subjective"].includes(verdict.kind) || typeof verdict.evidence!=="string" || !verdict.evidence.trim()) throw Error("Invalid independent verifier result");
+           if(task.assessmentKind && verdict.kind!==task.assessmentKind) throw Error("Independent verifier changed the frozen assessment kind");
+           scored = {...scored,objective:verdict.kind==="objective"?verdict.score:null,
+             details:{independentVerifier:true,evidence:verdict.evidence,kind:verdict.kind},
+             subjective:verdict.kind==="subjective"?{status:"INDEPENDENTLY_JUDGED",score:verdict.score,evidence:verdict.evidence}:scored.subjective};
+         }
+       }
        catch (e) { error = "scoring failed: " + String(e?.message ?? e); }
      }
      taskResults.push({
@@ -137,7 +149,7 @@ export async function runEvaluation(options = {}) {
        objective:scored ? scored.objective : error ? 0 : null,
        max:scored ? scored.max : null,
        details:scored ? scored.details : null,
-       subjective:{status:"NOT_SCORED_HERE"},
+       subjective:scored?.subjective ?? {status:"NOT_SCORED_HERE"},
        measurements:{...(measurements ?? {}), elapsedMs:Date.now() - started},
        modelIdentity
      });
@@ -145,6 +157,7 @@ export async function runEvaluation(options = {}) {
    const scoredTasks = taskResults.filter(t => t.objective !== null);
    const objectiveScore = scoredTasks.length ? scoredTasks.reduce((a, t) => a + t.objective, 0) / scoredTasks.length : null;
    const failedTasks = taskResults.filter(t => t.error).length;
+   const subjectiveTasks = taskResults.filter(t => Number.isFinite(t.subjective?.score));
    results.push({
      id:candidate.id,
      kind:candidate.kind ?? "candidate",
@@ -158,8 +171,8 @@ export async function runEvaluation(options = {}) {
      tasksScored:scoredTasks.length,
      failedTasks,
      objectiveScore,
-     subjectiveScore:null,
-     subjective:{status:"NOT_SCORED_HERE", note:"A separate judge or human evaluation is required; it is not merged into the objective score."},
+     subjectiveScore:subjectiveTasks.length?subjectiveTasks.reduce((a,t)=>a+t.subjective.score,0)/subjectiveTasks.length:null,
+     subjective:{status:subjectiveTasks.length?"INDEPENDENTLY_JUDGED_TASKS_RECORDED":"NOT_SCORED_HERE", tasksJudged:subjectiveTasks.length, note:"A separate judge or human evaluation is required; it is not merged into the objective score."},
      measurements:{
        totalElapsedMs:taskResults.reduce((a, t) => a + (t.measurements?.elapsedMs ?? 0), 0),
        errors:failedTasks,

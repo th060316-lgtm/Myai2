@@ -41,6 +41,39 @@ class FusionTests(unittest.TestCase):
             raw=bytes(dict(deserialize(dst.read_bytes()))['w']['data'])
             actual=[struct.unpack('<f',b'\0\0'+raw[i:i+2])[0] for i in range(0,len(raw),2)]
             self.assertEqual(actual,expected)
+    def test_missing_output_parent_created_and_existing_target_kept(self):
+        self.data();out=self.root/'new'/'nested'/'candidate.safetensors'
+        m.merge(self.a,self.b,out,backend='scalar')
+        self.assertEqual(set(load_file(out)),{'f32','f16','empty'})
+        prior=out.read_bytes()
+        with self.assertRaises(ValueError):m.merge(self.a,self.b,out,backend='scalar')
+        self.assertEqual(out.read_bytes(),prior)
+    def test_codec_against_independent_numpy_half_precision(self):
+        # Enumerate every finite binary16 storage pattern. NumPy's IEEE codec is
+        # independent of the merger scalar struct conversion and rounding code.
+        bits=np.arange(65536,dtype='<u2')
+        values=bits.view('<f2')
+        finite=values[np.isfinite(values)]
+        raw=finite.astype('<f2').tobytes()
+        actual=list(m.decode_scalar(raw,'F16'))
+        np.testing.assert_array_equal(np.array(actual,dtype='f8'),finite.astype('f8'))
+        self.assertEqual(b''.join(m.encode_scalar(float(v),'F16') for v in finite),raw)
+        for value in [1+2**-11,1+3*2**-11,-1-2**-11,2**-25,3*2**-25]:
+            self.assertEqual(m.encode_scalar(value,'F16'),np.array([value],dtype='<f2').tobytes())
+    def test_bfloat_codec_known_ieee_rounding_vectors(self):
+        # Known BF16 RN-even boundaries: tie above even/odd, signs, subnormal,
+        # and signed zero. Expected storage words do not call merger codecs.
+        vectors=[(1.,0x3f80),(1+2**-8,0x3f80),(1+3*2**-8,0x3f82),
+                 (-1-2**-8,0xbf80),(-1-3*2**-8,0xbf82),
+                 (2**-134,0),(3*2**-134,2),(-0.,0x8000)]
+        for value,word in vectors:
+            self.assertEqual(m.encode_scalar(value,'BF16'),struct.pack('<H',word))
+        for word in range(65536):
+            if (word&0x7f80)==0x7f80:continue
+            expected=struct.unpack('<f',struct.pack('<I',word<<16))[0]
+            actual=next(m.decode_scalar(struct.pack('<H',word),'BF16'))
+            self.assertEqual(struct.pack('<d',actual),struct.pack('<d',expected))
+            self.assertEqual(m.encode_scalar(expected,'BF16'),struct.pack('<H',word))
     def test_shape_mismatch(self):
         self.data();save_file({'f32':np.zeros(2,dtype='f4')},self.b)
         with self.assertRaises(ValueError):m.merge(self.a,self.b,self.out)

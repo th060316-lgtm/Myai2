@@ -116,6 +116,7 @@ def merge(a_path, b_path, output, ratio=0.5, chunk_values=262144, backend='auto'
         if {k:v[:2] for k,v in ae.items()} != {k:v[:2] for k,v in be.items()}:
             raise ValueError('Incompatible tensor names, shapes or dtypes')
         before = [digest(a), digest(b)]
+        output.parent.mkdir(parents=True, exist_ok=True)
         fd, temp = tempfile.mkstemp(prefix='.myai2-merge-', dir=output.parent)
         checks = blocks = 0
         try:
@@ -145,10 +146,14 @@ def merge(a_path, b_path, output, ratio=0.5, chunk_values=262144, backend='auto'
                 if actual != ae or before != [digest(a),digest(b)]:
                     raise ValueError('Output structure or source integrity changed')
                 result_hash=digest(dest)
-            os.link(temp,output)  # publish completed candidate, never replace an existing path
+            if os.name == 'nt':
+                os.rename(temp,output)  # no-replace Windows publication; no hardlink privilege required
+            else:
+                os.link(temp,output)  # publish completed candidate, never replace an existing path
             return {'status':'TENSOR_SHARD_MERGED','backend':'numpy' if np is not None else 'scalar','tensorCount':len(ae),'chunks':blocks,'sampleChecks':checks,'chunkValues':chunk_values,'sourceSha256':before,'outputSha256':result_hash,'sourceUnchanged':True,'modelQuality':'NOT_TESTED','semanticCompatibility':'NOT_ESTABLISHED'}
         finally:
-            os.unlink(temp)
+            if os.path.exists(temp):
+                os.unlink(temp)
 
 
 if __name__=='__main__':

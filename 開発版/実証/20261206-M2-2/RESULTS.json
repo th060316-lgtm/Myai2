@@ -1,0 +1,77 @@
+{
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "evidenceKind": "synthetic-source real-artifact execution, independent fixed-answer assertions; no local LLM",
+  "results": [
+    {
+      "goal": "部門ごとに金額を合計して集計表を作成",
+      "status": "ACCEPTED",
+      "durationMs": 8.434777999999994,
+      "steps": 3,
+      "metrics": {
+        "interventions": 0,
+        "rejectedResults": 0,
+        "fallbacks": 0
+      },
+      "artifacts": [
+        {
+          "path": "income-report.json",
+          "sha256": "347f4bed39b5c63e7e478052f1ee0815fe0584142ab9f18eacfbd81075967ee6",
+          "bytes": 30
+        }
+      ]
+    },
+    {
+      "goal": "文書を編集し冬季を通年に置換",
+      "status": "ACCEPTED",
+      "durationMs": 3.057653000000002,
+      "steps": 3,
+      "metrics": {
+        "interventions": 0,
+        "rejectedResults": 0,
+        "fallbacks": 0
+      },
+      "artifacts": [
+        {
+          "path": "edited-policy.txt",
+          "sha256": "ef0a376998695a59cdc512e28f54405b9851315885c0c513ca83d96b9fc71e4e",
+          "bytes": 81
+        }
+      ]
+    },
+    {
+      "goal": "実績と参照記録を照合し差分報告を作成",
+      "status": "ACCEPTED",
+      "durationMs": 3.765300999999994,
+      "steps": 4,
+      "metrics": {
+        "interventions": 0,
+        "rejectedResults": 0,
+        "fallbacks": 0
+      },
+      "artifacts": [
+        {
+          "path": "reconciliation.json",
+          "sha256": "161165a380d88564f7b2fdabff2ada2092ed0702481f4b415fccef1d81a861a1",
+          "bytes": 181
+        }
+      ]
+    }
+  ],
+  "authorizations": 24,
+  "sourceHashes": {
+    "income.csv": "c8842e2ff051b51b0fbe184235f9fc06fd9b8fc9b9eeafbdef4996f80c3cebf9",
+    "policy.txt": "7534e2c3142f821aacee1f78efed6d1872fa74c7d82bdef56fa16195cb618e62",
+    "observed.json": "f268f0126ea56bcfb2ef8b829c666e7a6fdc585de611de1692a705eea33ad02e",
+    "reference.json": "8faa47fcb17628d1005744d48b408b9042a0e00528230cd49aa5a10198792751"
+  },
+  "limits": [
+    "Windows user machine not connected",
+    "46 installed apps not exercised",
+    "Natural goal dispatch covers three built-in domains; open-ended planning requires host planner/model and independent acceptance",
+    "No claim of GPT-4o/Astra superiority"
+  ]
+}

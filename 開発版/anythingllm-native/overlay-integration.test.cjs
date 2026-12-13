@@ -42,3 +42,18 @@ test('ordinary chat reaches unchanged provider routing',async()=>{const f=setup(
 test('DB failure is never finalized as success',async()=>{const f=setup(true);await f.call('/myai2 help');assert.equal(f.chunks.length,1);assert.equal(f.chunks[0].type,'abort');assert.match(f.chunks[0].error,/persistence failed/);});
 
 test('client disconnect cancels internal work and cleans host listener',async()=>{let signal;const f=setup(false,async(_message,_scope,options)=>{signal=options.signal;await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}));return null;});const running=f.call('supported natural job');await new Promise(r=>setImmediate(r));f.response.emit('close');await running;assert.equal(signal.aborted,true);assert.deepEqual(f.calls,['agent']);assert.equal(f.records.length,0);assert.equal(f.response.listenerCount('close'),0);});
+
+test('complete overlay deploys shared lease exactly once with verified import closure',()=>{
+  const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'myai2-overlay-complete-'));
+  const output=path.join(temporary,'overlay');
+  try {
+    const {prepare}=require('./prepare-overlay.cjs');
+    const manifest=prepare(root,output);
+    assert.equal(new Set(manifest.files.map(f=>f.path)).size,manifest.files.length);
+    assert.equal(manifest.files.filter(f=>f.path.endsWith('/process-lease.cjs')).length,1);
+    for(const file of manifest.files)assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(output,file.path))).digest('hex'),file.sha256);
+    assert.equal(typeof require(path.join(output,'server/utils/myai2/native-host.cjs')).planLocal,'function');
+    assert.throws(()=>prepare(root,output),/must not exist/);
+    assert.ok(fs.existsSync(path.join(output,'myai2-overlay-manifest.json')));
+  } finally {fs.rmSync(temporary,{recursive:true,force:true});}
+});

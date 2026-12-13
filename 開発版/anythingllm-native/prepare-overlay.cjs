@@ -53,7 +53,15 @@ function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),depen
   if(fs.existsSync(output)) throw Error('Output must not exist.');
   const patched=patchStream(fs.readFileSync(path.join(source,'server/utils/chats/stream.js'),'utf8'));
   const files=[['server/utils/chats/stream.js',Buffer.from(patched)]];
-  const add=(name,file)=>files.push(['server/utils/myai2/'+name,fs.readFileSync(file)]);
+  const add=(name,file)=>{
+    const destination='server/utils/myai2/'+name,bytes=fs.readFileSync(file);
+    const existing=files.find(([rel])=>rel===destination);
+    if(existing) {
+      if(!existing[1].equals(bytes))throw Error('Conflicting internal dependency: '+name);
+      return;
+    }
+    files.push([destination,bytes]);
+  };
   for(const name of ['native-runtime.cjs','native-service.cjs','native-host.cjs']) add(name,path.join(__dirname,name));
   add('process-lease.cjs',path.join(assetRoot,'process-lease.cjs'));
   // Include source modules (not tests/fixtures/MCP entry points) through their local import closure.

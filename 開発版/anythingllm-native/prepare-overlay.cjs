@@ -55,6 +55,7 @@ function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),depen
   const files=[['server/utils/chats/stream.js',Buffer.from(patched)]];
   const add=(name,file)=>files.push(['server/utils/myai2/'+name,fs.readFileSync(file)]);
   for(const name of ['native-runtime.cjs','native-service.cjs','native-host.cjs']) add(name,path.join(__dirname,name));
+  add('process-lease.cjs',path.join(assetRoot,'process-lease.cjs'));
   // Include source modules (not tests/fixtures/MCP entry points) through their local import closure.
   const roots={...Object.fromEntries(['work-executor.mjs'].map(n=>[n,dependencies.executionRoot??assetRoot])),...Object.fromEntries(['corpus-core.mjs','document-core.mjs'].map(n=>[n,dependencies.documentRoot??assetRoot]))};
   const seen=new Set();

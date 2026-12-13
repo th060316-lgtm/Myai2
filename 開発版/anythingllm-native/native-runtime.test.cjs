@@ -19,3 +19,9 @@ test('invalid JSON fails',async()=>assert.equal((await runtime.handle('/myai2 re
 test('document adapter checks genuine source spans (injected fixture)',async()=>{const r=createNativeRuntime({loadDocument:async()=>({qaOverDocument:()=>({quotes:[{start:0,end:2,quote:'資料'}],answer:'資料',answerBasis:'EXTRACTIVE_FROM_SOURCE'})})});assert.equal((await r.handle(cmd('document',{text:'資料です。',question:'資料'}),scope)).status,'VERIFIED_OPERATION');});
 test('fabricated document quote is rejected (injected fixture)',async()=>{const r=createNativeRuntime({loadDocument:async()=>({qaOverDocument:()=>({quotes:[{start:0,end:2,quote:'虚偽'}],answer:'虚偽'})})});assert.equal((await r.handle(cmd('document',{text:'資料です。',question:'資料'}),scope)).status,'VERIFICATION_FAILED');});
 test('unsupported upstream blob is refused',()=>assert.throws(()=>patchStream('not upstream'),/Unsupported/));
+
+test('explicit read-only host policy is optional and does not inherit execution roots',async()=>{
+ const open=createNativeRuntime();assert.equal((await open.handle('/myai2 help',scope)).status,'INFO');
+ const denied=createNativeRuntime({getPolicy:()=>({enabled:false})});assert.equal((await denied.handle('/myai2 help',scope)).status,'FAILED');
+ const user=createNativeRuntime({getPolicy:()=>({userIds:[999]})});assert.equal((await user.handle('/myai2 help',scope)).status,'FAILED');
+});

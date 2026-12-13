@@ -43,13 +43,17 @@ function reconcileExpected(rows, refs, key, fields) {
   for(const id of a.keys()) if(!b.has(id)) unexpected.push(id);
   return {missing,unexpected,changed};
 }
-function createNativeRuntime({loadReconcile=()=>asset('reconcile-core.mjs'),loadDocument=()=>asset('document-core.mjs')}={}) {
+function createNativeRuntime({getPolicy,loadReconcile=()=>asset('reconcile-core.mjs'),loadDocument=()=>asset('document-core.mjs')}={}) {
   async function handle(message, scope) {
     // Only the validated chat handler supplies scope; JSON cannot select another workspace/user.
     if (typeof message !== 'string' || !(message === PREFIX || message.startsWith(PREFIX+' '))) return null;
     try {
       if (scope?.workspaceId == null) throw Error('Validated workspace required.');
       const cmd = parse(message);
+      const policy=getPolicy?await getPolicy(scope):null;
+      // Legacy operations only inspect supplied JSON. An explicit host policy can
+      // restrict them without making natural-execution configuration mandatory.
+      if(policy?.enabled===false || (Array.isArray(policy?.userIds)&&!policy.userIds.includes(scope.userId??null)))throw Error('Explicit internal operation denied by host policy');
       if (cmd.operation==='help') return {handled:true,status:'INFO',operation:'help',result:{commands:['/myai2 reconcile {"rows":[],"referenceRows":[],"keyField":"id","compareFields":["amount"]}','/myai2 document {"text":"source text","question":"query"}'],note:'Internal read-only operations; not autonomous task completion.'}};
       const input=cmd.input;
       let result, verified, basis;

@@ -66,3 +66,23 @@ test('F-1 planner failure falls through before any job, valid retry and denial s
  const resumed=createNativeService({...f.options,planner:async()=>({kind:'work',job:{kind:'aggregate',source:f.source,output:f.output,group:'team',value:'cost'}})});
  assert.equal((await resumed.handle('チーム別費用を集計',scope)).status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(f.output)),{a:8,b:7});
 });
+
+test('transport retry replays request once, fresh request remains deliberate execution',{skip:!ready},async t=>{
+ let calls=0;const f=setup(t,async()=>{calls++;return {kind:'work',job:{kind:'aggregate',source:f.source,output:f.output,group:'team',value:'cost'}};});
+ const a=await f.service.handle('チーム別費用を集計',scope,{requestId:'same'});assert.equal(a.status,'ACCEPTED');
+ const b=await createNativeService(f.options).handle('チーム別費用を集計',scope,{requestId:'same'});assert.equal(b.replayed,true);assert.equal(b.result.id,a.result.id);assert.equal(calls,1);
+ const c=await f.service.handle('別の目的',scope,{requestId:'same'});assert.equal(c.status,'FAILED');assert.match(c.error,/different message/);assert.equal(calls,1);
+ await f.service.handle('チーム別費用を集計',scope,{requestId:'intentional-new'});assert.equal(calls,2,'fresh request is not silently collapsed by goal hash');
+});
+test('host intent hook receives unchanged original goal and resume keeps original authorization',{skip:!ready},async t=>{
+ const seen=[];const f=setup(t);f.options.verifyIntent=async x=>{seen.push(x.originalGoal);return x.originalGoal==='チーム別費用を集計';};f.config.requireIndependentIntent=true;
+ const s=createNativeService(f.options);const out=await s.handle('チーム別費用を集計',scope);assert.equal(out.status,'ACCEPTED');assert.deepEqual(seen,['チーム別費用を集計']);
+ const resumed=createNativeService({...f.options,planner:async()=>({kind:'resume'})});assert.equal((await resumed.handle('再開',scope)).status,'ACCEPTED');assert.ok(seen.every(x=>x==='チーム別費用を集計'));
+});
+test('model corpus path requires independent host callbacks and preserves natural source',{skip:!ready},async t=>{
+ const f=setup(t,async()=>({kind:'corpus',query:{predicate:'amount',aggregate:'sum'}}));f.config.resources.corpusMode='model';fs.writeFileSync(f.config.resources.documents[0].path,'北店の金額は15です。');
+ const missing=await f.service.handle('全店金額を調べる',scope);assert.equal(missing.status,'FAILED');assert.match(missing.error,/Distinct trusted/);
+ let read=false,verified=false;const s=createNativeService({...f.options,corpusReaderId:'reader-fixture',corpusVerifierId:'independent-fixture',corpusReader:async x=>{read=true;return [{id:'north-amount',claim:'北店の金額は15',quote:x.chunk.text,start:x.chunk.start,end:x.chunk.end,fact:{subject:'north',predicate:'amount',value:15}}];},corpusVerifier:async()=>{verified=true;return {status:'SUPPORTED',reason:'Independent fixed fixture expected amount15'};}});
+ const out=await s.handle('全店金額を調べる',scope);assert.equal(out.operation,'corpus');assert.equal(read,true);assert.equal(verified,true);assert.equal(out.result.query.value,15);
+ const again=await s.handle('全店金額を再照合',scope);assert.equal(again.result.reading.reusedChunks,1);
+});

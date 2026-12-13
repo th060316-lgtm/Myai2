@@ -1,0 +1,136 @@
+Prisma schema loaded from core-test/server/prisma/schema.prisma
+Datasource "db": SQLite database "anythingllm.db" at "file:../storage/anythingllm.db"
+
+SQLite database anythingllm.db created at file:../storage/anythingllm.db
+
+41 migrations found in prisma/migrations
+
+Applying migration `20230921191814_init`
+Applying migration `20231101001441_init`
+Applying migration `20231101195421_init`
+Applying migration `20231129012019_add`
+Applying migration `20240113013409_init`
+Applying migration `20240118201333_init`
+Applying migration `20240202002020_init`
+Applying migration `20240206181106_init`
+Applying migration `20240206211916_init`
+Applying migration `20240208224848_init`
+Applying migration `20240210004405_init`
+Applying migration `20240216214639_init`
+Applying migration `20240219211018_init`
+Applying migration `20240301002308_init`
+Applying migration `20240326231053_init`
+Applying migration `20240405015034_init`
+Applying migration `20240412183346_init`
+Applying migration `20240425004220_init`
+Applying migration `20240430230707_init`
+Applying migration `20240510032311_init`
+Applying migration `20240618224346_init`
+Applying migration `20240821215625_init`
+Applying migration `20240824005054_init`
+Applying migration `20241003192954_init`
+Applying migration `20241029203722_init`
+Applying migration `20241029233509_init`
+Applying migration `20250102204948_init`
+Applying migration `20250226005538_init`
+Applying migration `20250318154720_init`
+Applying migration `20250506214129_init`
+Applying migration `20250709230835_init`
+Applying migration `20250725194841_init`
+Applying migration `20250808171557_init`
+Applying migration `20260130040204_init`
+Applying migration `20260313192859_init`
+Applying migration `20260319202916_init`
+Applying migration `20260406120000_init`
+Applying migration `20260423191158_init`
+Applying migration `20260424013043_init`
+Applying migration `20260520160208_init`
+Applying migration `20261203120000_add_hot_path_indexes`
+
+The following migrations have been applied:
+
+migrations/
+  └─ 20230921191814_init/
+    └─ migration.sql
+  └─ 20231101001441_init/
+    └─ migration.sql
+  └─ 20231101195421_init/
+    └─ migration.sql
+  └─ 20231129012019_add/
+    └─ migration.sql
+  └─ 20240113013409_init/
+    └─ migration.sql
+  └─ 20240118201333_init/
+    └─ migration.sql
+  └─ 20240202002020_init/
+    └─ migration.sql
+  └─ 20240206181106_init/
+    └─ migration.sql
+  └─ 20240206211916_init/
+    └─ migration.sql
+  └─ 20240208224848_init/
+    └─ migration.sql
+  └─ 20240210004405_init/
+    └─ migration.sql
+  └─ 20240216214639_init/
+    └─ migration.sql
+  └─ 20240219211018_init/
+    └─ migration.sql
+  └─ 20240301002308_init/
+    └─ migration.sql
+  └─ 20240326231053_init/
+    └─ migration.sql
+  └─ 20240405015034_init/
+    └─ migration.sql
+  └─ 20240412183346_init/
+    └─ migration.sql
+  └─ 20240425004220_init/
+    └─ migration.sql
+  └─ 20240430230707_init/
+    └─ migration.sql
+  └─ 20240510032311_init/
+    └─ migration.sql
+  └─ 20240618224346_init/
+    └─ migration.sql
+  └─ 20240821215625_init/
+    └─ migration.sql
+  └─ 20240824005054_init/
+    └─ migration.sql
+  └─ 20241003192954_init/
+    └─ migration.sql
+  └─ 20241029203722_init/
+    └─ migration.sql
+  └─ 20241029233509_init/
+    └─ migration.sql
+  └─ 20250102204948_init/
+    └─ migration.sql
+  └─ 20250226005538_init/
+    └─ migration.sql
+  └─ 20250318154720_init/
+    └─ migration.sql
+  └─ 20250506214129_init/
+    └─ migration.sql
+  └─ 20250709230835_init/
+    └─ migration.sql
+  └─ 20250725194841_init/
+    └─ migration.sql
+  └─ 20250808171557_init/
+    └─ migration.sql
+  └─ 20260130040204_init/
+    └─ migration.sql
+  └─ 20260313192859_init/
+    └─ migration.sql
+  └─ 20260319202916_init/
+    └─ migration.sql
+  └─ 20260406120000_init/
+    └─ migration.sql
+  └─ 20260423191158_init/
+    └─ migration.sql
+  └─ 20260424013043_init/
+    └─ migration.sql
+  └─ 20260520160208_init/
+    └─ migration.sql
+  └─ 20261203120000_add_hot_path_indexes/
+    └─ migration.sql
+      
+All migrations have been successfully applied.

@@ -113,3 +113,16 @@ The real #22 numerical fixture output was inspected by #37's candidate handoff.
 This proves byte-level connection only. Original gates stay unchecked. Review
 #26/#33 before #37; #22 is independent. Read the original Major acceptance gates
 before deciding whether to accept partial implementation into main.
+
+## Latest integration — 2026-12-14
+
+`20261214/WORK_REPORT.md` and `20261214/RESULTS.json` supersede the execution
+counts for the latest code. The older files above remain historical evidence.
+Latest: combined Node136/136, Python17+10, tokenizer28; actual pinned core/SQLite
+HTTP9/9 plus expanded fixture transport12/12 on both #37 and four-Major overlays.
+The expanded fixture harness also checks independent original-intent column
+rejection before publication, corrected-plan artifact generation, local semantic
+reader/separate verifier transport, saved-read reuse, and stale original rejection.
+The inventory/model responses are fixtures; semantic understanding is not claimed.
+The original Major Gates remain unmet. The latest report binds exact tested code
+hashes and records the initial harness-status mismatch and packaging regression.

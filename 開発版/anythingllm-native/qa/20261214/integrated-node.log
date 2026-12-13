@@ -1,0 +1,194 @@
+✔ installed-local JSON adapter and separate reader/verifier transport (fixture model, not cognition) (82.835042ms)
+✔ missing host model configuration creates no verifier claims (0.365848ms)
+✔ ordinary chat is untouched (1.734984ms)
+✔ explicit help and unknown command (0.466807ms)
+✔ real legacy reconciliation with independent expected result (4.153914ms)
+✔ workspace identity comes from host scope (0.746749ms)
+✔ missing scope fails (0.231641ms)
+✔ duplicate IDs fail (0.280153ms)
+✔ false success from operation fails independent comparison (0.435191ms)
+✔ invalid JSON fails (0.225712ms)
+✔ document adapter checks genuine source spans (injected fixture) (0.56361ms)
+✔ fabricated document quote is rejected (injected fixture) (0.575216ms)
+✔ unsupported upstream blob is refused (0.830833ms)
+✔ explicit read-only host policy is optional and does not inherit execution roots (0.306281ms)
+✔ disabled host falls through without importing unavailable capabilities (3.162294ms)
+✔ natural intent produces a real verified artifact and durable scoped experience (47.564657ms)
+✔ host scope and paths cannot be widened by model plan (9.858601ms)
+✔ corpus query directly scans configured real sources and retains revision evidence (8.32787ms)
+✔ second busy request cannot release first request lock (5.791259ms)
+✔ offline goal records validate parents and cannot contradict configured IDs (6.655911ms)
+✔ two service instances share a scope lease and cannot read private state as job input (3.214007ms)
+✔ F-1 planner failure falls through before any job, valid retry and denial still work (6.279367ms)
+✔ transport retry replays request once, fresh request remains deliberate execution (16.717331ms)
+✔ host intent hook receives unchanged original goal and resume keeps original authorization (18.535687ms)
+✔ model corpus path requires independent host callbacks and preserves natural source (6.420063ms)
+✔ pinned upstream blob and unmodified original (3.845387ms)
+✔ actual patched chat handler calls internal legacy operation and saves result (13.500579ms)
+✔ reserved and agent routes remain reachable (4.335288ms)
+✔ ordinary chat reaches unchanged provider routing (2.127379ms)
+✔ DB failure is never finalized as success (1.715974ms)
+✔ client disconnect cancels internal work and cleans host listener (16.400756ms)
+✔ complete overlay deploys shared lease exactly once with verified import closure (15.841643ms)
+✔ recursive immutable install, checked update, rollback and external data preservation (12.248144ms)
+✔ health failure, source tampering and duplicate ID never remove previous current (7.200782ms)
+✔ rollback refuses corrupt previous tree and keeps current (5.002559ms)
+✔ traversal, extra members, symlinks and source-contained deployment are refused (1.392338ms)
+✔ injected pointer replacement failure preserves active release and installed candidate (4.073802ms)
+✔ post-health mutation is refused before pointer activation (7.922774ms)
+✔ post-health manifest mutation is refused before activation (1.652581ms)
+5 capability checks PASS
+✔ integrated/開発版/capability-inventory.test.mjs (133.198358ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ integrated/開発版/core.expanded.test.mjs (373.024833ms)
+8 core checks PASS
+✔ integrated/開発版/core.test.mjs (206.490437ms)
+✔ full-source corrections, conditions and exceptions aggregate with exact Unicode evidence (9.044695ms)
+✔ same revision disagreement refuses answer rather than silently last-wins (0.747059ms)
+✔ missing conditions remain unknown, strict numbers, chained relations and cycles (0.388862ms)
+✔ declarative natural-language patterns carry original citation (0.404645ms)
+✔ cross-document edits are hash/span guarded and do not mutate sources (12.416965ms)
+✔ model reader checks every chunk and rejects invented quote and stale checkpoint (2.385249ms)
+✔ Unicode condition/causal spans and absent-identifier extraction remain faithful (28.960482ms)
+✔ model-reader interruption emits resumable checkpoints and changed reader identity is rejected (2.245403ms)
+✔ existing document runner exposes multi-source analysis through direct API and real CLI (110.278912ms)
+✔ missing aggregate values and unknown predicates cannot masquerade as complete (2.217632ms)
+✔ natural-language facts enter shared conditions, exception, correction, relation and edit path (6.863556ms)
+✔ quoted false meaning is rejected before it reaches aggregation (1.248777ms)
+✔ empty quoted read is unknown rather than empty verification success (0.53689ms)
+✔ resume binds every checkpoint to entire original document even unchanged saved chunks (2.55638ms)
+✔ quote whitespace and Unicode spans remain exact; wrong spans reject (0.383373ms)
+✔ unknown verifier and self verification do not create accepted semantics (0.59802ms)
+✔ correction cannot erase unrelated conflicting same-field claim or reference missing identity (1.260193ms)
+✔ partial query policy keeps valid rows but marks contradictions and type failures unknown (1.861738ms)
+✔ semantic builder rejects omitted chunks, changed source and duplicate claim identity (3.9296ms)
+✔ semantic correction cycles and semantic budget are explicit failures (0.685709ms)
+✔ embedded file model reader returns independently verified results and never writes originals (3.721895ms)
+✔ semantic completeness derives empty chunks from original validated results, not metadata (0.558702ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ integrated/開発版/decision.test.mjs (105.748136ms)
+✔ Japanese embedded word (31.254646ms)
+✔ Japanese exception (0.570209ms)
+✔ Japanese natural-language query (0.629967ms)
+✔ Astral character before term (0.415652ms)
+✔ Existing English lookup (0.966441ms)
+✔ Existing spaced Japanese (0.458705ms)
+✔ Absent English word (0.288755ms)
+✔ Absent Japanese word (1.097674ms)
+✔ Cross-chunk term (0.838453ms)
+✔ Distant occurrences (28.129499ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ integrated/開発版/document-core.test.mjs (6533.201177ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ integrated/開発版/document-run.test.mjs (1776.584329ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ integrated/開発版/fusion-core.test.mjs (279.947906ms)
+✔ all parent comparisons retain task regressions, equal prompts/settings and measured identity (11.937309ms)
+✔ self-declared real_model and empty conditions cannot produce proof (0.450142ms)
+✔ missing installed candidate blocks before any inference (1.998109ms)
+✔ runtime digest change after discovery is a failure, never scored as successful output (1.006841ms)
+✔ incomplete runtime output is failed even when expected text matches (0.823321ms)
+✔ independent creative judge is blinded and missing judge stays unscored (2.649888ms)
+✔ training leakage and empty verifier evidence are rejected (0.669985ms)
+✔ remote backend configuration is blocked by existing router (0.388051ms)
+✔ unknown runtime quantization and changed template are recorded as confounds (2.927797ms)
+✔ vacuous scorer fields and unjudged creativity are rejected before requests (1.029295ms)
+✔ same model bytes under different candidate identities are a confounded comparison (0.912382ms)
+✔ independent judge cannot change a frozen subjective rubric into objective composite points (1.496372ms)
+7 goal catalog checks PASS
+✔ integrated/開発版/goal-catalog.test.mjs (176.995562ms)
+✔ old and current Major formats (1.889289ms)
+✔ conflicting or duplicated parents fail (0.518693ms)
+✔ catalog and collect share hierarchy checks (0.993031ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ integrated/開発版/hotline-queue.test.mjs (123.614869ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ integrated/開発版/intake-mcp.test.mjs (4321.077099ms)
+144 intelligence-provider contract checks PASS
+✔ integrated/開発版/intelligence-provider.test.mjs (427.207506ms)
+13 language and tool contract checks PASS
+✔ integrated/開発版/language.test.mjs (106.562455ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ integrated/開発版/learning-core.test.mjs (165.323402ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ integrated/開発版/model-backend.test.mjs (130.531583ms)
+✔ fusion handoff verifies real bytes and never declares model quality (20.743023ms)
+37 native-context separation, retention and rejection checks PASS
+✔ integrated/開発版/native-context.test.mjs (356.168527ms)
+✔ F-4 DOCX block and table ranges include joining separators and Unicode (4.460662ms)
+✔ F-6 equal prefixes are not duplicates, exact normalized repeats are (1.616217ms)
+✔ F-5 accidental control-character regex is not a causal relation (1.25112ms)
+✔ complete atomic claim, live owner exclusion and idempotent owner release (4.03164ms)
+✔ legacy empty/corrupt lease is explicit recovery, never guessed dead by age (0.771315ms)
+✔ process birth detects reused PID without age-stealing a live owner (0.243509ms)
+✔ real killed owner and twelve competing processes have exactly one successor (472.284616ms)
+16 reconciliation integration checks PASS
+✔ integrated/開発版/reconcile.test.mjs (123.232426ms)
+8 relay contract checks PASS
+✔ integrated/開発版/relay.test.mjs (110.170222ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ integrated/開発版/round2-regression.test.mjs (249.194287ms)
+16 thinking-core checks PASS
+✔ integrated/開発版/thinking.test.mjs (95.975952ms)
+✔ natural goal discovers CSV aggregation stages and publishes independently checked real JSON (34.861261ms)
+✔ document editing preserves Unicode and untouched text with independent replacement verification (16.760475ms)
+✔ record reconciliation uses existing executor and writes real missing/changed report (16.705744ms)
+✔ incorrect executor output is rejected, alternate route repairs before publishing (8.391975ms)
+✔ pause and new executor resume reverify inputs, preserve completed steps, then publish (10.010095ms)
+✔ source drift on resume blocks before any new artifact is written (2.254306ms)
+✔ host denies operation without widening permissions or publishing output (12.533387ms)
+✔ existing output is preserved and never falsely accepted (6.397501ms)
+✔ path traversal and symlink escapes fail within trusted boundary (8.178611ms)
+✔ changing job or authority context cannot reuse prior checkpoint (2.795753ms)
+✔ model plan cannot evade task acceptance with a wrong but self-consistent artifact (3.475302ms)
+✔ cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute (11.064015ms)
+✔ actual process interruption releases stale lock and resumes an idempotent trusted skill (105.354167ms)
+✔ interrupted skill without explicit idempotency blocks replay and preserves its side effect (1.537752ms)
+✔ reconciliation ordering matches executor across case and Japanese identifiers (3.023148ms)
+✔ explicit numeric columns reject null, booleans, arrays, blank and non-decimal coercions (11.138685ms)
+✔ F-8 strict CSV rejects text following a closed quote and accepts quoted CRLF/escaped quotes (2.316007ms)
+✔ Grok TSV concept integrated into actual executor with strict quote handling (2.776825ms)
+✔ independent original task rejects a correctly computed wrong planner column before effects (2.755713ms)
+✔ custom acceptance rejects wrong999 before publication and can repair with verified alternate route (2.192956ms)
+✔ host semantic verifier receives original text and actual sources rather than planner metadata (1.555929ms)
+✔ independent task identity survives pause and refuses changed original goal on resume (3.479158ms)
+✔ custom artifact verification runs before file creation, including a rejecting final host (3.416797ms)
+ℹ tests 136
+ℹ suites 0
+ℹ pass 136
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6838.851871

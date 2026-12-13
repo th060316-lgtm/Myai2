@@ -218,7 +218,7 @@ export function parseDocx(buffer){
  const text=blocks.map(b=>b.text).join("\n");
  const chars=cp(text);
  let cursor=0;
- for(const b of blocks){ b.start=cursor; cursor+=cp(b.text).length; b.end=cursor; }
+ for(const [i,b] of blocks.entries()){ if(i>0)cursor++; b.start=cursor; cursor+=cp(b.text).length; b.end=cursor; }
  for(const t of tables){
    const cells=t.rows.flatMap(r=>r.cells);
    const all=cells.flatMap(c=>c.paragraphs);
@@ -386,7 +386,7 @@ const CONDITION_PATTERNS=[
 ];
 const CAUSAL_PATTERNS=[
  /([^。\n]{1,40})による/g, /([^。\n]{1,40})のために/g, /([^。\n]{1,40})ため(?:に)?/g,
- /結果として/g, /kreuz?/g, /because of [^.\n]{1,60}/gi, /due to [^.\n]{1,60}/gi, /leads? to [^.\n]{1,60}/gi, /so that [^.\n]{1,60}/gi
+ /結果として/g, /because of [^.\n]{1,60}/gi, /due to [^.\n]{1,60}/gi, /leads? to [^.\n]{1,60}/gi, /so that [^.\n]{1,60}/gi
 ];
 
 export function extractConditions(text){
@@ -477,7 +477,7 @@ export function detectDuplicates(text,chunks){
  for(const c of chunks){
    const norm=c.text.replace(/\s+/g,"").trim();
    if(norm.length<40)continue;
-   const key=norm.slice(0,200);
+   const key=norm; // Exact normalized text, not an ambiguous prefix.
    if(seen.has(key))out.push({duplicateOf:seen.get(key),duplicate:c.index,start:c.start,end:c.end});
    else seen.set(key,c.index);
  }

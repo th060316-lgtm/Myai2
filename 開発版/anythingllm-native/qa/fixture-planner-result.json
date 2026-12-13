@@ -1,0 +1,53 @@
+{
+  "basis": "Actual full-core HTTP -> native-host planLocal -> loopback fixture Ollama inventory/chat -> real #26 filesystem artifact -> actual SQLite -> core restart -> native saved job resume",
+  "modelEvaluation": "NOT_RUN: planner JSON and model inventory are test fixtures; no language understanding or intelligence gain is claimed",
+  "checks": [
+    {
+      "name": "natural HTTP message crosses real native planner transport and executor",
+      "status": "PASS"
+    },
+    {
+      "name": "actual planner inventory and chat endpoints both used",
+      "status": "PASS"
+    },
+    {
+      "name": "real DB persists accepted work and original user goal",
+      "status": "PASS"
+    },
+    {
+      "name": "full core restart resumes saved native job through same transport",
+      "status": "PASS"
+    },
+    {
+      "name": "restart resume stores second chat without duplicate artifact creation",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS",
+  "fixtureCalls": [
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    }
+  ],
+  "artifact": {
+    "expected": {
+      "a": 8,
+      "b": 7
+    },
+    "sourcePreserved": true,
+    "duplicatePublish": false
+  }
+}

@@ -1,13 +1,14 @@
 import {validTask} from "./thinking-core.mjs";
+import {getParent as parent,checkProjectDeclaration} from "./goal-hierarchy.mjs";
 export function discover(api,list){
  const prs=list("pulls?state=all&per_page=100");
  const rows=[], rejected=[], cache=new Map();
- const parent=(body,label)=>{const m=[...String(body??"").matchAll(new RegExp("^"+label+": #([1-9][0-9]*)[ \\t]*$","gm"))];if(m.length!==1||!Number.isSafeInteger(Number(m[0][1])))throw Error("Invalid "+label);return Number(m[0][1]);};
  const read=p=>{if(!cache.has(p))cache.set(p,api(p));return cache.get(p);};
  const children=p=>{const k="issues/"+p+"/sub_issues";if(!cache.has(k))cache.set(k,list(k));return cache.get(k);};
  for(const pr of prs){
   try{
    const m=pr.number,l=parent(pr.body,"Parent-Long-term"),lt=read("issues/"+l),p=parent(lt.body,"Parent-Project"),project=read("issues/"+p);
+   checkProjectDeclaration(pr.body,p);
    if(new Set([p,l,m]).size!==3||lt.pull_request||project.pull_request||lt.number!==l||project.number!==p||!children(p).some(x=>x.number===l))throw Error("Unverified native hierarchy");
    const live=pr.state==="open"&&lt.state==="open"&&project.state==="open";
    const media=[];

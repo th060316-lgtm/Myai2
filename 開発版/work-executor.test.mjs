@@ -62,7 +62,7 @@ test('model plan cannot evade task acceptance with a wrong but self-consistent a
 });
 test('cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute',async t=>{
  const {root,make,put}=setup(t),source=put('data.json',[{g:'x',v:1}]),output=path.join(root,'out.json'),job={goal:'sum',source,output},signal=new AbortController();signal.abort();const paused=await make().run(job,{id:'cancel',signal:signal.signal});assert.equal(paused.status,'PAUSED');assert.equal(paused.completed.length,0);
- fs.writeFileSync(path.join(root,'state','work-runs','locked.json.lock'),'lock');await assert.rejects(()=>make().run(job,{id:'locked'}),/EEXIST/);
+ fs.writeFileSync(path.join(root,'state','work-runs','locked.json.lock'),'lock');await assert.rejects(()=>make().run(job,{id:'locked'}),e=>e.code==='LEASE_RECOVERY_REQUIRED');
  await assert.rejects(()=>make({planner:()=>({steps:[{id:'x',routes:[{skill:'shell.execute'}]}]})}).run(job),/unregistered/);
  await assert.rejects(()=>make().run({...job,output:source}),/must differ/);
 });
@@ -108,4 +108,38 @@ test('Grok TSV concept integrated into actual executor with strict quote handlin
  const {root,make,put}=setup(t),source=put('valid.tsv','g\tv\r\na\t3\r\na\t4\r\n'),out=path.join(root,'out.json');
  assert.equal((await make().run({goal:'sum',source,output:out,group:'g',value:'v'})).status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(out)),{a:7});
  const bad=put('bad.tsv','g\tv\n"a"b\t1\n'),badOut=path.join(root,'bad.json');assert.equal((await make().run({goal:'sum',source:bad,output:badOut,group:'g',value:'v'})).status,'BLOCKED');assert.equal(fs.existsSync(badOut),false);
+});
+
+test('independent original task rejects a correctly computed wrong planner column before effects',async t=>{
+ const {root,make,put}=setup(t),source=put('costs.tsv','team\tcost\tquantity\n北\t20\t2\n北\t30\t3\n'),output=path.join(root,'total.json');
+ const intent={goal:'チーム別の費用を集計',kind:'aggregate',source,output,group:'team',value:'cost'};
+ const wrong={...intent,value:'quantity'};
+ const state=await make().run(wrong,{intent,originalGoal:intent.goal});
+ assert.equal(state.status,'BLOCKED');assert.match(state.unresolved,/intent value mismatch/);assert.equal(state.completed.length,0);assert.equal(fs.existsSync(output),false);
+ const repaired=await make().run(intent,{intent,originalGoal:intent.goal});
+ assert.equal(repaired.status,'ACCEPTED');assert.equal(repaired.intentEvidence.mode,'independent-task');assert.deepEqual(JSON.parse(fs.readFileSync(output)),{北:50});
+});
+test('custom acceptance rejects wrong999 before publication and can repair with verified alternate route',async t=>{
+ const {root,make,put}=setup(t),source=put('costs.csv','team,cost\n北,20\n北,30\n'),output=path.join(root,'total.json');
+ let preflight=0;
+ const e=make({accept:({phase,proposedArtifact})=>{if(phase==='before-publication'){preflight++;return proposedArtifact.value.北===50&&Object.keys(proposedArtifact.value).length===1;}return true;},planner:job=>({steps:[{id:'artifact',routes:[{skill:'artifact.publish',input:{path:job.output,kind:'aggregate',value:{wrong:999}}},{skill:'artifact.publish',input:{path:job.output,kind:'aggregate',value:{北:50}}}]}]})});
+ const state=await e.run({goal:'チーム別の費用を集計',kind:'custom',source,output});
+ assert.equal(state.status,'ACCEPTED');assert.equal(preflight,2);assert.equal(state.metrics.rejectedResults,1);assert.equal(state.metrics.fallbacks,1);assert.deepEqual(JSON.parse(fs.readFileSync(output)),{北:50});
+});
+test('host semantic verifier receives original text and actual sources rather than planner metadata',async t=>{
+ const {root,make,put}=setup(t),source=put('data.json',[{team:'北',cost:50,quantity:5}]),output=path.join(root,'out.json');
+ let observed;
+ const s=await make({requireIndependentIntent:true,verifyIntent:args=>{observed=args;return args.job.value==='cost';}}).run({goal:'合計',source,output,kind:'aggregate',group:'team',value:'quantity'},{originalGoal:'数量ではなく費用をチーム別に合計'});
+ assert.equal(s.status,'BLOCKED');assert.equal(fs.existsSync(output),false);assert.equal(observed.originalGoal,'数量ではなく費用をチーム別に合計');assert.deepEqual(observed.sources[0].data,[{team:'北',cost:50,quantity:5}]);assert.match(observed.sources[0].sha256,/^[a-f0-9]{64}$/);
+});
+test('independent task identity survives pause and refuses changed original goal on resume',async t=>{
+ const {root,make,put}=setup(t),source=put('input.json',[{team:'北',cost:50}]),output=path.join(root,'out.json'),intent={goal:'チーム別の費用を合計',source,output,kind:'aggregate',group:'team',value:'cost'};
+ assert.equal((await make().run(intent,{intent,id:'bound',maxSteps:2})).status,'PAUSED');
+ const changed={...intent,goal:'費用でなく数量を合計'};const blocked=await make().run(intent,{id:'bound',intent:changed});assert.equal(blocked.status,'BLOCKED');assert.match(blocked.unresolved,/intent drift/);assert.equal(fs.existsSync(output),false);
+ assert.equal((await make().run(intent,{intent,id:'bound'})).status,'ACCEPTED');
+});
+test('custom artifact verification runs before file creation, including a rejecting final host',async t=>{
+ const {root,make,put}=setup(t),source=put('input.txt','source'),output=path.join(root,'out.txt');let calls=0;
+ const state=await make({verifyArtifact:({value,originalGoal})=>{calls++;assert.equal(fs.existsSync(output),false);assert.equal(originalGoal,'編集');return value==='correct';},accept:()=>true,planner:()=>({steps:[{id:'publish',routes:[{skill:'artifact.publish',input:{path:output,kind:'edit',value:'wrong'}}]}]})}).run({goal:'編集',kind:'custom',source,output});
+ assert.equal(state.status,'BLOCKED');assert.equal(calls,1);assert.equal(fs.existsSync(output),false);
 });

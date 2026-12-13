@@ -54,3 +54,23 @@ const resumed = await executor.run(sameJob, {id:'job-001'});
 `node --test 開発版/work-executor.test.mjs`、`node 開発版/work-executor-demo.mjs <新規保存ディレクトリ>`。保存済み3成果物・独立解・原本hash・実行ログは `実証/20261206-M2-2/`。
 
 隔離Linux Node v24で実ファイル操作を実行した。標準3領域の目的→工程→成果物、誤実行拒否と代替、停止/再開、実プロセス中断復旧、権限拒否を確認した。入力内容は合成資料であり、実モデルの自由計画能力・Windows実機・46アプリ実仕事・未知課題の完遂・GPT-4o/Astra超越は未検証。Major全体のAcceptance Gateは引き下げない。
+
+## 2026-12-14: 原文意図・公開前受入・実ソフト工程
+
+`run(job, {originalGoal, intent})` はplanner生成jobとは独立した信頼済み呼出元のtask契約を受け付ける。`intent` はbuilt-in taskと同じ形（goal/source/output/kind/group/value/count/reference/keyField/compareFields/edits/format）で、goalはoriginalGoalと一致する必要がある。plannerのjobを単にコピーしてintentへ渡しても独立検証の証拠にはならない。指定された対象・操作・列・編集等がjobと異なれば、技能を実行する前にBLOCKED。公開前にもintent原本から別計算し成果を照合する。intent・originalGoalはcheckpointへhashで結び、変更された原文で過去実行を再利用しない。
+
+自然文からの汎用意味適合は呼出元が提供する `verifyIntent({originalGoal,job,intent,sources,context})` で検証できる。sourcesは権限/サイズ/境界を検査した実原本の `{role,path,sha256,format,data}`。`requireIndependentIntent:true` は契約またはverifierの欠落を拒否する。`verifyArtifact({originalGoal,job,intent,value,path,kind,sources,context})` は公開直前に実行され、falseならファイルを生成しない。両callbackは信頼済みホストの登録関数であり、モデル生成の真偽値をそのまま受入に使わない。`work.intent.verify` を既存ホスト権限へ登録する。
+
+custom `accept` がある場合も公開前検査を省略しない。verifyArtifact指定時は同callback、それ以外は `accept({phase:'before-publication',job,results,artifacts:[],proposedArtifact:{path,kind,value},context})` のtrueを必要とする。最終acceptは従来どおり公開後のartifactsを受け取る。従来のファイル存在を検査するcustom acceptはphaseを分岐するかverifyArtifactを提供する。公開後にfalseを返してから取り消す方式ではない。host skills自体は信頼境界内であり、自由なJavaScript関数をOS sandbox化したという意味ではない。
+
+`state.intentEvidence.mode` は独立task契約=`independent-task`、ホストverifier=`host-verifier`、jobのみ=`job-only`を区別する。これはどの検証経路を実行したかの記録であり、callbackの意味判定精度を証明する認証ではない。callbackの独立性/正解率は別途評価する。既存のjob-only集計・照合・編集は保全する。
+
+`process-lease.cjs` は完成済みclaimのhardlinkによる原子的公開、owner process birthとPIDの照合、死んだclaimを削除しない世代交代を共通化する。生存ownerは年齢で奪わない。旧版の空/破損lockは `LEASE_RECOVERY_REQUIRED` とし、全owner停止をホスト側で確認後に復旧する。新規の空lock発生窓を除去した。Linuxの実process中断＋12競合で1owner/11busyを検証、WindowsのStartTime/hardlink経路は未実行。保存先filesystemはhardlink対応が必要で、非対応時に危険な旧方式へ黙って戻さない。
+
+実ソフト工程の再現：
+
+```text
+node 開発版/work-software-demo.mjs <新規出力ディレクトリ> <探索済みPython実行ファイルの絶対パス>
+```
+
+実プロジェクトのsoftware-catalog.json（46件）をNodeで読み、Python SQLiteで独立に列選択/ID順序整列し、別Python技能でHTML化、Node側で全行・全フィールド・HTML escapingを照合してから公開する。2工程で停止後、新executorで再開し4工程で受入、再送時0工程再実行。保存証拠は `実証/20261214-M2-2/software/RESULTS.json` とHTML。合成原本ではないがホスト作成plannerであり、未知目的の実LLM計画、46アプリの実起動、Windows実機、Astra超越を実証したものではない。

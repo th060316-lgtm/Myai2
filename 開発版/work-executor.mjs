@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { execute, independentVerify, pathBoundaryCheck } from './core.mjs';
 import { applyEdits, decodeText } from './document-core.mjs';
 import { listCatalog } from './software-adapters.mjs';
+import { acquireProcessLease } from './process-lease.cjs';
 
 const hash = value => createHash('sha256').update(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value)).digest('hex');
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -145,6 +146,10 @@ export function createWorkExecutor(host={}) {
   const {text}=decodeText(bytes),ext=path.extname(p).toLowerCase(),format=input.format??({'.json':'json','.csv':'csv','.tsv':'tsv'}[ext]??'text');
   return {path:p,sha256:hash(bytes),format,data:format==='json'?JSON.parse(text):format==='csv'?parseDelimited(text):format==='tsv'?parseDelimited(text,'\t'):text};
  }
+ async function sourceSnapshots(task){
+  const sources=[];for(const [key,formatKey] of [['source','format'],['reference','referenceFormat']])if(task[key]){await authorize('work.source.read',{path:task[key]});const source=readSource({path:task[key],format:task[formatKey]});sources.push({role:key,...source});}
+  return sources;
+ }
  const skills=new Map();
  function add(skill) {
   if(!skill||typeof skill.id!=='string'||typeof skill.execute!=='function'||typeof skill.verify!=='function'||skills.has(skill.id))throw Error('Invalid/duplicate trusted skill');skills.set(skill.id,skill);
@@ -157,9 +162,19 @@ export function createWorkExecutor(host={}) {
  add({idempotent:true,id:'reconcile.transform',execute:({source,reference,job})=>execute({goal:job.goal,rows:source.data,referenceRows:reference.data,expected:expectedReconcile(source.data,reference.data,job)},{action:'record_reconcile',keyField:job.keyField,compareFields:job.compareFields,reason:job.goal,goalContribution:job.goal}).result,
  verify:({input,result})=>{const expected=expectedReconcile(input.source.data,input.reference.data,input.job);return isDeepStrictEqual({...result,changed:[...result.changed].sort(compareChange)},expected);}});
  add({idempotent:true,id:'edit.transform',execute:({source,job})=>applyEdits(source.data,job.edits).text,verify:({input,result})=>result===expectedEdit(input.source.data,input.job.edits)});
- add({idempotent:true,id:'artifact.publish',execute:async ({value,path:p,kind},{job})=>{
+ add({idempotent:true,id:'artifact.publish',execute:async ({value,path:p,kind},{job,intent,originalGoal,results})=>{
+  const task=intent??job;
+  if(intent&&!isDeepStrictEqual(value,await expectedForJob(intent)))throw Error('Independent intent rejected artifact before publication');
+  if(typeof host.verifyArtifact==='function'){
+   await authorize('work.intent.verify',{phase:'artifact'});
+   if(await host.verifyArtifact({originalGoal,job:clone(job),intent:intent&&clone(intent),value:clone(value),path:p,kind,sources:await sourceSnapshots(task),context})!==true)throw Error('Host intent verifier rejected artifact before publication');
+  } else if(typeof host.accept==='function'){
+   // Custom acceptance must inspect the proposed value before effects, not only a persisted file.
+   await authorize('work.accept',{phase:'before-publication'});
+   if(await host.accept({phase:'before-publication',job:clone(job),results:clone(results),artifacts:[],proposedArtifact:{path:p,kind,value:clone(value)},context})!==true)throw Error('Host acceptance rejected artifact before publication');
+  }
   if(typeof host.accept!=='function'&&!isDeepStrictEqual(value,await expectedForJob(job)))throw Error('Task acceptance rejected artifact before publication');
-  const dest=checked(p);if(typeof host.accept!=='function'&&dest!==checked(job.output))throw Error('Proposed artifact path differs from task output');if([job.source,job.reference].filter(Boolean).some(source=>checked(source)===dest))throw Error('Source and output must differ');
+  const dest=checked(p);if(intent&&dest!==checked(intent.output))throw Error('Independent intent output differs from proposed artifact');if(typeof host.accept!=='function'&&dest!==checked(job.output))throw Error('Proposed artifact path differs from task output');if([job.source,job.reference].filter(Boolean).some(source=>checked(source)===dest))throw Error('Source and output must differ');
   const text=kind==='edit'?value:JSON.stringify(value,null,2)+'\n';
   if(typeof text!=='string')throw Error('Artifact must serialize to text');
   if(fs.existsSync(dest)) {if(!fs.readFileSync(dest).equals(Buffer.from(text)))throw Error('Existing output collision; preserved');}
@@ -173,30 +188,39 @@ export function createWorkExecutor(host={}) {
  async function run(job,opts={}) {
   if(typeof job?.goal!=='string'||!job.goal.trim())throw Error('Goal required');
   job=clone(job);
+  const intent=opts.intent==null?null:clone(opts.intent),originalGoal=opts.originalGoal??intent?.goal??job.goal;
+  if(typeof originalGoal!=='string'||!originalGoal.trim())throw Error('Original goal required');
+  if(intent&&(typeof intent.goal!=='string'||intent.goal!==originalGoal||!intent.source||!intent.output))throw Error('Invalid independent task intent');
+  const intentHash=hash({originalGoal,intent});
   if(job.output&&[job.source,job.reference].filter(Boolean).some(p=>path.resolve(host.cwd??process.cwd(),p)===path.resolve(host.cwd??process.cwd(),job.output)))throw Error('Source and output must differ');
   const id=opts.id??randomUUID(),file=statePath(id),lock=file+'.lock';
-  let lockFd;
-  try{lockFd=fs.openSync(lock,'wx');}catch(e){
-   if(e.code!=='EEXIST')throw e;
-   const text=fs.readFileSync(lock,'utf8');let owner;try{owner=JSON.parse(text);}catch{throw e;}
-   if(!Number.isSafeInteger(owner.pid)||owner.pid<=0)throw e;
-   let dead=false;try{process.kill(owner.pid,0);}catch(err){dead=err.code==='ESRCH';}
-   if(!dead||fs.readFileSync(lock,'utf8')!==text)throw e;
-   fs.unlinkSync(lock);lockFd=fs.openSync(lock,'wx');
-  }
-  fs.writeFileSync(lockFd,JSON.stringify({pid:process.pid,nonce:randomUUID()}));let state;
+  const lease=acquireProcessLease(lock);let state;
   try {
    await authorize('work.run',{id,job});
    if(fs.existsSync(file)) {
     if(fs.lstatSync(file).isSymbolicLink())throw Error('Symlink checkpoint rejected');
     state=inspect(id);if(state.version!==1||state.jobHash!==hash(job)||state.scopeHash!==scopeHash)throw Error('Resume job or authority context drift');
+    if(state.intentHash&&state.intentHash!==intentHash)throw Error('Resume independent intent drift');
+    if(!state.intentHash&&(intent||opts.originalGoal))throw Error('Resume legacy checkpoint has no bound independent intent');
    } else {
     const plan=await (host.planner??defaultPlan)(clone(job),{skills:[...skills.keys()],softwareCatalog:listCatalog().map(x=>({id:x.id,key:x.key,name:x.name}))});
     if(!Array.isArray(plan?.steps)||!plan.steps.length||plan.steps.length>(host.maxPlanSteps??100))throw Error('Invalid or oversized plan');
     const ids=new Set();for(const step of plan.steps){if(!ID.test(step.id)||ids.has(step.id)||!Array.isArray(step.routes)||!step.routes.length||step.routes.length>12||step.routes.some(r=>!skills.has(r.skill)))throw Error('Invalid step or unregistered skill');ids.add(step.id);}
-    state={version:1,id,jobHash:hash(job),scopeHash,goal:job.goal,plan:clone(plan),status:'RUNNING',completed:[],attempts:[],artifacts:[],createdAt:new Date().toISOString(),metrics:{interventions:0,rejectedResults:0,fallbacks:0}};save(state);
+    state={version:1,id,jobHash:hash(job),scopeHash,intentHash,goal:job.goal,plan:clone(plan),status:'RUNNING',completed:[],attempts:[],artifacts:[],createdAt:new Date().toISOString(),metrics:{interventions:0,rejectedResults:0,fallbacks:0}};save(state);
    }
    const results=Object.create(null);
+   if(host.requireIndependentIntent===true&&!intent&&typeof host.verifyIntent!=='function')throw Error('Independent intent contract or verifier required');
+   if(intent){
+    // This task comes from a trusted caller independently of the planner, never from plan fields.
+    for(const key of ['source','reference','output'])if(intent[key]&&checked(intent[key])!==checked(job[key]))throw Error('Independent intent '+key+' mismatch');
+    if(kindOf(intent)!==kindOf(job))throw Error('Independent intent operation mismatch');
+    for(const key of ['group','value','count','keyField','compareFields','edits','format','referenceFormat'])if(Object.hasOwn(intent,key)&&!isDeepStrictEqual(intent[key],job[key]))throw Error('Independent intent '+key+' mismatch');
+   }
+   if(typeof host.verifyIntent==='function'){
+    await authorize('work.intent.verify',{phase:'plan'});
+    if(await host.verifyIntent({originalGoal,job:clone(job),intent:intent&&clone(intent),sources:await sourceSnapshots(intent??job),context})!==true)throw Error('Independent intent verifier rejected task');
+   }
+   state.intentEvidence={mode:intent?'independent-task':typeof host.verifyIntent==='function'?'host-verifier':'job-only',originalGoalSha256:hash(originalGoal)};save(state);
    if(state.current&&!state.completed.some(s=>s.id===state.current.step)){
     const interrupted=state.plan.steps.find(s=>s.id===state.current.step)?.routes[state.current.route];
     if(!interrupted||skills.get(interrupted.skill)?.idempotent!==true)throw Error('Interrupted non-idempotent skill requires host recovery: '+state.current.step);
@@ -214,7 +238,7 @@ export function createWorkExecutor(host={}) {
      state.current={step:step.id,route:ri};save(state);
      try {
       await authorize('work.'+skill.id,input);
-      const result=clone(await skill.execute(clone(input),{job:clone(job),context,signal:opts.signal}));
+      const result=clone(await skill.execute(clone(input),{job:clone(job),intent:intent&&clone(intent),originalGoal,results:clone(results),context,signal:opts.signal}));
       const verified=await skill.verify({input:clone(input),result:clone(result),job:clone(job),context});
       if(verified!==true)throw Error('Independent verification rejected result');
       results[step.id]=result;state.completed.push({id:step.id,route:ri,result});attempt.status='VERIFIED';accepted=true;
@@ -237,7 +261,7 @@ export function createWorkExecutor(host={}) {
    state.status='ACCEPTED';state.acceptedAt=new Date().toISOString();delete state.current;delete state.unresolved;save(state);return clone(state);
   } catch(e) {
    if(state){state.status='BLOCKED';state.unresolved=String(e.message);save(state);return clone(state);}throw e;
-  } finally {fs.closeSync(lockFd);fs.unlinkSync(lock);}
+  } finally {lease.release();}
  }
  return {run,inspect,listSkills:()=>[...skills.keys()]};
 }

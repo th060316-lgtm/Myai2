@@ -68,7 +68,12 @@ function createNativeService({getConfig,storageRoot,planner,loadExecutor=()=>ass
         return {allowed:!privatePath&&ctx?.snapshot===context.snapshot&&hash(ctx?.ids)===hash(context.ids),authorityChecked:true,reason:privatePath?'Private host state is outside work authority':'host goal snapshot'};
       };
       const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context});
-      const plan=await planner({message,scope:{...scope},goals:config.goals,skills:executor.listSkills(),resources:config.resources??{},previous:state.lastJob,signal});
+      let plan;
+      // Only planner invocation may fall back. Host validation and execution errors
+      // must not be hidden; no operation has been dispatched at this point.
+      try { plan=await planner({message,scope:{...scope},goals:config.goals,skills:executor.listSkills(),resources:config.resources??{},previous:state.lastJob,signal}); }
+      catch { return null; }
+      if(signal?.aborted) return null;
       if(!plan||plan.kind==='chat') return null;
       if(!['work','resume','corpus','candidate'].includes(plan.kind)) throw Error('Unsupported internal intent');
       let result,operation;

@@ -57,3 +57,12 @@ test('two service instances share a scope lease and cannot read private state as
  const attacker=createNativeService({...f.options,planner:async()=>({kind:'work',job:{kind:'edit',source:privateFile,output:f.output,edits:[{find:'private',replacement:'copied'}]}})});
  const out=await attacker.handle('copy internal memory',scope);assert.notEqual(out.status,'ACCEPTED');assert.equal(fs.existsSync(f.output),false);
 });
+
+test('F-1 planner failure falls through before any job, valid retry and denial still work',{skip:!ready},async t=>{
+ const f=setup(t,async()=>{throw Error('fixture planner unavailable');});
+ assert.equal(await f.service.handle('ordinary chat',scope),null);assert.equal(fs.existsSync(f.output),false);
+ const stateDir=path.join(f.options.storageRoot,fs.readdirSync(f.options.storageRoot)[0]);assert.equal(fs.existsSync(path.join(stateDir,'scope.lock')),false);
+ assert.equal((await f.service.handle('ordinary chat',{...scope,userId:10})).status,'FAILED');
+ const resumed=createNativeService({...f.options,planner:async()=>({kind:'work',job:{kind:'aggregate',source:f.source,output:f.output,group:'team',value:'cost'}})});
+ assert.equal((await resumed.handle('チーム別費用を集計',scope)).status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(f.output)),{a:8,b:7});
+});

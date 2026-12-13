@@ -1,7 +1,7 @@
 import fs from "node:fs";import path from "node:path";import {createHash} from "node:crypto";
 import {splitText,coverage,verifyQuotes,decodeText,parseDocx,splitSemantic,buildIndex,extractConditions,extractCausal,detectContradictions,detectDuplicates,compareDocuments,applyEdits,qaOverDocument,buildResumeToken,validateResumeToken,sha256} from "./document-core.mjs";
 
-import {scanCorpus,queryCorpus} from "./corpus-core.mjs";
+import {scanCorpus,queryCorpus,readCorpusWithModel,buildModelCorpusIndex} from "./corpus-core.mjs";
 
 export const RUNNER_VERSION = "1.2.0";
 const hash=s=>createHash("sha256").update(s).digest("hex");
@@ -24,6 +24,16 @@ export function analyzeCorpusFiles(inputs, options={}) {
  const documents=inputs.map(input=>({id:input.id,text:loadSource(input.path).text}));
  const index=scanCorpus(documents,options);
  return options.query ? queryCorpus(index,options.query) : index;
+}
+
+// Embeddable model path shares source loading (including DOCX) and all query
+// contracts. Model observations must pass a separately supplied host verifier.
+export async function analyzeCorpusFilesWithModel(inputs, options={}) {
+ if(!Array.isArray(inputs)||!inputs.length)throw new Error("Corpus inputs required");
+ const documents=inputs.map(input=>({id:input.id,text:loadSource(input.path).text}));
+ const reading=await readCorpusWithModel(documents,options);
+ const semantic=await buildModelCorpusIndex(documents,reading,options);
+ return {reading,semantic,...(options.query&&semantic.index?{query:queryCorpus(semantic.index,options.query)}:{})};
 }
 
 // Local full-scan semantic pass. This never calls a model: it is a

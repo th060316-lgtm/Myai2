@@ -124,6 +124,7 @@ function evaluate(expr, lookup, evidence, depth = 0) {
 }
 
 export function queryCorpus(index, query) {
+  if (query.errors !== undefined && !['strict','partial'].includes(query.errors)) throw Error('Unknown query error policy');
   if (index.version !== 1 || typeof query.predicate !== 'string') throw Error('Corpus index and predicate required');
   const predicates = new Set([query.predicate]);
   function conditionFields(expr, depth=0) {
@@ -139,13 +140,19 @@ export function queryCorpus(index, query) {
   const rows = [], excluded = [], unknown = subjects.length ? [] : [{subject:null,reason:'NO_MATCHING_SUBJECTS'}], resolved = resolver(index);
   for (const subject of subjects) {
     const evidence = [], lookup = p => resolved(subject, p);
+    try {
     const fact = lookup(query.predicate);
     if (!fact) { unknown.push({ subject, reason: 'MISSING_VALUE' }); continue; }
     const condition = query.where ? evaluate(query.where, lookup, evidence) : true;
     const exception = query.except ? evaluate(query.except, lookup, evidence) : false;
     if (condition === null || exception === null) { unknown.push({ subject, reason: 'MISSING_CONDITION_OR_EXCEPTION' }); continue; }
     if (!condition || exception) { excluded.push({subject, evidence, reason: exception ? 'EXCEPTION' : 'CONDITION_FALSE'}); continue; }
+    if (query.aggregate && query.aggregate !== 'count' && (typeof fact.value !== 'number' || !Number.isFinite(fact.value))) throw Error('Numeric aggregate required');
     rows.push({subject, value: fact.value, evidence: [...fact.evidence, ...evidence]});
+    } catch (error) {
+      if (query.errors !== 'partial' || !/^(Unresolved contradiction:|Numeric condition required|Numeric aggregate required)/.test(error.message)) throw error;
+      unknown.push({subject, reason: error.message, evidence});
+    }
   }
   let value = null;
   if (query.aggregate) {
@@ -157,7 +164,7 @@ export function queryCorpus(index, query) {
       if (value !== null && !Number.isFinite(value)) throw Error('Aggregate overflow');
     }
   }
-  return { basis: index.basis, rows, excluded, unknown, aggregate: query.aggregate ?? null, value, completeWithinSchema: unknown.length === 0, domain: query.subject||query.subjects ? "EXPLICIT_SUBJECT_DOMAIN" : "SUBJECTS_OBSERVED_IN_QUERY_FIELDS", sourceDocuments: index.documents };
+  return { status: unknown.length ? 'PARTIAL' : 'COMPLETE_WITHIN_SCHEMA', basis: index.basis, rows, excluded, unknown, aggregate: query.aggregate ?? null, value, completeWithinSchema: unknown.length === 0, domain: query.subject||query.subjects ? "EXPLICIT_SUBJECT_DOMAIN" : "SUBJECTS_OBSERVED_IN_QUERY_FIELDS", sourceDocuments: index.documents };
 }
 
 // Follow explicit source relations; preserves all edge and final-value evidence.
@@ -195,19 +202,116 @@ export function editCorpus(documents, proposals) {
 // Exact quotes prove grounding, not claim truth or comprehension completeness.
 export async function readCorpusWithModel(documents, { reader, readerId = "unspecified", maxChars = 8000, previous = [], onCheckpoint } = {}) {
   validDocuments(documents);
-  if (typeof reader !== 'function') throw Error('Host model reader required');
-  const results = [], manifest = documents.map(sourceInfo);
-  const old = new Map(previous.map(r => [JSON.stringify([r.documentId,r.start,r.end]),r]));
-  for (const d of documents) for (const chunk of splitSemantic(d.text,{maxChars})) {
-    const key = JSON.stringify([d.id,chunk.start,chunk.end]), inputHash = sha256(chunk.text);
-    let result = old.get(key);
-    if (result && (result.inputHash !== inputHash || result.readerId !== readerId)) throw Error('Stale model read checkpoint');
-    const claims = result?.claims ?? await reader({documentId:d.id,chunk:{...chunk},sourceSha256:manifest.find(m=>m.id===d.id).sha256});
-    if (!Array.isArray(claims)) throw Error('Model reader must return claim array');
-    for (const c of claims) if (typeof c.claim !== 'string' || !c.claim.trim() || typeof c.quote !== 'string' || !c.quote || !chunk.text.includes(c.quote)) throw Error('Ungrounded model claim');
-    result = {documentId:d.id,start:chunk.start,end:chunk.end,inputHash,readerId,claims};
-    results.push(result);
-    if(onCheckpoint) await onCheckpoint({...result});
+  if (typeof reader !== 'function' || typeof readerId !== 'string' || !readerId) throw Error('Host model reader and identity required');
+  if (!Array.isArray(previous)) throw Error('Model checkpoints must be an array');
+  const results = [], manifest = documents.map(sourceInfo), byDocument = new Map(manifest.map(d=>[d.id,d]));
+  const old = new Map();
+  for (const r of previous) {
+    const doc = byDocument.get(r.documentId), key = JSON.stringify([r.documentId,r.start,r.end]);
+    if (!doc || r.sourceSha256 !== doc.sha256 || r.readerId !== readerId || old.has(key)) throw Error('Stale model read checkpoint');
+    old.set(key,r);
   }
-  return {manifest,results,basis:'HOST_MODEL_EXACT_QUOTE_CHECKED',comprehension:'NOT_ESTABLISHED_BY_QUOTE_MATCH',chunksRead:results.length};
+  let emptyChunks = 0, claimsRead = 0, reusedChunks = 0;
+  for (const d of documents) for (const chunk of splitSemantic(d.text,{maxChars})) {
+    const key = JSON.stringify([d.id,chunk.start,chunk.end]), inputHash = sha256(chunk.text), sourceSha256 = byDocument.get(d.id).sha256;
+    let result = old.get(key);
+    if (result && result.inputHash !== inputHash) throw Error('Stale model read checkpoint');
+    const claims = structuredClone(result?.claims ?? await reader({documentId:d.id,chunk:{...chunk},sourceSha256}));
+    if (!Array.isArray(claims)) throw Error('Model reader must return claim array');
+    for (const c of claims) {
+      if (typeof c.claim !== 'string' || !c.claim.trim() || typeof c.quote !== 'string' || !c.quote || !chunk.text.includes(c.quote)) throw Error('Ungrounded model claim');
+      // Optional offsets refer to code points in the complete original document.
+      // Repeated quotes need explicit positions for unambiguous semantic evidence.
+      if (c.start !== undefined || c.end !== undefined) {
+        if (!Number.isSafeInteger(c.start) || !Number.isSafeInteger(c.end) || c.start < chunk.start || c.end > chunk.end || c.end <= c.start || [...chunk.text].slice(c.start-chunk.start,c.end-chunk.start).join('') !== c.quote) throw Error('Invalid model evidence span');
+      }
+    }
+    if (!claims.length) emptyChunks++;
+    claimsRead += claims.length;
+    if (result) reusedChunks++;
+    result = {documentId:d.id,start:chunk.start,end:chunk.end,inputHash,sourceSha256,readerId,claims};
+    results.push(result);
+    if(onCheckpoint) await onCheckpoint(structuredClone(result));
+  }
+  return {manifest,results,basis:'HOST_MODEL_EXACT_QUOTE_CHECKED',comprehension:'NOT_ESTABLISHED_BY_QUOTE_MATCH',chunksRead:results.length,claimsRead,reusedChunks,emptyChunks,status:!claimsRead?'NO_CLAIMS':emptyChunks?'PARTIAL_CLAIMS':'QUOTED_CLAIMS_CANDIDATE'};
+}
+
+// Promote model-proposed structured claims into the same query/trace/edit
+// engine as the declarative reader, only after a separate trusted host verifier
+// checks meaning against original sources. No model callback receives tools.
+// This is a contract for bounded facts/relations, not proof of general cognition.
+export async function buildModelCorpusIndex(documents, reading, {verifier, verifierId, maxClaims = 100000} = {}) {
+  validDocuments(documents);
+  if (!Number.isSafeInteger(maxClaims) || maxClaims < 1) throw Error('Invalid semantic claim budget');
+  const manifest = documents.map(sourceInfo), docs = new Map(documents.map(d=>[d.id,d])), chars = new Map(documents.map(d=>[d.id,[...d.text]]));
+  if (!reading || JSON.stringify(reading.manifest) !== JSON.stringify(manifest)) throw Error('Stale model corpus source manifest');
+  if (!Array.isArray(reading.results)) throw Error('Model corpus results required');
+  const ranges = new Map(documents.map(d=>[d.id,[]]));
+  for (const r of reading.results) {
+    if (!ranges.has(r.documentId) || !Number.isSafeInteger(r.start) || !Number.isSafeInteger(r.end) || r.end <= r.start || !Array.isArray(r.claims) || typeof r.readerId !== 'string' || !r.readerId) throw Error('Invalid model corpus range');
+    ranges.get(r.documentId).push(r);
+  }
+  for (const d of documents) {
+    let end = 0;
+    for (const r of ranges.get(d.id).sort((a,b)=>a.start-b.start)) {if (r.start !== end) throw Error('Incomplete model corpus coverage'); end = r.end;}
+    if (end !== chars.get(d.id).length) throw Error('Incomplete model corpus coverage');
+  }
+  if (typeof verifier !== 'function' || typeof verifierId !== 'string' || !verifierId || reading.results.some(r=>r.readerId === verifierId)) throw Error('Separate host semantic verifier required');
+  const proposals = new Map(), unsupported = [], unknown = [], accepted = [];
+  for (const r of reading.results) {
+    const d = docs.get(r.documentId);
+    if (!d || r.sourceSha256 !== sha256(d.text) || r.inputHash !== sha256(chars.get(d.id).slice(r.start,r.end).join(''))) throw Error('Stale model corpus checkpoint');
+    for (const c of r.claims) {
+      if (!c.fact) {unknown.push({documentId:r.documentId,claim:c.claim,reason:'UNSTRUCTURED_MODEL_CLAIM'});continue;}
+      const f = c.fact;
+      if (typeof c.id !== 'string' || !c.id || proposals.has(c.id) || typeof c.claim !== 'string' || !c.claim.trim() || typeof c.quote !== 'string' || !c.quote) throw Error('Unique semantic claim id and quote required');
+      if (!Number.isSafeInteger(c.start) || !Number.isSafeInteger(c.end) || c.start < r.start || c.end > r.end || c.end <= c.start || chars.get(d.id).slice(c.start,c.end).join('') !== c.quote) throw Error('Semantic claim needs exact original span');
+      if (typeof f.subject !== 'string' || !f.subject || typeof f.predicate !== 'string' || !f.predicate || badKeys.has(f.subject) || badKeys.has(f.predicate) || !['string','number','boolean'].includes(typeof f.value) || (typeof f.value === 'number' && !Number.isFinite(f.value))) throw Error('Invalid semantic fact');
+      if (f.kind !== undefined && !['fact','relation','correction'].includes(f.kind)) throw Error('Invalid semantic fact kind');
+      if (f.kind === 'relation' && typeof f.value !== 'string') throw Error('Relation target must be a subject identity');
+      if (f.kind === 'correction' && (!Array.isArray(f.supersedes) || !f.supersedes.length)) throw Error('Correction requires explicit target claims');
+      if (f.kind !== 'correction' && f.supersedes !== undefined) throw Error('Only corrections may supersede claims');
+      if (proposals.size >= maxClaims) throw Error('Semantic claim budget exceeded');
+      proposals.set(c.id,{id:c.id,claim:c.claim,subject:f.subject,predicate:f.predicate,value:f.value,kind:f.kind??'fact',...(f.supersedes?{supersedes:structuredClone(f.supersedes)}:{}),source:{documentId:d.id,sha256:sha256(d.text),start:c.start,end:c.end,quote:c.quote}});
+    }
+  }
+  // No empty allVerified=true: no observations remain explicitly UNKNOWN.
+  if (!proposals.size) return {status:'UNKNOWN',index:null,accepted:[],unsupported,unknown:[{reason:'NO_STRUCTURED_CLAIMS'}],verifierId,comprehension:'NOT_ESTABLISHED'};
+  const freeze = x => {if (x && typeof x === 'object') {Object.values(x).forEach(freeze);Object.freeze(x);} return x;};
+  const sources = freeze(documents.map(d=>({...d}))), catalog = freeze([...proposals.values()].map(p=>structuredClone(p)));
+  for (const p of proposals.values()) {
+    if (p.kind === 'correction') for (const targetId of p.supersedes) {
+      const target = proposals.get(targetId);
+      if (!target || targetId === p.id || target.subject !== p.subject || target.predicate !== p.predicate) throw Error('Invalid explicit correction target');
+    }
+    const result = await verifier({claim:structuredClone(p),sources,claims:catalog});
+    if (!result || !['SUPPORTED','UNSUPPORTED','UNKNOWN'].includes(result.status) || typeof result.reason !== 'string' || !result.reason.trim()) throw Error('Semantic verifier status and reason required');
+    const item = {...p,verification:{verifierId,...result}};
+    if (result.status === 'SUPPORTED') accepted.push(item);
+    else if (result.status === 'UNSUPPORTED') unsupported.push(item);
+    else unknown.push(item);
+  }
+  const byId = new Map(accepted.map(p=>[p.id,p])), visiting = new Set(), eligible = new Map();
+  function canPromote(p) {
+    if (eligible.has(p.id)) return eligible.get(p.id);
+    if (visiting.has(p.id)) throw Error('Correction cycle');
+    visiting.add(p.id);
+    const valid = p.kind !== 'correction' || p.supersedes.every(id=>byId.has(id) && canPromote(byId.get(id)));
+    visiting.delete(p.id); eligible.set(p.id,valid); return valid;
+  }
+  const index = {version:1,basis:'HOST_MODEL_SEMANTICS_SEPARATELY_VERIFIED',documents:manifest,facts:[],coverage:{modelChunks:reading.results.length,proposed:proposals.size},comprehension:'LIMITED_TO_VERIFIED_STRUCTURED_CLAIMS'};
+  const promotable = accepted.filter(p=>{
+    if (canPromote(p)) return true;
+    unknown.push({...p,reason:'UNVERIFIED_CORRECTION_TARGET'}); return false;
+  });
+  // Supersede exact identities only. A correction to one claim cannot silently
+  // erase a conflicting observation with the same subject/predicate.
+  const superseded = new Set(promotable.flatMap(p=>p.supersedes??[]));
+  const replaced = [];
+  for (const p of promotable) {
+    const fact = {subject:p.subject,predicate:p.predicate,value:p.value,revision:0,extractor:'host-model',claimId:p.id,source:p.source};
+    if (superseded.has(p.id)) replaced.push(fact); else addFact(index,fact);
+  }
+  finish(index); index.superseded.push(...replaced);
+  return {status:unknown.length||unsupported.length||index.conflicts.length||reading.results.some(r=>!r.claims.length)?'PARTIAL':'VERIFIED_WITHIN_CLAIM_SCHEMA',index,accepted:promotable,verifiedClaims:accepted,unsupported,unknown,verifierId,comprehension:'LIMITED_TO_VERIFIED_STRUCTURED_CLAIMS'};
 }

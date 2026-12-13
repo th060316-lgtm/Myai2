@@ -96,3 +96,16 @@ test('explicit numeric columns reject null, booleans, arrays, blank and non-deci
  const source=put('valid.csv','g,v\na,1.5\na,-2e1\n'),output=path.join(root,'valid-out.json');
  const s=await make().run({goal:'sum',group:'g',value:'v',source,output});assert.equal(s.status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(output)),{a:-18.5});
 });
+
+test('F-8 strict CSV rejects text following a closed quote and accepts quoted CRLF/escaped quotes',async t=>{
+ const {root,make,put}=setup(t);
+ const bad=put('bad.csv','g,v\n"a"b,1\n'),badOut=path.join(root,'bad.json');
+ const rejected=await make().run({goal:'sum',source:bad,output:badOut,group:'g',value:'v'});assert.equal(rejected.status,'BLOCKED');assert.equal(fs.existsSync(badOut),false);
+ const valid=put('valid.csv','g,v\r\n"a""b",3\r\n"multi\r\nline",2\r\n"a""b",4\r\n'),out=path.join(root,'valid.json');
+ assert.equal((await make().run({goal:'sum',source:valid,output:out,group:'g',value:'v'})).status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(out)),{'a"b':7,'multi\r\nline':2});
+});
+test('Grok TSV concept integrated into actual executor with strict quote handling',async t=>{
+ const {root,make,put}=setup(t),source=put('valid.tsv','g\tv\r\na\t3\r\na\t4\r\n'),out=path.join(root,'out.json');
+ assert.equal((await make().run({goal:'sum',source,output:out,group:'g',value:'v'})).status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(out)),{a:7});
+ const bad=put('bad.tsv','g\tv\n"a"b\t1\n'),badOut=path.join(root,'bad.json');assert.equal((await make().run({goal:'sum',source:bad,output:badOut,group:'g',value:'v'})).status,'BLOCKED');assert.equal(fs.existsSync(badOut),false);
+});

@@ -22,17 +22,28 @@ function resolveInput(value, results) {
  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, resolveInput(v, results)]));
  return value;
 }
-function parseCsv(text) {
- const rows=[];let row=[],field='',quoted=false;
+// Shared strict CSV/TSV grammar. Quoted CR/LF belongs to the value; CRLF
+// outside quotes is a record boundary. A closing quote must end the field.
+function parseDelimited(text, delimiter=',') {
+ const rows=[];let row=[],field='',quoted=false,closed=false,started=false;
+ const pushField=()=>{row.push(field);field='';closed=false;started=false;};
+ const pushRow=()=>{pushField();rows.push(row);row=[];};
  for(let i=0;i<text.length;i++) { const c=text[i];
-  if(c==='"') { if(quoted&&text[i+1]==='"'){field+='"';i++;}else if(quoted)quoted=false;else if(field==='')quoted=true;else throw Error('Invalid CSV quote'); }
-  else if(!quoted&&(c===','||c==='\n')) { row.push(field.replace(/\r$/,''));field='';if(c==='\n'){rows.push(row);row=[];} }
-  else field+=c;
+  if(quoted) {
+   if(c==='"') {if(text[i+1]==='"'){field+='"';i++;}else{quoted=false;closed=true;}}
+   else field+=c;
+   continue;
+  }
+  if(c===delimiter){pushField();continue;}
+  if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;pushRow();continue;}
+  if(closed)throw Error('Invalid delimited text after closing quote');
+  if(c==='"'){if(started)throw Error('Invalid delimited quote');quoted=true;started=true;}
+  else{field+=c;started=true;}
  }
- if(quoted)throw Error('Unclosed CSV quote');
- if(field!==''||row.length){row.push(field.replace(/\r$/,''));rows.push(row);}
- const headers=rows.shift();if(!headers?.length||new Set(headers).size!==headers.length)throw Error('Invalid CSV headers');
- return rows.filter(r=>r.some(x=>x!=='')).map(r=>{if(r.length!==headers.length)throw Error('CSV column mismatch');return Object.fromEntries(headers.map((h,i)=>[h,r[i]]));});
+ if(quoted)throw Error('Unclosed delimited quote');
+ if(started||closed||row.length)pushRow();
+ const headers=rows.shift();if(!headers?.length||headers.some(h=>!h.trim())||new Set(headers).size!==headers.length)throw Error('Invalid delimited headers');
+ return rows.filter(r=>r.some(x=>x!=='')).map(r=>{if(r.length!==headers.length)throw Error('Delimited column mismatch');return Object.fromEntries(headers.map((h,i)=>[h,r[i]]));});
 }
 function kindOf(job) {
  if(job.kind)return job.kind;
@@ -131,8 +142,8 @@ export function createWorkExecutor(host={}) {
  }
  function readSource(input) {
   const p=checked(input.path);if(fs.statSync(p).size>(host.maxSourceBytes??128*1024*1024))throw Error('Source exceeds configured byte budget');const bytes=fs.readFileSync(p);
-  const {text}=decodeText(bytes),format=input.format??(path.extname(p).toLowerCase()==='.json'?'json':path.extname(p).toLowerCase()==='.csv'?'csv':'text');
-  return {path:p,sha256:hash(bytes),format,data:format==='json'?JSON.parse(text):format==='csv'?parseCsv(text):text};
+  const {text}=decodeText(bytes),ext=path.extname(p).toLowerCase(),format=input.format??({'.json':'json','.csv':'csv','.tsv':'tsv'}[ext]??'text');
+  return {path:p,sha256:hash(bytes),format,data:format==='json'?JSON.parse(text):format==='csv'?parseDelimited(text):format==='tsv'?parseDelimited(text,'\t'):text};
  }
  const skills=new Map();
  function add(skill) {

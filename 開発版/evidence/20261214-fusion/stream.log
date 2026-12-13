@@ -1,0 +1,15 @@
+test_bfloat16 (__main__.FusionTests.test_bfloat16) ... ok
+test_bfloat_codec_known_ieee_rounding_vectors (__main__.FusionTests.test_bfloat_codec_known_ieee_rounding_vectors) ... ok
+test_codec_against_independent_numpy_half_precision (__main__.FusionTests.test_codec_against_independent_numpy_half_precision) ... ok
+test_corrupt_payload (__main__.FusionTests.test_corrupt_payload) ... ok
+test_existing_output (__main__.FusionTests.test_existing_output) ... ok
+test_missing_output_parent_created_and_existing_target_kept (__main__.FusionTests.test_missing_output_parent_created_and_existing_target_kept) ... ok
+test_nonfinite (__main__.FusionTests.test_nonfinite) ... ok
+test_numpy_and_scalar (__main__.FusionTests.test_numpy_and_scalar) ... ok
+test_same_source_and_bad_ratio (__main__.FusionTests.test_same_source_and_bad_ratio) ... ok
+test_shape_mismatch (__main__.FusionTests.test_shape_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.225s
+
+OK

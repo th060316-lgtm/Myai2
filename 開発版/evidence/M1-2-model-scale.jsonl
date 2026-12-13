@@ -1,0 +1,2 @@
+{"peakRssKiB": 26788, "elapsedSeconds": 0.125, "sourceMiBEach": 8, "sourceCount": 2, "outputShards": 1, "chunks": 32, "sourceUnchanged": true, "allOutputElementsEqualIndependentExpected3": true}
+{"peakRssKiB": 37456, "elapsedSeconds": 0.455, "sourceMiBEach": 64, "sourceCount": 2, "outputShards": 2, "chunks": 256, "sourceUnchanged": true, "allOutputElementsEqualIndependentExpected3": true}

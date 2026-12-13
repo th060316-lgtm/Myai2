@@ -1,0 +1,10 @@
+{
+  "fusion-evaluation.mjs": "6b74232e57b50f5365635f48066c9e59c77bc26ee8661ff3ed8a556420390924",
+  "fusion-evaluation.test.mjs": "cd207735b192f635a80321c47b39c75a94c4647472667832a75c78a11b839bc6",
+  "model-eval.mjs": "9891e8f34e8466b731286705fff8c7d19170495dd418ed753f1000f1e149a16b",
+  "model-backend.mjs": "7a294fe85256db9f26a17ec06a96d88c3386074f6d98dacc3c31064b51aef071",
+  "fusion-stream.py": "27ba8375723876493e2a74affdf346605ff143165cdb7f346d10247f5c6a322b",
+  "fusion-stream-test.py": "89ba6eec0bdd18f5ec05a90550b6254290ee40a24c5d790f6609926a43a2dc6e",
+  "core.expanded.test.mjs": "ddda937e19d7a47c155ded2d91344695c09ca1818f29fe25d46982f50c467daa",
+  "FusionModel.md": "cd3b7454dcea52567a32c0ab5407f0038372bf64dc9cb20e38631fcda2eda4d5"
+}

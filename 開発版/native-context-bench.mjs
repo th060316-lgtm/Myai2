@@ -42,6 +42,15 @@ export const PLAN = {
 };
 
 const filler = "日本語の合成資料です。";
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
+
+export function assertLoopbackEndpoint(endpoint) {
+  let parsed;
+  try { parsed = new URL(String(endpoint ?? "")); } catch { throw Error("Invalid endpoint URL"); }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || !LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw Error("Non-loopback endpoint rejected: " + endpoint);
+  }
+}
 
 // Distant retention: three facts at the head, the middle and the tail.
 export function retentionPrompt(count) {
@@ -62,6 +71,7 @@ export function memorySample() {
 export async function runNativeContextBench(model, contexts, options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const endpoint = options.endpoint ?? "http://127.0.0.1:11434";
+  assertLoopbackEndpoint(endpoint);
   const api = async (p, body, signal) => {
     const response = await fetchImpl(endpoint + "/api/" + p, {
       method: body ? "POST" : "GET", redirect: "error",
@@ -80,13 +90,15 @@ export async function runNativeContextBench(model, contexts, options = {}) {
 
   const show = await api("show", {model});
   const limits = Object.fromEntries(Object.entries(show.model_info ?? {}).filter(([k]) => k.includes("context_length")));
-  const nativeContextLength = Number(Object.values(limits)[0] ?? NaN);
+  const sortedLimitEntries = Object.entries(limits).sort((a, b) => a[0].localeCompare(b[0]));
+  const nativeContextLength = sortedLimitEntries.length ? Number(sortedLimitEntries[0][1]) : NaN;
+  const fam = show?.details?.family;
   const kvSettings = {
     quantizationLevel: show?.details?.quantization_level ?? null,
     family: show?.details?.family ?? null,
     parameterSize: show?.details?.parameter_size ?? null,
-    numKvHeads: show?.model_info?.["%s.attention.head_count"] ?? null,
-    kvLength: show?.model_info?.["%s.attention.key_length"] ?? null,
+    numKvHeads: (fam && show?.model_info?.[`${fam}.attention.head_count_kv`]) ?? show?.model_info?.["%s.attention.head_count"] ?? null,
+    kvLength: (fam && show?.model_info?.[`${fam}.attention.key_length`]) ?? show?.model_info?.["%s.attention.key_length"] ?? null,
     offloadPolicy: "not reported by this API; the runtime default applies"
   };
 
@@ -110,8 +122,9 @@ export async function runNativeContextBench(model, contexts, options = {}) {
       rows.push({
         requestedContext: n,
         runtimeConfiguredContext: n,
+        contextReadbackConfirmed: false,
         nativeContextLength: Number.isFinite(nativeContextLength) ? nativeContextLength : null,
-        nativeContextSource: Object.keys(limits)[0] ?? null,
+        nativeContextSource: sortedLimitEntries[0]?.[0] ?? null,
         configuredExceedsNative: Number.isFinite(nativeContextLength) ? n > nativeContextLength : null,
         promptCharacters,
         promptEvalTokens: g.prompt_eval_count ?? null,

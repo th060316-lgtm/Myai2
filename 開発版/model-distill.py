@@ -101,9 +101,7 @@ def fit(model, train, held, device, epochs, lr, seed, resume=None, checkpoint_pa
     steps = epoch = position = 0
     order = []
     if resume:
-        meta = load_checkpoint(resume, model, optimizer)
-        if meta.get('identity') != identity or meta.get('epochs') != epochs:
-            raise ValueError('Resume identity or training budget changed')
+        meta = load_checkpoint(resume, model, optimizer, expected_identity=identity, expected_epochs=epochs, train_length=len(train))
         steps, epoch, position = (meta[k] for k in ('steps', 'epoch', 'position'))
         order = meta['order']
         if not isinstance(order, list) or sorted(order) != list(range(len(train))) or not 0 <= position <= len(order) or not 0 <= epoch <= epochs:
@@ -198,7 +196,7 @@ def save_checkpoint(path, model, optimizer, meta):
     return digest(path)
 
 
-def load_checkpoint(path, model, optimizer=None):
+def load_checkpoint(path, model, optimizer=None, *, expected_identity=None, expected_epochs=None, train_length=None):
     import torch
     path = Path(path)
     if not path.is_file():
@@ -209,6 +207,19 @@ def load_checkpoint(path, model, optimizer=None):
     payload = torch.load(path, map_location="cpu", weights_only=True)
     if not isinstance(payload, dict) or "adapter" not in payload:
         raise ValueError("Checkpoint missing adapter payload")
+    meta = payload.get('meta')
+    if not isinstance(meta, dict):
+        raise ValueError('Checkpoint metadata missing')
+    if expected_epochs is not None:
+        if meta.get('identity') != expected_identity or meta.get('epochs') != expected_epochs:
+            raise ValueError('Resume identity or training budget changed')
+        steps, epoch, position, order = (meta.get(k) for k in ('steps', 'epoch', 'position', 'order'))
+        if (type(steps) is not int or type(epoch) is not int or type(position) is not int
+                or not isinstance(order, list) or any(type(i) is not int for i in order)
+                or train_length is None or sorted(order) != list(range(train_length))
+                or not 0 <= epoch < expected_epochs or not 1 <= position <= train_length
+                or steps != epoch * train_length + position or payload.get('optimizer') is None):
+            raise ValueError('Corrupt checkpoint cursor or optimizer missing')
     expected = {k for k in model.state_dict() if 'lora_' in k.lower()}
     if not expected or set(payload['adapter']) != expected:
         raise ValueError('Checkpoint adapter keys mismatch')
@@ -222,7 +233,7 @@ def load_checkpoint(path, model, optimizer=None):
         raise RuntimeError(f"Unexpected non-adapter keys in checkpoint: {bad[:5]}")
     if optimizer is not None and payload.get("optimizer") is not None:
         optimizer.load_state_dict(payload["optimizer"])
-    return payload.get("meta") or {}
+    return meta
 
 
 def verify_candidate_dir(out_dir, base_dir, expected_manifest="myai2-distillation.json"):

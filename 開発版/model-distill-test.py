@@ -88,8 +88,13 @@ class Tests(unittest.TestCase):
                     d.fit(interrupted,train,held,'cpu',2,.01,19,checkpoint_path=checkpoint,checkpoint_every=1,identity={'inputs':'fixture'})
             finally:
                 d.save_checkpoint=original
+            # A rejected resume must not load any weights into a fresh model.
+            torch.manual_seed(73); rejected=LoRAStudent()
+            untouched={k:v.detach().clone() for k,v in rejected.state_dict().items()}
             with self.assertRaises(ValueError):
-                d.fit(interrupted,train,held,'cpu',2,.01,19,resume=checkpoint,identity={'inputs':'changed'})
+                d.fit(rejected,train,held,'cpu',2,.01,19,resume=checkpoint,identity={'inputs':'changed'})
+            for key,value in untouched.items():
+                self.assertTrue(torch.equal(value,rejected.state_dict()[key]),key)
             d.fit(interrupted,train,held,'cpu',2,.01,19,resume=checkpoint,identity={'inputs':'fixture'})
             for key,value in reference.state_dict().items():
                 self.assertTrue(torch.equal(value,interrupted.state_dict()[key]),key)

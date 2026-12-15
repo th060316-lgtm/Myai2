@@ -1,0 +1,112 @@
+5 capability checks PASS
+✔ 開発版/capability-inventory.test.mjs (90.511471ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ 開発版/core.expanded.test.mjs (438.598279ms)
+8 core checks PASS
+✔ 開発版/core.test.mjs (125.293362ms)
+✔ full-source corrections, conditions and exceptions aggregate with exact Unicode evidence (8.336992ms)
+✔ same revision disagreement refuses answer rather than silently last-wins (0.848759ms)
+✔ missing conditions remain unknown, strict numbers, chained relations and cycles (0.373169ms)
+✔ declarative natural-language patterns carry original citation (0.384666ms)
+✔ cross-document edits are hash/span guarded and do not mutate sources (2.923343ms)
+✔ model reader checks every chunk and rejects invented quote and stale checkpoint (1.636168ms)
+✔ Unicode condition/causal spans and absent-identifier extraction remain faithful (18.073635ms)
+✔ model-reader interruption emits resumable checkpoints and changed reader identity is rejected (0.90349ms)
+✔ existing document runner exposes multi-source analysis through direct API and real CLI (142.364109ms)
+✔ missing aggregate values and unknown predicates cannot masquerade as complete (1.457776ms)
+✔ natural-language facts enter shared conditions, exception, correction, relation and edit path (7.49418ms)
+✔ quoted false meaning is rejected before it reaches aggregation (1.754082ms)
+✔ empty quoted read is unknown rather than empty verification success (0.745837ms)
+✔ resume binds every checkpoint to entire original document even unchanged saved chunks (2.81926ms)
+✔ quote whitespace and Unicode spans remain exact; wrong spans reject (0.532223ms)
+✔ unknown verifier and self verification do not create accepted semantics (0.7536ms)
+✔ correction cannot erase unrelated conflicting same-field claim or reference missing identity (1.637641ms)
+✔ partial query policy keeps valid rows but marks contradictions and type failures unknown (1.842532ms)
+✔ semantic builder rejects omitted chunks, changed source and duplicate claim identity (0.870902ms)
+✔ semantic correction cycles and semantic budget are explicit failures (1.048463ms)
+✔ embedded file model reader returns independently verified results and never writes originals (4.379577ms)
+✔ semantic completeness derives empty chunks from original validated results, not metadata (0.823542ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ 開発版/decision.test.mjs (99.413784ms)
+✔ Japanese embedded word (18.665213ms)
+✔ Japanese exception (0.391056ms)
+✔ Japanese natural-language query (0.330666ms)
+✔ Astral character before term (0.219543ms)
+✔ Existing English lookup (0.859395ms)
+✔ Existing spaced Japanese (0.38057ms)
+✔ Absent English word (0.236799ms)
+✔ Absent Japanese word (0.215787ms)
+✔ Cross-chunk term (0.363014ms)
+✔ Distant occurrences (8.791822ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ 開発版/document-core.test.mjs (6513.874613ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ 開発版/document-run.test.mjs (1434.031246ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ 開発版/fusion-core.test.mjs (287.923283ms)
+7 goal catalog checks PASS
+✔ 開発版/goal-catalog.test.mjs (115.432326ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ 開発版/hotline-queue.test.mjs (85.726995ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ 開発版/intake-mcp.test.mjs (3823.717978ms)
+144 intelligence-provider contract checks PASS
+✔ 開発版/intelligence-provider.test.mjs (286.119688ms)
+13 language and tool contract checks PASS
+✔ 開発版/language.test.mjs (158.404201ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ 開発版/learning-core.test.mjs (155.721001ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ 開発版/model-backend.test.mjs (110.341623ms)
+37 native-context separation, retention and rejection checks PASS
+✔ 開発版/native-context.test.mjs (281.067942ms)
+✔ F-4 DOCX block and table ranges include joining separators and Unicode (2.611474ms)
+✔ F-6 equal prefixes are not duplicates, exact normalized repeats are (2.89433ms)
+✔ F-5 accidental control-character regex is not a causal relation (0.824033ms)
+16 reconciliation integration checks PASS
+✔ 開発版/reconcile.test.mjs (105.445366ms)
+8 relay contract checks PASS
+✔ 開発版/relay.test.mjs (83.384412ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ 開発版/round2-regression.test.mjs (122.412261ms)
+16 thinking-core checks PASS
+✔ 開発版/thinking.test.mjs (103.774896ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 54
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6542.014932

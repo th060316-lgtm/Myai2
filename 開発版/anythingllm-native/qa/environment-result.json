@@ -1,0 +1,42 @@
+{
+  "upstreamCommit": "758d816c9805a206d82df1b050a06020caad651b",
+  "environment": {
+    "os": "Linux isolated execution",
+    "node": "v24.22.3",
+    "prisma": "5.3.1"
+  },
+  "baseline": {
+    "status": "PASS",
+    "nodeTestUnits": 33,
+    "failed": 0,
+    "durationMs": 3898.869727,
+    "command": "node --test 開発版/*.test.mjs 開発版/anythingllm-native/native-runtime.test.cjs",
+    "scope": "Before current native service expansion; embedded assertion counts not summed into unit count"
+  },
+  "database": {
+    "status": "PASS",
+    "migrationCount": 41,
+    "engine": "actual Prisma SQLite"
+  },
+  "frontendBuild": {
+    "status": "PASS",
+    "seconds": 28.5,
+    "source": "pinned AnythingLLM frontend",
+    "candidateUiSourceChanged": false
+  },
+  "browserUi": {
+    "status": "NOT_RUN",
+    "attempts": [
+      "Installed /usr/bin/chromium launcher references missing /usr/lib/chromium/chromium",
+      "Scratch-only Playwright headless-shell acquisition rejected: CDN403 and fallback400"
+    ],
+    "claim": "No rendered UI screenshot or UI interaction was obtained"
+  },
+  "limits": [
+    "No installed local LLM available; natural language planner intelligence not evaluated",
+    "No RAG embedding/retrieval/model-answer correctness evaluation",
+    "Agent websocket handshake and DB invocation verified; agent task execution not evaluated",
+    "No Windows user-machine execution, update or restoration",
+    "npm dependency acquisition used ignore-scripts + legacy-peer-deps; zod3.25.76 and regenerator-runtime added only to isolated test candidate"
+  ]
+}

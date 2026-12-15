@@ -370,7 +370,8 @@ export function createLocalModelRouter(host = {}) {
         promptTokens,
         completionTokens,
         totalTokens: Number.isFinite(promptTokens) && Number.isFinite(completionTokens) ? promptTokens + completionTokens : null,
-        loadDurationMs: payload?.total_duration ? Math.round(payload.total_duration / 1e6) : null
+        loadDurationMs: Number.isFinite(payload?.load_duration) ? payload.load_duration / 1e6 : null,
+        totalDurationMs: Number.isFinite(payload?.total_duration) ? payload.total_duration / 1e6 : null
       },
       evidence,
       unresolved,

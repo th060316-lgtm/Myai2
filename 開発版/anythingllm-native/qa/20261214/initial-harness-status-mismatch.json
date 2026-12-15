@@ -1,0 +1,78 @@
+{
+  "basis": "Actual full-core HTTP -> native-host planLocal -> loopback fixture Ollama inventory/chat -> real #26 filesystem artifact -> actual SQLite -> core restart -> native saved job resume",
+  "modelEvaluation": "NOT_RUN: planner JSON and model inventory are test fixtures; no language understanding or intelligence gain is claimed",
+  "checks": [
+    {
+      "name": "natural HTTP message crosses real native planner transport and executor",
+      "status": "PASS"
+    },
+    {
+      "name": "actual planner inventory and chat endpoints both used",
+      "status": "PASS"
+    },
+    {
+      "name": "real DB persists accepted work and original user goal",
+      "status": "PASS"
+    },
+    {
+      "name": "full core restart resumes saved native job through same transport",
+      "status": "PASS"
+    },
+    {
+      "name": "restart resume stores second chat without duplicate artifact creation",
+      "status": "PASS"
+    },
+    {
+      "name": "planner HTTP failure falls through to ordinary core provider without native failure result",
+      "status": "PASS"
+    },
+    {
+      "name": "planner recovery releases scope lease and resumes existing artifact",
+      "status": "PASS"
+    }
+  ],
+  "status": "FAILED",
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'BLOCKED'\n- 'FAILED'\n\n    at /workspace/scratch/35e144e2d3b9/pr37/開発版/anythingllm-native/qa/fixture-planner-http.cjs:57:49\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async check (/workspace/scratch/35e144e2d3b9/pr37/開発版/anythingllm-native/qa/fixture-planner-http.cjs:16:31)\n    at async /workspace/scratch/35e144e2d3b9/pr37/開発版/anythingllm-native/qa/fixture-planner-http.cjs:56:2",
+  "fixtureCalls": [
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    },
+    {
+      "path": "/api/tags",
+      "method": "GET"
+    },
+    {
+      "path": "/api/chat",
+      "method": "POST"
+    }
+  ]
+}

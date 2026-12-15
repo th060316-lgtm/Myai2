@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-14",
+  "status": "IMPLEMENTATION_CANDIDATE_ORIGINAL_GATES_UNMET",
+  "mainPreserved": "6e35f426a294d4127baf352ad9f79b3c0a92e993",
+  "localCodeCommits": {
+    "pr22": "88ac3f3e2bd21f81d9a7ef594b1d58d2f67dc4fe",
+    "pr26": "89b981485abecb13102605076833a4b60a6274be",
+    "pr33": "19d564fd7516b974e0625e6817c2676254e52720",
+    "pr37": "5e374f5557bd320337256c67a6fbf53506b0ef65",
+    "integrated": "f5288765cc164c11665bf59d60f85c66547af057"
+  },
+  "githubCodeCommits": {
+    "22": "6d73bef0ed9fc6995dfac13d8ca69a3503434595",
+    "26": "f210ce1ee6b6b8f4498824f3add8fc44d52e79f6",
+    "33": "247bbbb787961feae06873971a74e0816f6acfa3",
+    "37": "ffb068aac383d78f10c082a122161fbf0b54bedf"
+  },
+  "proofBinding": "GitHub connector recreated commits with identical tree SHA to the local tested commits. Evidence-only descendant commits do not alter runtime source; tested-source-hashes.json and overlay manifests bind exact bytes.",
+  "tests": {
+    "integratedNode": {
+      "pass": 136,
+      "fail": 0,
+      "skip": 0
+    },
+    "wholeModelPython": {
+      "pass": 17,
+      "scope": "synthetic weights with official safetensors"
+    },
+    "streamPython": {
+      "pass": 10,
+      "scope": "synthetic weights and independent numeric codec"
+    },
+    "tokenizerRegression": {
+      "checks": 28
+    },
+    "pr37ActualCoreHTTP": {
+      "pass": 9
+    },
+    "pr37FixturePlannerSemanticHTTP": {
+      "pass": 12
+    },
+    "fourMajorActualCoreHTTP": {
+      "pass": 9
+    },
+    "fourMajorFixturePlannerSemanticHTTP": {
+      "pass": 12
+    },
+    "frontendBuild": {
+      "status": "PASS",
+      "seconds": 28.06,
+      "renderedUI": false
+    },
+    "sqliteMigrations": {
+      "pass": 41
+    }
+  },
+  "corpus": {
+    "rawExactTokens": 4158164,
+    "codePoints": 5078970,
+    "selected": 5715,
+    "sum": 2852607,
+    "corrections": 769,
+    "basis": "New execution of declarative synthetic benchmark using already available official Qwen tokenizer; not general natural-language comprehension."
+  },
+  "realSoftwareWork": {
+    "records": 46,
+    "stages": 4,
+    "tools": [
+      "Node.js",
+      "Python sqlite3",
+      "Python html"
+    ],
+    "observedInterventions": 0,
+    "basis": "Trusted host plan with independently verified actual catalogue; not 46 applications or real LLM unknown-goal planning."
+  },
+  "fixesDuringIndependentReview": [
+    "Derived corpus empty result status from actual claims rather than metadata.",
+    "Reverified immutable release bytes after health callbacks.",
+    "Reverified installed release manifest after health callbacks."
+  ],
+  "integrationFix": "Duplicate process-lease.cjs from explicit host dependency and ESM import closure caused EEXIST; deduplicate identical bytes, reject differing bytes; added complete overlay deployment test.",
+  "harnessCorrection": "Initial expanded harness expected FAILED for independent intent mismatch; actual correct executor contract is BLOCKED with unresolved reason and no artifact. Assertion fixed; original report retained.",
+  "environment": {
+    "os": "Linux",
+    "node": "v24.24.0",
+    "python": "3.12.16",
+    "browser": "NOT_RUN: installed Chromium wrapper exists but actual binary is absent; launch attempted and failed. No rendered UI or screenshot proof."
+  },
+  "notRun": [
+    "Real parent and fused model architecture load/inference and capability gains",
+    "Real knowledge transfer/training and interference/forgetting quality",
+    "Real general-model large natural-language comprehension",
+    "Unknown-purpose real-model autonomous practical planning",
+    "Windows/NTFS or Desktop actual deployment/update/restore",
+    "Rendered frontend UI",
+    "Real RAG answer quality or completed agent task",
+    "All 46 software applications on Windows",
+    "GPT-4o / Work Astra superiority comparison"
+  ],
+  "authorizationPreserved": [
+    "No new Issue/PR",
+    "No main merge",
+    "No Stable promotion",
+    "No model acquisition/training",
+    "No user machine changes",
+    "No added paid contracts"
+  ]
+}

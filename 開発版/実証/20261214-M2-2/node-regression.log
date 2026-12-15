@@ -1,0 +1,100 @@
+5 capability checks PASS
+✔ 開発版/capability-inventory.test.mjs (124.841547ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ 開発版/core.expanded.test.mjs (442.927268ms)
+8 core checks PASS
+✔ 開発版/core.test.mjs (153.701363ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ 開発版/decision.test.mjs (125.005079ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ 開発版/document-core.test.mjs (4445.949287ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ 開発版/document-run.test.mjs (1383.455015ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ 開発版/fusion-core.test.mjs (302.596363ms)
+7 goal catalog checks PASS
+✔ 開発版/goal-catalog.test.mjs (141.053321ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ 開発版/hotline-queue.test.mjs (130.150647ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ 開発版/intake-mcp.test.mjs (3758.589123ms)
+144 intelligence-provider contract checks PASS
+✔ 開発版/intelligence-provider.test.mjs (298.599895ms)
+13 language and tool contract checks PASS
+✔ 開発版/language.test.mjs (120.509744ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ 開発版/learning-core.test.mjs (108.968414ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ 開発版/model-backend.test.mjs (140.5952ms)
+37 native-context separation, retention and rejection checks PASS
+✔ 開発版/native-context.test.mjs (378.593458ms)
+16 reconciliation integration checks PASS
+✔ 開発版/reconcile.test.mjs (134.845951ms)
+8 relay contract checks PASS
+✔ 開発版/relay.test.mjs (149.773741ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ 開発版/round2-regression.test.mjs (136.303907ms)
+16 thinking-core checks PASS
+✔ 開発版/thinking.test.mjs (142.521385ms)
+✔ natural goal discovers CSV aggregation stages and publishes independently checked real JSON (17.106939ms)
+✔ document editing preserves Unicode and untouched text with independent replacement verification (3.656323ms)
+✔ record reconciliation uses existing executor and writes real missing/changed report (5.566109ms)
+✔ incorrect executor output is rejected, alternate route repairs before publishing (3.319736ms)
+✔ pause and new executor resume reverify inputs, preserve completed steps, then publish (4.013969ms)
+✔ source drift on resume blocks before any new artifact is written (1.835427ms)
+✔ host denies operation without widening permissions or publishing output (1.584777ms)
+✔ existing output is preserved and never falsely accepted (1.603665ms)
+✔ path traversal and symlink escapes fail within trusted boundary (1.441896ms)
+✔ changing job or authority context cannot reuse prior checkpoint (1.938498ms)
+✔ model plan cannot evade task acceptance with a wrong but self-consistent artifact (1.218467ms)
+✔ cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute (2.290188ms)
+✔ actual process interruption releases stale lock and resumes an idempotent trusted skill (165.575892ms)
+✔ interrupted skill without explicit idempotency blocks replay and preserves its side effect (1.767183ms)
+✔ reconciliation ordering matches executor across case and Japanese identifiers (3.738026ms)
+✔ explicit numeric columns reject null, booleans, arrays, blank and non-decimal coercions (13.303523ms)
+✔ F-8 strict CSV rejects text following a closed quote and accepts quoted CRLF/escaped quotes (3.099138ms)
+✔ Grok TSV concept integrated into actual executor with strict quote handling (2.850663ms)
+✔ independent original task rejects a correctly computed wrong planner column before effects (2.981745ms)
+✔ custom acceptance rejects wrong999 before publication and can repair with verified alternate route (2.238054ms)
+✔ host semantic verifier receives original text and actual sources rather than planner metadata (1.320969ms)
+✔ independent task identity survives pause and refuses changed original goal on resume (3.721942ms)
+✔ custom artifact verification runs before file creation, including a rejecting final host (1.20598ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4467.58469

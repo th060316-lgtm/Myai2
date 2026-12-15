@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "id": "demo-1",
+  "jobHash": "cf4d0f44cdfbe021bf57752777b2c09d4d475d448f80bed2af52ebd08ac10816",
+  "scopeHash": "7ab3db8a3c60933e96c94c95cbb54856ea04268f5c0cdbc673fdc3f7238d335a",
+  "goal": "文書を編集し冬季を通年に置換",
+  "plan": {
+    "steps": [
+      {
+        "id": "source",
+        "routes": [
+          {
+            "skill": "source.read",
+            "input": {
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/policy.txt"
+            }
+          }
+        ]
+      },
+      {
+        "id": "transform",
+        "routes": [
+          {
+            "skill": "edit.transform",
+            "input": {
+              "source": {
+                "$step": "source"
+              },
+              "job": {
+                "goal": "文書を編集し冬季を通年に置換",
+                "source": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/policy.txt",
+                "output": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/edited-policy.txt",
+                "edits": [
+                  {
+                    "find": "冬季",
+                    "replacement": "通年"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "artifact",
+        "routes": [
+          {
+            "skill": "artifact.publish",
+            "input": {
+              "value": {
+                "$step": "transform"
+              },
+              "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/edited-policy.txt",
+              "kind": "edit"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "status": "ACCEPTED",
+  "completed": [
+    {
+      "id": "source",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/policy.txt",
+        "sha256": "7534e2c3142f821aacee1f78efed6d1872fa74c7d82bdef56fa16195cb618e62",
+        "format": "text",
+        "data": "対象：冬季のみ。\n例外：試験環境。\n原文根拠を保持する。\n"
+      }
+    },
+    {
+      "id": "transform",
+      "route": 0,
+      "result": "対象：通年のみ。\n例外：試験環境。\n原文根拠を保持する。\n"
+    },
+    {
+      "id": "artifact",
+      "route": 0,
+      "result": {
+        "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/edited-policy.txt",
+        "sha256": "ef0a376998695a59cdc512e28f54405b9851315885c0c513ca83d96b9fc71e4e",
+        "bytes": 81
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "step": "source",
+      "skill": "source.read",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.887Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "transform",
+      "skill": "edit.transform",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.888Z",
+      "status": "VERIFIED"
+    },
+    {
+      "step": "artifact",
+      "skill": "artifact.publish",
+      "route": 0,
+      "startedAt": "2026-12-06T03:42:52.889Z",
+      "status": "VERIFIED"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/workspace/scratch/3b2ad0f993ab/m26/開発版/実証/20261206-M2-2/edited-policy.txt",
+      "sha256": "ef0a376998695a59cdc512e28f54405b9851315885c0c513ca83d96b9fc71e4e",
+      "bytes": 81
+    }
+  ],
+  "createdAt": "2026-12-06T03:42:52.887Z",
+  "metrics": {
+    "interventions": 0,
+    "rejectedResults": 0,
+    "fallbacks": 0
+  },
+  "acceptedAt": "2026-12-06T03:42:52.890Z"
+}

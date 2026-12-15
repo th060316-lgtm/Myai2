@@ -1,11 +1,7 @@
 import { reconcileGuide } from "./reconcile-core.mjs";
 import { columnGuide, diagnosePlan } from "./language-core.mjs";
-export function getParent(body,label) {
-  const matches=[...String(body??"").matchAll(new RegExp("^"+label+": #([1-9][0-9]*)[ \\t]*$","gm"))];
-  if(matches.length!==1)throw Error("Exactly one "+label+" required");
-  const n=Number(matches[0][1]); if(!Number.isSafeInteger(n))throw Error("invalid parent number");
-  return n;
-}
+import {getParent,checkProjectDeclaration} from "./goal-hierarchy.mjs";
+export {getParent};
 
 export function validTask(task){
  return typeof task?.goal==='string'&&!!task.goal.trim()&&(task.kind==='capability' ? Array.isArray(task.operations)&&task.operations.length>0&&task.operations.every(x=>typeof x==='string'&&/^[a-zA-Z0-9_.-]+$/.test(x))&&new Set(task.operations).size===task.operations.length : Array.isArray(task.rows)&&!!task.expected&&typeof task.expected==='object');
@@ -16,6 +12,7 @@ export function collect(api,list,major,medium){
   const l=getParent(pr.body,"Parent-Long-term"), lt=api("issues/"+l);
   if(lt.pull_request||lt.state!=="open"||lt.number!==l)throw Error("Invalid Long-term");
   const p=getParent(lt.body,"Parent-Project"), project=api("issues/"+p);
+  checkProjectDeclaration(pr.body,p);
   if(p===l||p===major||l===major||project.pull_request||project.state!=="open"||project.number!==p)throw Error("Invalid Project");
   const linked=list("issues/"+p+"/sub_issues").some(x=>x.number===l);
   const active=list("issues/"+major+"/comments").filter(x=>(medium===undefined||x.id===medium)&&/^## Medium:/m.test(x.body)&&/^Status: ACTIVE[ \t]*$/m.test(x.body)&&x.body.includes("```myai-task"));

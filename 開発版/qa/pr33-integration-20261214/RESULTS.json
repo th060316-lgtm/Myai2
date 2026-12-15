@@ -1,0 +1,45 @@
+{
+  "state": "TESTED_IMPLEMENTATION_CANDIDATE_ORIGINAL_MAJOR_GATE_UNMET",
+  "date": "2026-12-14",
+  "sourceSha256": {
+    "corpus-core.mjs": "6cfdce3f1d2801d8514edbfcb48fdf96373eb7c0a521fd20cf2fadb0a115dd01",
+    "corpus-model.test.mjs": "30f376d9b6bbe9cbe04059a0093e8318d22a1834b6ede898bfe45e3f60b54ee4",
+    "document-core.mjs": "6764f413ed0c5a87921c4ada27b367b9719cbe2bcbfe75a9cb83b3700dccc25c",
+    "document-run.mjs": "5c34e01695de48e62dee10299674ae1b42e75cad3729d3d8b1c0efa5bd979d10",
+    "outsource-qa-documents.test.mjs": "1afb8916db0ec6ff3451f39da57048a835b2f96ecc18aae2b0a624a75eae6b52",
+    "corpus-bench.mjs": "ce9e702b648dceb4df8f7a0b4ee59c6bb4f4b6c8ae22c547fd6384390317cc8d"
+  },
+  "nodeRegression": {
+    "command": "node --test 開発版/*.test.mjs",
+    "passed": 54,
+    "failed": 0,
+    "skipped": 0
+  },
+  "tokenizerTests": {
+    "command": "PYTHONPATH=<existing-tokenizers-directory> python 開発版/tokenizer-measure.test.py",
+    "checksPassed": 28
+  },
+  "benchmark": {
+    "command": "node 開発版/corpus-bench.mjs OUTPUT_DIR",
+    "tokenMeasurement": "PYTHONPATH=<existing-tokenizers-directory> python 開発版/tokenizer-measure.py EXISTING_QWEN_TOKENIZER_JSON OUTPUT_DIR/all-input.txt --model-id Qwen/Qwen2.5-0.5B",
+    "scope": "SYNTHETIC_DECLARATIVE_NOT_GENERAL_MODEL_UNDERSTANDING"
+  },
+  "modelPipelineTests": {
+    "scope": "FIXTURE_READER_AND_INDEPENDENT_HAND_LABELS_NOT_REAL_LLM",
+    "modelTests": 12
+  },
+  "notRun": [
+    "Real model natural-language reading/entailment",
+    "General unseen-document causal/comprehension quality",
+    "Windows execution",
+    "Native single context 1.5M tokens"
+  ],
+  "changes": [
+    "Prework DOCX CP/causal/dedup fixes with3 regressions",
+    "Original-source-hash-bound resume plus exact absolute CP evidence",
+    "Separate host semantic verifier before shared corpus index promotion",
+    "Explicit correction identities and conflict preservation",
+    "Opt-in partial query errors with strict default retained",
+    "Embedded text/DOCX model processing API"
+  ]
+}

@@ -1,0 +1,85 @@
+5 capability checks PASS
+✔ pr22/開発版/capability-inventory.test.mjs (84.288974ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+FAIL safe_write 
+file:///workspace/scratch/35e144e2d3b9/pr22/%E9%96%8B%E7%99%BA%E7%89%88/core.expanded.test.mjs:72
+  const expectedHash = w.result.hash;
+                                ^
+
+TypeError: Cannot read properties of null (reading 'hash')
+    at file:///workspace/scratch/35e144e2d3b9/pr22/%E9%96%8B%E7%99%BA%E7%89%88/core.expanded.test.mjs:72:33
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.24.0
+✖ pr22/開発版/core.expanded.test.mjs (116.737712ms)
+8 core checks PASS
+✔ pr22/開発版/core.test.mjs (85.228027ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ pr22/開発版/decision.test.mjs (114.889612ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ pr22/開発版/document-core.test.mjs (4810.647996ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ pr22/開発版/document-run.test.mjs (1244.683653ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ pr22/開発版/fusion-core.test.mjs (300.41601ms)
+✔ all parent comparisons retain task regressions, equal prompts/settings and measured identity (13.03637ms)
+✔ self-declared real_model and empty conditions cannot produce proof (0.733019ms)
+✔ missing installed candidate blocks before any inference (2.384991ms)
+✔ runtime digest change after discovery is a failure, never scored as successful output (1.422744ms)
+✔ incomplete runtime output is failed even when expected text matches (1.354114ms)
+✔ independent creative judge is blinded and missing judge stays unscored (2.501102ms)
+✔ training leakage and empty verifier evidence are rejected (0.90373ms)
+✔ remote backend configuration is blocked by existing router (0.381361ms)
+✔ unknown runtime quantization and changed template are recorded as confounds (3.093393ms)
+✔ vacuous scorer fields and unjudged creativity are rejected before requests (1.338531ms)
+✔ same model bytes under different candidate identities are a confounded comparison (1.652592ms)
+7 goal catalog checks PASS
+✔ pr22/開発版/goal-catalog.test.mjs (75.579609ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ pr22/開発版/hotline-queue.test.mjs (114.831631ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ pr22/開発版/intake-mcp.test.mjs (3662.157901ms)
+144 intelligence-provider contract checks PASS
+✔ pr22/開発版/intelligence-provider.test.mjs (250.047659ms)
+13 language and tool contract checks PASS
+✔ pr22/開発版/language.test.mjs (122.679353ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ pr22/開発版/learning-core.test.mjs (211.588324ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ pr22/開発版/model-backend.test.mjs (123.2815ms)
+37 native-context separation, retention and rejection checks PASS
+✔ pr22/開発版/native-context.test.mjs (326.987805ms)
+16 reconciliation integration checks PASS
+✔ pr22/開発版/reconcile.test.mjs (111.693817ms)
+8 relay contract checks PASS
+✔ pr22/開発版/relay.test.mjs (104.0126ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ pr22/開発版/round2-regression.test.mjs (109.119988ms)
+16 thinking-core checks PASS
+✔ pr22/開発版/thinking.test.mjs (101.787194ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 29
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4833.828008
+
+✖ failing tests:
+
+test at pr22/開発版/core.expanded.test.mjs:1:1
+✖ pr22/開発版/core.expanded.test.mjs (116.737712ms)
+  'test failed'

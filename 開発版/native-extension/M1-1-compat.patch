@@ -1,0 +1,47 @@
+diff --git "a/\351\226\213\347\231\272\347\211\210/model-backend.mjs" "b/\351\226\213\347\231\272\347\211\210/model-backend.mjs"
+index 00c5560..dfee626 100644
+--- "a/\351\226\213\347\231\272\347\211\210/model-backend.mjs"
++++ "b/\351\226\213\347\231\272\347\211\210/model-backend.mjs"
+@@ -255,6 +255,19 @@ export function createLocalModelRouter(host = {}) {
+       identityBasis: "unresolved"
+     };
+     const settings = { ...(req.options ?? {}) };
++    // Profiles are supplied by trusted host configuration. A model may choose
++    // an ID but cannot define its context, quality or runtime settings.
++    const nativeProfile = req.nativeProfileId == null ? null : host.nativeProfiles?.[req.nativeProfileId];
++    if(req.nativeProfileId != null) {
++      if(!nativeProfile || nativeProfile.model!==modelId || nativeProfile.optIn!==true ||
++         !Number.isSafeInteger(nativeProfile.numCtx) || nativeProfile.numCtx<1 ||
++         !Number.isSafeInteger(nativeProfile.numPredict) || nativeProfile.numPredict<1 ||
++         nativeProfile.positionExtensionMode && nativeProfile.positionExtensionMode!=='none' ||
++         nativeProfile.kvCompressionMode && nativeProfile.kvCompressionMode!=='none')
++        return {status:'BLOCKED',message:null,error:'unverified native profile',modelIdentity,settings:{},measurements:{elapsedMs:Date.now()-started},evidence:[],unresolved:['Host-approved Ollama mapping required']};
++      settings.num_ctx=nativeProfile.numCtx;
++      settings.num_predict=nativeProfile.numPredict;
++    }
+     const evidence = [];
+     const unresolved = [];
+     if (typeof modelId !== "string" || !modelId.trim()) {
+@@ -292,6 +305,8 @@ export function createLocalModelRouter(host = {}) {
+     }
+ 
+     const backend = resolveBackend(backendId);
++    if(nativeProfile && backend?.protocol!=='ollama')
++      return {status:'BLOCKED',message:null,error:'native profile requires verified Ollama transport',modelIdentity,settings:{},measurements:{elapsedMs:Date.now()-started},evidence:[],unresolved:['Backend does not support mapped num_ctx request']};
+     if (!backend) {
+       return {
+         status: "FAILED", message: null, modelIdentity, settings,
+@@ -401,6 +416,13 @@ export function createLocalModelRouter(host = {}) {
+       };
+     }
+ 
++    // The runtime response is measured; profile readback remains unknown.
++    if(nativeProfile) {
++      evidence.push({kind:'native_profile',basis:'runtime-request',profileId:req.nativeProfileId,
++        requestedContextTokens:nativeProfile.numCtx,runtimePromptEvalCount:promptTokens,
++        readback:'UNKNOWN',effectiveLengthProven:false});
++      if(promptTokens!=null && promptTokens>=nativeProfile.numCtx)unresolved.push('Prompt reached requested context limit; possible loss');
++    }
+     evidence.push({
+       kind: "model_output",
+       statement: "Text produced by the local model runtime.",

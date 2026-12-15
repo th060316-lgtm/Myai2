@@ -36,6 +36,7 @@ from techniques_document import register_document_techniques
 
 def _find_dialogue_source() -> Path | None:
     candidates = [
+        ROOT.parent / "creator-dialogue.py",
         ROOT.parent / "pr30_extract" / "restored" / "開発版" / "creator-dialogue.py",
         ROOT / "vendor" / "creator-dialogue.py",
         Path("/home/workdir/artifacts/pr30_extract/restored/開発版/creator-dialogue.py"),

@@ -82,17 +82,33 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
       if(!plan||plan.kind==='chat') return null;
       if(!['work','resume','corpus','candidate'].includes(plan.kind)) throw Error('Unsupported internal intent');
       let result,operation;
+      // Resource admission is opt-in host configuration, independent of the
+      // model's plan. It wraps the existing executor and preserves its checks.
+      async function runAdmitted(job,runOptions) {
+        const demand=config.resources?.resourceJobs?.[hash(message)];
+        if(!config.resources?.resourceAdmissionEnabled||!demand)return executor.run(job,runOptions);
+        const {takeSnapshot}=await asset('resource-control/resource-probe.mjs');
+        const {admitAndRun}=await asset('resource-control/resource-host.mjs');
+        const task={...demand,id:hash([key,requestId]).slice(0,48)};
+        const snapshot=await takeSnapshot({scope:key,storagePaths:[storageRoot]});
+        const outcome=await admitAndRun({snapshot,task,runner:()=>executor.run(job,runOptions),host:{
+          leaseDir:path.join(storageRoot,'resource-admissions'),signal,
+          authorize:()=>({allowed:config.enabled===true&&config.resources.resourceAdmissionEnabled===true,
+            approvalRef:config.resources?.learningApprovals?.[hash(message)]??null})
+        }});
+        return outcome.status==='RUN_COMPLETED'?outcome.result:{status:'PAUSED',unresolved:'RESOURCE_'+outcome.status,resourceEvidence:outcome.plan??null};
+      }
       if(plan.kind==='work') {
         if(!plan.job||typeof plan.job!=='object'||Array.isArray(plan.job)) throw Error('Work job required');
         // No model-supplied executor configuration or goal hierarchy is used.
         const job={...plan.job,goal:message};
         const id=hash([key,requestId]);
         const intent=config.resources?.workIntents?.[hash(message)];
-        result=await executor.run(job,{id,signal,originalGoal:message,intent});
+        result=await runAdmitted(job,{id,signal,originalGoal:message,intent});
         state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{})}; operation='work';
       } else if(plan.kind==='resume') {
         if(!state.lastJob) throw Error('No saved job in this conversation');
-        result=await executor.run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent}); operation='resume';
+        result=await runAdmitted(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent}); operation='resume';
       } else if(plan.kind==='candidate') {
         const candidate=config.resources?.modelCandidates?.[plan.candidateId];
         if(!candidate||isPrivate(candidate)) throw Error('Unknown or private host model candidate');

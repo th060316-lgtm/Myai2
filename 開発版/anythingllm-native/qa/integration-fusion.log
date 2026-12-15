@@ -1,0 +1,22 @@
+test_bf16_official_deserializer (__main__.WholeModelTests.test_bf16_official_deserializer) ... ok
+test_concurrent_output_preserved (__main__.WholeModelTests.test_concurrent_output_preserved) ... ok
+test_corruption_and_failure_cleanup (__main__.WholeModelTests.test_corruption_and_failure_cleanup) ... ok
+test_duplicate_json_keys_rejected (__main__.WholeModelTests.test_duplicate_json_keys_rejected) ... ok
+test_incompatible_config_and_transfer_alternatives (__main__.WholeModelTests.test_incompatible_config_and_transfer_alternatives) ... ok
+test_index_disagreement (__main__.WholeModelTests.test_index_disagreement) ... ok
+test_index_path_traversal_symlink_duplicates (__main__.WholeModelTests.test_index_path_traversal_symlink_duplicates) ... ok
+test_license_requires_explicit_exact_ack (__main__.WholeModelTests.test_license_requires_explicit_exact_ack) ... ok
+test_manifest_cannot_omit_required_integrity_or_lie_about_inventory (__main__.WholeModelTests.test_manifest_cannot_omit_required_integrity_or_lie_about_inventory) ... ok
+test_mid_write_failure_never_publishes (__main__.WholeModelTests.test_mid_write_failure_never_publishes) ... ok
+test_nonfinite_rejected_after_staging (__main__.WholeModelTests.test_nonfinite_rejected_after_staging) ... ok
+test_output_existing_or_inside_source (__main__.WholeModelTests.test_output_existing_or_inside_source) ... ok
+test_quantization_not_silently_averaged (__main__.WholeModelTests.test_quantization_not_silently_averaged) ... ok
+test_repartitioned_models_independent_loader_and_source_integrity (__main__.WholeModelTests.test_repartitioned_models_independent_loader_and_source_integrity) ... ok
+test_repeated_fusion_retains_all_source_notices_and_verifies (__main__.WholeModelTests.test_repeated_fusion_retains_all_source_notices_and_verifies) ... ok
+test_scalar_backend (__main__.WholeModelTests.test_scalar_backend) ... ok
+test_tokenizer_mismatch (__main__.WholeModelTests.test_tokenizer_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.078s
+
+OK

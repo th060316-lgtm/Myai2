@@ -1,0 +1,15 @@
+✔ pinned upstream blob and unmodified original (1.484155ms)
+✔ actual patched chat handler calls internal legacy operation and saves result (7.12573ms)
+✔ reserved and agent routes remain reachable (1.41325ms)
+✔ ordinary chat reaches unchanged provider routing (1.954708ms)
+✔ DB failure is never finalized as success (1.454521ms)
+✔ client disconnect cancels internal work and cleans host listener (7.276732ms)
+✔ complete overlay deploys shared lease exactly once with verified import closure (13.103224ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 164.073242

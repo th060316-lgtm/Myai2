@@ -1,0 +1,35 @@
+✔ complete atomic claim, live owner exclusion and idempotent owner release (3.953118ms)
+✔ legacy empty/corrupt lease is explicit recovery, never guessed dead by age (0.773849ms)
+✔ process birth detects reused PID without age-stealing a live owner (0.254014ms)
+✔ real killed owner and twelve competing processes have exactly one successor (317.097045ms)
+✔ natural goal discovers CSV aggregation stages and publishes independently checked real JSON (18.894323ms)
+✔ document editing preserves Unicode and untouched text with independent replacement verification (8.518617ms)
+✔ record reconciliation uses existing executor and writes real missing/changed report (5.108918ms)
+✔ incorrect executor output is rejected, alternate route repairs before publishing (3.163927ms)
+✔ pause and new executor resume reverify inputs, preserve completed steps, then publish (3.4924ms)
+✔ source drift on resume blocks before any new artifact is written (1.521129ms)
+✔ host denies operation without widening permissions or publishing output (1.931482ms)
+✔ existing output is preserved and never falsely accepted (1.867608ms)
+✔ path traversal and symlink escapes fail within trusted boundary (1.764317ms)
+✔ changing job or authority context cannot reuse prior checkpoint (2.415135ms)
+✔ model plan cannot evade task acceptance with a wrong but self-consistent artifact (1.272022ms)
+✔ cancel signal pauses, concurrent same ID cannot enter, malformed plan cannot execute (2.777909ms)
+✔ actual process interruption releases stale lock and resumes an idempotent trusted skill (177.299995ms)
+✔ interrupted skill without explicit idempotency blocks replay and preserves its side effect (1.272644ms)
+✔ reconciliation ordering matches executor across case and Japanese identifiers (4.343283ms)
+✔ explicit numeric columns reject null, booleans, arrays, blank and non-decimal coercions (14.340376ms)
+✔ F-8 strict CSV rejects text following a closed quote and accepts quoted CRLF/escaped quotes (2.947689ms)
+✔ Grok TSV concept integrated into actual executor with strict quote handling (2.626866ms)
+✔ independent original task rejects a correctly computed wrong planner column before effects (3.181332ms)
+✔ custom acceptance rejects wrong999 before publication and can repair with verified alternate route (1.959774ms)
+✔ host semantic verifier receives original text and actual sources rather than planner metadata (1.842031ms)
+✔ independent task identity survives pause and refuses changed original goal on resume (4.415528ms)
+✔ custom artifact verification runs before file creation, including a rejecting final host (1.721404ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 590.71714

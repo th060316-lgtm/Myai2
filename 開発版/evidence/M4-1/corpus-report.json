@@ -1,0 +1,66 @@
+{
+  "scope": "SYNTHETIC_DECLARATIVE_FULL_SOURCE_NOT_GENERAL_MODEL_COMPREHENSION",
+  "runtime": "v24.22.3",
+  "platform": "linux",
+  "accounts": 10000,
+  "documents": [
+    {
+      "id": "ledger",
+      "sha256": "bf67741d904565a4b3fbb58836ab2b63eeb68d988098f3f4764d5409ca91de1b",
+      "characters": 4527598
+    },
+    {
+      "id": "conditions",
+      "sha256": "6697b3812bbc76146d4a58fba0787217110b6e60d3a6617646ed592dba066f4b",
+      "characters": 529693
+    },
+    {
+      "id": "corrections",
+      "sha256": "d12d01db001b4d60a9edb0af992d17f45fde23914e586c4755fb5b519becb44e",
+      "characters": 21677
+    }
+  ],
+  "coverage": {
+    "lines": 41255,
+    "matchedLines": 40780,
+    "unrecognizedNonemptyLines": 448,
+    "characters": 5078968,
+    "recognizedFacts": 40780,
+    "unresolvedConflicts": 0
+  },
+  "aggregate": {
+    "expected": 2852607,
+    "actual": 2852607,
+    "expectedCount": 5715,
+    "actualCount": 5715,
+    "unknown": 0
+  },
+  "relations": {
+    "expected": "region1",
+    "actual": "region1",
+    "evidenceEdges": 2
+  },
+  "corrections": {
+    "superseded": 769,
+    "unresolved": 0
+  },
+  "crossDocumentEdit": {
+    "passed": true,
+    "sourcePreserved": true
+  },
+  "timingMs": {
+    "scan": 466.64601000000005,
+    "query": 42.7410960000002,
+    "edit": 740.2040040000002
+  },
+  "memory": {
+    "rss": 476241920,
+    "heapTotal": 353812480,
+    "heapUsed": 208548912,
+    "external": 22245231,
+    "arrayBuffers": 18344711
+  },
+  "peakRSSKiB": 610644,
+  "tokenCount": "MEASURE_SEPARATELY_WITH_MODEL_TOKENIZER",
+  "modelInference": "NOT_RUN"
+}

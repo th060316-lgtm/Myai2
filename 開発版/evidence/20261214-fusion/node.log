@@ -1,0 +1,89 @@
+5 capability checks PASS
+✔ pr22/開発版/capability-inventory.test.mjs (124.097901ms)
+PASS core ops >= 12
+PASS group_sum pass
+PASS independentVerify used
+PASS host denies snapshot drift
+PASS path outside denied
+PASS path inside allowed
+PASS safe_write
+PASS safe_read hash match
+PASS verify_artifact
+PASS collision detected
+PASS ledger append
+PASS ledger query has entries
+PASS ledger detects incomplete
+PASS catalog 46
+PASS composite chains >= 3
+PASS composite chain runs
+PASS composite has evidence
+  chain detail: PASS git:PASS,node:PASS,python313:PASS
+PASS default caps include 8 MCP
+PASS dynamic register
+PASS invoke_adapter node
+{
+  "status": "ALL_PASS",
+  "passed": 20,
+  "failed": 0,
+  "note": "Local Node evidence only. Windows real-apps / real-LLM / full 46 GUI not claimed."
+}
+✔ pr22/開発版/core.expanded.test.mjs (474.308443ms)
+8 core checks PASS
+✔ pr22/開発版/core.test.mjs (117.33313ms)
+10 decision checks PASS
+10 linked route reassessment checks PASS
+33 decision, contamination, recomputation, evidence and outcome checks PASS
+✔ pr22/開発版/decision.test.mjs (123.062624ms)
+7 document coverage checks PASS
+34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS
+✔ pr22/開発版/document-core.test.mjs (5135.015156ms)
+40 document-run ingest, resume, DOCX, corruption and CLI checks PASS
+✔ pr22/開発版/document-run.test.mjs (1230.450781ms)
+3 fusion compatibility checks PASS
+105 fusion numeric merge, codec, quantization, adapter and checkpoint checks PASS
+✔ pr22/開発版/fusion-core.test.mjs (273.7081ms)
+✔ all parent comparisons retain task regressions, equal prompts/settings and measured identity (13.377963ms)
+✔ self-declared real_model and empty conditions cannot produce proof (0.906421ms)
+✔ missing installed candidate blocks before any inference (3.525431ms)
+✔ runtime digest change after discovery is a failure, never scored as successful output (1.968766ms)
+✔ incomplete runtime output is failed even when expected text matches (2.053327ms)
+✔ independent creative judge is blinded and missing judge stays unscored (3.924053ms)
+✔ training leakage and empty verifier evidence are rejected (1.573744ms)
+✔ remote backend configuration is blocked by existing router (0.621452ms)
+✔ unknown runtime quantization and changed template are recorded as confounds (6.941023ms)
+✔ vacuous scorer fields and unjudged creativity are rejected before requests (1.318763ms)
+✔ same model bytes under different candidate identities are a confounded comparison (2.45941ms)
+✔ independent judge cannot change a frozen subjective rubric into objective composite points (1.077086ms)
+7 goal catalog checks PASS
+✔ pr22/開発版/goal-catalog.test.mjs (118.693497ms)
+11 HOTLINE QUEUE CHECKS PASS
+✔ pr22/開発版/hotline-queue.test.mjs (118.820053ms)
+MCP fixture: initialize/tools/list, context, source, execute, decision, record, stale source, offline restart and retained failed queue PASS
+✔ pr22/開発版/intake-mcp.test.mjs (3978.069286ms)
+144 intelligence-provider contract checks PASS
+✔ pr22/開発版/intelligence-provider.test.mjs (236.220223ms)
+13 language and tool contract checks PASS
+✔ pr22/開発版/language.test.mjs (153.506617ms)
+62 learning-core store, contamination, authority and separation checks PASS
+✔ pr22/開発版/learning-core.test.mjs (127.65107ms)
+49 model-backend inventory, cloud block, loopback policy and transport checks PASS
+✔ pr22/開発版/model-backend.test.mjs (122.546323ms)
+37 native-context separation, retention and rejection checks PASS
+✔ pr22/開発版/native-context.test.mjs (278.479397ms)
+16 reconciliation integration checks PASS
+✔ pr22/開発版/reconcile.test.mjs (106.906587ms)
+8 relay contract checks PASS
+✔ pr22/開発版/relay.test.mjs (93.025299ms)
+Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS
+Provider traversal, authority and failed-ledger regressions PASS
+✔ pr22/開発版/round2-regression.test.mjs (111.729543ms)
+16 thinking-core checks PASS
+✔ pr22/開発版/thinking.test.mjs (94.985129ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5164.747174

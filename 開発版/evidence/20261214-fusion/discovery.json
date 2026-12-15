@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-14",
+  "runtime": "v24.24.0",
+  "platform": "linux",
+  "discovery": {
+    "status": "UNVERIFIED",
+    "routerVersion": "1.0.0",
+    "backends": [
+      {
+        "id": "ollama",
+        "endpoint": "http://127.0.0.1:11434",
+        "reachable": false,
+        "error": "fetch failed",
+        "models": []
+      },
+      {
+        "id": "openai-compatible",
+        "endpoint": "http://127.0.0.1:1234",
+        "reachable": false,
+        "error": "fetch failed",
+        "models": []
+      }
+    ],
+    "models": [],
+    "localModelCount": 0,
+    "remoteModelCount": 0,
+    "measurements": {
+      "elapsedMs": 12,
+      "backendsProbed": 2
+    },
+    "evidence": [
+      {
+        "kind": "host_measurement",
+        "statement": "Backend reachability and model identity read from local endpoints only.",
+        "basis": "measured",
+        "scope": "local-loopback-only"
+      }
+    ],
+    "unresolved": [
+      {
+        "backend": "ollama",
+        "reason": "Backend unreachable: fetch failed"
+      },
+      {
+        "backend": "openai-compatible",
+        "reason": "Backend unreachable: fetch failed"
+      }
+    ]
+  },
+  "weightsSearch": {
+    "roots": [
+      "/workspace/scratch",
+      "/home/agent"
+    ],
+    "patterns": [
+      "*.gguf",
+      "model.safetensors"
+    ],
+    "foundRealModelWeights": false,
+    "note": "Only prior synthetic fusion handoff artifacts and tokenizer were found. No weight download or training performed."
+  }
+}

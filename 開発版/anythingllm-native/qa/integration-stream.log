@@ -1,0 +1,12 @@
+test_bfloat16 (__main__.FusionTests.test_bfloat16) ... ok
+test_corrupt_payload (__main__.FusionTests.test_corrupt_payload) ... ok
+test_existing_output (__main__.FusionTests.test_existing_output) ... ok
+test_nonfinite (__main__.FusionTests.test_nonfinite) ... ok
+test_numpy_and_scalar (__main__.FusionTests.test_numpy_and_scalar) ... ok
+test_same_source_and_bad_ratio (__main__.FusionTests.test_same_source_and_bad_ratio) ... ok
+test_shape_mismatch (__main__.FusionTests.test_shape_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.037s
+
+OK

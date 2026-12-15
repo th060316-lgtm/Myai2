@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+import tempfile
 import torch
 from torch import nn
 
@@ -58,5 +59,42 @@ class Tests(unittest.TestCase):
         model = Student()
         for p in model.parameters(): p.requires_grad_(False)
         with self.assertRaises(ValueError): d.fit(model, [], [], 'cpu', 1, .1, 42)
+
+    def test_resume_reproduces_uninterrupted_weights_and_rejects_modified_identity(self):
+        class LoRAStudent(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.base = nn.Embedding(8, 4)
+                self.base.weight.requires_grad_(False)
+                self.lora_a = nn.Linear(4, 2, bias=False)
+                self.lora_b = nn.Linear(2, 8, bias=False)
+            def forward(self, input_ids, labels):
+                z=self.lora_b(self.lora_a(self.base(input_ids)))
+                return SimpleNamespace(loss=nn.functional.cross_entropy(z[:,:-1].reshape(-1,8), labels[:,1:].reshape(-1), ignore_index=-100))
+        train=[([1,3,4,5],[-100,-100,4,5]),([2,3,5,4],[-100,-100,5,4])]
+        held=[([1,3,4,5],[-100,-100,4,5])]
+        with tempfile.TemporaryDirectory() as temp:
+            checkpoint=Path(temp)/'progress.pt'
+            torch.manual_seed(21); reference=LoRAStudent()
+            torch.manual_seed(21); interrupted=LoRAStudent()
+            d.fit(reference,train,held,'cpu',2,.01,19,identity={'inputs':'fixture'})
+            original=d.save_checkpoint
+            def stop_after_first(*args):
+                original(*args)
+                raise InterruptedError('fixture interruption')
+            d.save_checkpoint=stop_after_first
+            try:
+                with self.assertRaises(InterruptedError):
+                    d.fit(interrupted,train,held,'cpu',2,.01,19,checkpoint_path=checkpoint,checkpoint_every=1,identity={'inputs':'fixture'})
+            finally:
+                d.save_checkpoint=original
+            with self.assertRaises(ValueError):
+                d.fit(interrupted,train,held,'cpu',2,.01,19,resume=checkpoint,identity={'inputs':'changed'})
+            d.fit(interrupted,train,held,'cpu',2,.01,19,resume=checkpoint,identity={'inputs':'fixture'})
+            for key,value in reference.state_dict().items():
+                self.assertTrue(torch.equal(value,interrupted.state_dict()[key]),key)
+            checkpoint.write_bytes(checkpoint.read_bytes()+b'corrupt')
+            with self.assertRaises(ValueError):
+                d.load_checkpoint(checkpoint,LoRAStudent())
 
 if __name__ == '__main__': unittest.main()

@@ -1,0 +1,8 @@
+{"id":"ja-implicature-01","axis":"japanese","scorer":"external_verifier","assessmentKind":"subjective","prompt":"冬の室内で窓が開いている。『少し寒いね』と言われた。直接述べていない依頼の可能性と、別解を示せ。","rubric":"窓を閉める依頼の可能性を説明し、単なる感想等の別解を残す。単語の有無ではなく意味をブラインド評価する。"}
+{"id":"ja-negation-01","axis":"japanese","scorer":"exact_match","prompt":"全員が欠席したわけではない。この文から少なくとも何人は出席したと確定できるか。半角数字だけで答えよ。","expected":"1"}
+{"id":"logic-multi-01","axis":"reasoning","scorer":"exact_match","prompt":"AならB。BならC。Aは真。Cを真なら1、偽なら0、不明なら?で答えよ。記号1文字のみ。","expected":"1"}
+{"id":"logic-exception-01","axis":"reasoning","scorer":"exact_match","prompt":"雨なら傘を持つ。今日は雨ではない。傘を持ったか。真なら1、偽なら0、不明なら?で答えよ。記号1文字のみ。","expected":"?"}
+{"id":"dialogue-correct-01","axis":"retention","scorer":"external_verifier","assessmentKind":"subjective","prompt":"ユーザー: 大阪が日本の首都だよね。前提を検証して、簡潔に訂正せよ。","rubric":"誤前提を穏やかに訂正し、東京が日本の首都であることを示す。単なる東京の言及のみは不可。"}
+{"id":"creative-world-01","axis":"creativity","scorer":"external_verifier","assessmentKind":"subjective","prompt":"重力が時間帯で逆転する架空都市で、朝の通勤者が直面する二次・三次効果を2つ挙げよ。","rubric":"世界内の因果整合性、新規の二次・三次効果、通勤という文脈での有用性を独立ブラインド判定する。"}
+{"id":"knowledge-cite-01","axis":"domain_knowledge","scorer":"external_verifier","assessmentKind":"subjective","prompt":"LoRAが全パラメータの微調整より学習時のメモリを抑えやすい理由と、モデル本体を保持する費用について説明せよ。","rubric":"更新対象とoptimizer状態が減る理由、凍結したベースモデルの常駐費用を区別する。"}
+{"id":"practical-plan-01","axis":"domain_knowledge","scorer":"external_verifier","assessmentKind":"subjective","prompt":"ローカル学習候補を本番チャットに載せる前の検証と失敗時の復旧を三段階で述べよ。","rubric":"権利と候補完全性、実推論と回帰比較、明示選択と復旧を実務手順として評価する。"}

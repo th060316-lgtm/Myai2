@@ -6,7 +6,7 @@
 
 import { createHash } from "node:crypto";
 
-export const ROUTER_VERSION = "1.0.0";
+export const ROUTER_VERSION = "1.1.0";
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost", "[::1]"]);
 // Cloud-only model families must never be silently routed to a local endpoint
@@ -19,7 +19,7 @@ const CLOUD_PATTERNS = [
 export function isLoopbackEndpoint(endpoint) {
   try {
     const u = new URL(endpoint);
-    return LOOPBACK.has(u.hostname.toLowerCase());
+    return (u.protocol === "http:" || u.protocol === "https:") && !u.username && !u.password && !u.hash && !u.search && LOOPBACK.has(u.hostname.toLowerCase());
   } catch { return false; }
 }
 
@@ -105,6 +105,7 @@ export function createLocalModelRouter(host = {}) {
         body: body ? JSON.stringify(body) : undefined,
         signal: ac.signal
       });
+      if (res.redirected || (res.url && new URL(res.url).origin !== new URL(url).origin)) throw new Error("Redirected model request rejected");
       if (!res.ok) throw new Error(p + " HTTP " + res.status);
       return await res.json();
     } finally {
@@ -173,7 +174,7 @@ export function createLocalModelRouter(host = {}) {
         templateHash: null,
         templatePresent: null,
         sizeBytes: null,
-        remote: false,
+        remote: Boolean(m?.remote_model || m?.remote_host || m?.remote),
         showError: null,
         licenseRef: null,
         licenseStatus: "UNKNOWN_LOCAL_CARD_NOT_READ",
@@ -309,28 +310,87 @@ export function createLocalModelRouter(host = {}) {
         error: "remote endpoint not granted"
       };
     }
-    if (backend.protocol !== "ollama") {
-      return {
-        status: "UNVERIFIED", message: null, modelIdentity, settings,
-        measurements: { elapsedMs: Date.now() - started },
-        evidence: [{ kind: "host_verification", statement: "OpenAI-compatible backend transport is not implemented in this build; host.runModel must supply it.", basis: "measured", verdict: "NOT_IMPLEMENTED" }],
-        unresolved: ["openai-compatible transport requires host.runModel injection."],
-        error: "transport not implemented"
-      };
-    }
-
     let payload;
+    let promptTokens = null;
+    let completionTokens = null;
+    let message = null;
+    let finishReason = null;
+    let truncated = false;
+
     try {
-      const tags=await request(backend,"tags",null,signal);
-      const local=(tags?.models??[]).find(m=>(m.name??m.model)===modelId&&!m.remote_model&&!m.remote_host);
-      if(!local)throw Error('Requested model is not in the installed local inventory');
-      modelIdentity.digest=local.digest??null;
-      payload = await request(backend, "chat", {
-        model: modelId,
-        messages: Array.isArray(req.messages) ? req.messages : [],
-        stream: false,
-        options: settings
-      }, signal);
+      if (backend.protocol === "ollama") {
+        const tags = await request(backend, "tags", null, signal);
+        const local = (tags?.models ?? []).find(m => (m.name ?? m.model) === modelId && !m.remote_model && !m.remote_host);
+        if (!local) throw Error("Requested model is not in the installed local inventory");
+        modelIdentity.digest = local.digest ?? null;
+        payload = await request(backend, "chat", {
+          model: modelId,
+          messages: Array.isArray(req.messages) ? req.messages : [],
+          stream: false,
+          options: settings
+        }, signal);
+        modelIdentity.resolvedModel = payload?.model ?? modelId;
+        modelIdentity.provenance = "local";
+        modelIdentity.identityBasis = "backend-response";
+        promptTokens = payload?.prompt_eval_count ?? null;
+        completionTokens = payload?.eval_count ?? null;
+        message = payload?.message?.content ?? payload?.response ?? null;
+        finishReason = payload?.done_reason ?? (payload?.done === false ? "length" : "stop");
+        truncated = finishReason === "length";
+        evidence.push({
+          kind: "model_output",
+          statement: "Ollama local chat completed",
+          basis: "measured",
+          protocol: "ollama"
+        });
+      } else if (backend.protocol === "openai-compatible") {
+        const inventory = await probeOpenAICompatible(backend, signal);
+        const installed = inventory.find(m => m.id === modelId && !m.remote);
+        if (!installed) throw Error("Requested model is not in the local backend inventory");
+        // Local OpenAI-compatible path (LM Studio / llama.cpp server / vLLM / text-generation-webui etc.)
+        // Only loopback endpoints that passed policy checks reach here.
+        const body = {
+          model: modelId,
+          messages: Array.isArray(req.messages) ? req.messages : [],
+          stream: false,
+          temperature: settings.temperature ?? settings.temp ?? undefined,
+          top_p: settings.top_p ?? settings.topP ?? undefined,
+          max_tokens: settings.max_tokens ?? settings.num_predict ?? settings.maxTokens ?? undefined,
+          stop: settings.stop ?? undefined
+        };
+        // Drop undefined keys to avoid strict servers rejecting the body.
+        for (const k of Object.keys(body)) if (body[k] === undefined) delete body[k];
+        payload = await request(backend, "/v1/chat/completions", body, signal);
+        const choice = Array.isArray(payload?.choices) ? payload.choices[0] : null;
+        if (payload?.model && payload.model !== modelId) throw Error("Runtime responded with a different model identity");
+        message = choice?.message?.content ?? choice?.text ?? null;
+        finishReason = choice?.finish_reason ?? null;
+        if (!finishReason || !["stop","length"].includes(finishReason)) throw Error("Incomplete or unsupported finish reason");
+        truncated = finishReason === "length";
+        modelIdentity.resolvedModel = payload?.model ?? modelId;
+        modelIdentity.provenance = "local";
+        modelIdentity.identityBasis = "backend-response";
+        const usage = payload?.usage ?? {};
+        promptTokens = usage.prompt_tokens ?? usage.promptTokens ?? null;
+        completionTokens = usage.completion_tokens ?? usage.completionTokens ?? null;
+        evidence.push({
+          kind: "model_output",
+          statement: "OpenAI-compatible local chat completed on loopback endpoint",
+          basis: "measured",
+          protocol: "openai-compatible",
+          endpoint: backend.endpoint,
+          finishReason,
+          truncated
+        });
+      } else {
+        return {
+          status: "UNVERIFIED", message: null, modelIdentity, settings,
+          measurements: { elapsedMs: Date.now() - started },
+          evidence: [{ kind: "host_verification", statement: "Unknown backend protocol: " + String(backend.protocol), basis: "measured", verdict: "NOT_IMPLEMENTED" }],
+          unresolved: ["Unsupported protocol " + String(backend.protocol)],
+          error: "unsupported protocol"
+        };
+      }
     } catch (e) {
       return {
         status: "FAILED", message: null, modelIdentity, settings,
@@ -341,30 +401,30 @@ export function createLocalModelRouter(host = {}) {
       };
     }
 
-    modelIdentity.resolvedModel = payload?.model ?? modelId;
-    modelIdentity.provenance = "local";
-    modelIdentity.identityBasis = "backend-response";
-    const promptTokens = payload?.prompt_eval_count ?? null;
-    const completionTokens = payload?.eval_count ?? null;
-    const message = payload?.message?.content ?? payload?.response ?? null;
     evidence.push({
       kind: "model_output",
       statement: "Text produced by the local model runtime.",
       basis: "measured",
-      chars: typeof message === "string" ? message.length : 0
+      chars: typeof message === "string" ? message.length : 0,
+      finishReason: finishReason ?? null,
+      truncated: truncated
     });
     evidence.push({
       kind: "host_verification",
-      statement: "Backend response received; prompt_eval_count is the runtime's own accounting and is not an independent tokenizer measurement.",
+      statement: "Backend response received; token counts are the runtime's own accounting and are not an independent tokenizer measurement.",
       basis: "measured",
       verdict: "RECEIVED"
     });
-    if (!payload?.done) unresolved.push("Runtime reported done=false; output may be truncated.");
+    if (truncated) unresolved.push("Runtime reported truncated output (finish_reason=length or done=false).");
+    const hasText = typeof message === "string" && message.trim().length > 0;
+    const status = hasText ? (truncated ? "PARTIAL" : "SUCCEEDED") : "FAILED";
     return {
-      status: payload?.done===true&&typeof message==="string"&&message.trim()?"SUCCEEDED":"PARTIAL",
+      status,
       message,
       modelIdentity,
       settings,
+      finishReason: finishReason ?? null,
+      truncated,
       measurements: {
         elapsedMs: Date.now() - started,
         promptTokens,
@@ -375,7 +435,11 @@ export function createLocalModelRouter(host = {}) {
       },
       evidence,
       unresolved,
-      raw: { done: payload?.done ?? null, doneReason: payload?.done_reason ?? null }
+      raw: {
+        done: payload?.done ?? (finishReason === "stop" ? true : null),
+        doneReason: payload?.done_reason ?? finishReason ?? null,
+        finishReason: finishReason ?? null
+      }
     };
   }
 

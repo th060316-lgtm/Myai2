@@ -119,15 +119,16 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 {
   const router = createLocalModelRouter({
     config:{backends:[{id:"openai-compatible", endpoint:"http://127.0.0.1:1234", protocol:"openai-compatible"}]},
-    fetch: async () => ({ok:true, status:200, json:async () => ({data:[{id:"local-model"}]})})
+    fetch: async (url) => ({ok:true, status:200, json:async () => url.endsWith('/v1/models')
+      ? {data:[{id:"local-model"}]} : {model:"local-model",choices:[{message:{content:"hello"},finish_reason:"stop"}],usage:{prompt_tokens:1,completion_tokens:1}}})
   });
   const inv = await router.listModels();
   ok(inv.status === "SUCCEEDED", "an openai-compatible backend can be listed");
   ok(inv.models[0].contextLength === null, "an unknown context length stays null");
   ok(inv.models[0].contextLengthSource === null, "no context length source is invented");
   const res = await router.runModel({model:"local-model", messages:[]});
-  ok(res.status === "UNVERIFIED", "the openai-compatible inference transport is not silently claimed");
-  ok(/host.runModel/.test(res.unresolved[0]), "the unresolved entry points at the host path");
+  ok(res.status === "SUCCEEDED" && res.message === "hello", "the local transport returns real fixture text");
+  ok(res.modelIdentity.digest === null, "unknown runtime digest stays unknown");
 }
 
 // ------------------------------------------------------ no recursion

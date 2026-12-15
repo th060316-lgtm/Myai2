@@ -61,7 +61,7 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         return {allowed:!privatePath&&ctx?.snapshot===context.snapshot&&hash(ctx?.ids)===hash(context.ids),authorityChecked:true,reason:privatePath?'Private host state is outside work authority':'host goal snapshot'};
       };
       const capabilities={verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,...(getCapabilities?await getCapabilities({scope:{...scope},config,signal}):{})};
-      const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
+      const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context,skills:capabilities.skills??[],accept:capabilities.accept,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
       const previousRequest=state.requests?.find(r=>r.requestId===requestId);
       if(previousRequest){
         if(previousRequest.inputDigest!==hash(message))throw Error('Request ID already belongs to a different message');

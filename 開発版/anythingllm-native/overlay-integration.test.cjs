@@ -17,7 +17,7 @@ function setup(dbFailure=false,handle=runtime.handle){
   const response=new (require('node:events').EventEmitter)();
   const records=[], chunks=[], calls=[];
   const mocks={
-    '../myai2/native-host.cjs':{handleMyai2Chat:handle},
+    '../myai2/native-host.cjs':{handleMyai2Chat:handle,wrapCandidateConnector:async connector=>connector},
     'uuid':{v4:()=> 'fixture-uuid'},
     '../DocumentManager':{},
     '../../models/workspaceChats':{WorkspaceChats:{new:async data=>{records.push(data);return dbFailure?{chat:null,message:"fixture DB error"}:{chat:{id:123}};}}},

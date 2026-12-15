@@ -5,7 +5,7 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const BASE='fdd90e4cd13e93832163d8f8e08c8efa0f146d7f';
 const ANCHOR='  if (isAgentChat) return;';
-const IMPORT='const { handleMyai2Chat } = require("../myai2/native-host.cjs");\n';
+const IMPORT='const { handleMyai2Chat, wrapCandidateConnector } = require("../myai2/native-host.cjs");\n';
 const HOOK=`
   const myai2Abort = new AbortController();
   const myai2OnClose = () => myai2Abort.abort();
@@ -46,7 +46,11 @@ function blobSha(bytes){return createHash('sha1').update('blob '+bytes.length+'\
 function patchStream(source){
   if(blobSha(Buffer.from(source))!==BASE) throw Error('Unsupported stream.js blob; no overlay produced.');
   if(source.split(ANCHOR).length!==2) throw Error('Unexpected chat hook anchor.');
-  return IMPORT+source.replace(ANCHOR,ANCHOR+'\n'+HOOK);
+  const withHook=source.replace(ANCHOR,ANCHOR+'\n'+HOOK);
+  const connector='  abortConnectorOnClientDisconnect(response, LLMConnector);';
+  if(withHook.split(connector).length!==2)throw Error('Unexpected provider hook anchor');
+  return IMPORT+withHook.replace('    connector: LLMConnector,','    connector: upstreamConnector,')
+    .replace(connector,'  const LLMConnector = await wrapCandidateConnector(upstreamConnector, {workspaceId: workspace.id, threadId: thread?.id ?? null, userId: user?.id ?? null});\n'+connector);
 }
 function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),dependencies={}) {
   const source=path.resolve(sourceRoot),output=path.resolve(outputRoot);
@@ -64,6 +68,7 @@ function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),depen
   };
   for(const name of ['native-runtime.cjs','native-service.cjs','native-host.cjs']) add(name,path.join(__dirname,name));
   add('process-lease.cjs',path.join(assetRoot,'process-lease.cjs'));
+  add('model-distill.py',path.join(assetRoot,'model-distill.py'));
   // Include source modules (not tests/fixtures/MCP entry points) through their local import closure.
   const roots={...Object.fromEntries(['work-executor.mjs'].map(n=>[n,dependencies.executionRoot??assetRoot])),...Object.fromEntries(['corpus-core.mjs','document-core.mjs'].map(n=>[n,dependencies.documentRoot??assetRoot]))};
   const seen=new Set();
@@ -74,7 +79,7 @@ function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),depen
     const bytes=fs.readFileSync(file); add(name,file);
     for(const match of bytes.toString().matchAll(/(?:from\s*|import\s*\()\s*["']\.\/([^"']+)["']/g)) include(match[1]);
   }
-  for(const name of ['reconcile-core.mjs','document-core.mjs','work-executor.mjs','corpus-core.mjs','learning-core.mjs','model-backend.mjs','goal-hierarchy.mjs','model-candidate.mjs']) include(name);
+  for(const name of ['reconcile-core.mjs','document-core.mjs','work-executor.mjs','corpus-core.mjs','learning-core.mjs','model-backend.mjs','goal-hierarchy.mjs','model-candidate.mjs','native-candidate-path.mjs']) include(name);
   // software-adapters reads its catalog at runtime, outside the import graph.
   if(seen.has('software-adapters.mjs')) include('software-catalog.json');
   fs.mkdirSync(output,{recursive:false});

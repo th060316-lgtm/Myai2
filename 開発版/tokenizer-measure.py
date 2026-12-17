@@ -102,6 +102,11 @@ def main():
         "characters": len(text),
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "tokenizer_sha256": tokenizer_sha,
+        "expected_tokenizer_sha256": args.tokenizer_sha256,
+        "tokenizer_sha256_verified": (
+            tokenizer_sha.lower() == args.tokenizer_sha256.strip().lower()
+            if args.tokenizer_sha256 else None
+        ),
         "model_id": args.model_id,
         "tokenizer_available": False,
         "raw_input_tokens": None,
@@ -123,6 +128,8 @@ def main():
     }
 
     try:
+        if result["tokenizer_sha256_verified"] is False:
+            raise ValueError("Tokenizer SHA256 mismatch")
         exact = measure_exact(args.tokenizer, text)
         result["tokenizer_available"] = True
         result["raw_input_tokens"] = exact
@@ -146,7 +153,7 @@ def main():
         if args.chat_messages and args.chat_messages.exists():
             messages = json.loads(args.chat_messages.read_text(encoding="utf-8"))
             result["chat"]["messages_present"] = True
-        if template and messages:
+        if template and messages and result["tokenizer_sha256_verified"] is not False:
             rendered = render_chat_template(template, messages)
             result["chat"]["chat_characters"] = len(rendered)
             try:

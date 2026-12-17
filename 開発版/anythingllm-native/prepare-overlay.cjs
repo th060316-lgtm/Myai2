@@ -75,6 +75,9 @@ function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),depen
     for(const match of bytes.toString().matchAll(/(?:from\s*|import\s*\()\s*["']\.\/([^"']+)["']/g)) include(match[1]);
   }
   for(const name of ['reconcile-core.mjs','document-core.mjs','work-executor.mjs','corpus-core.mjs','learning-core.mjs','model-backend.mjs','goal-hierarchy.mjs','model-candidate.mjs']) include(name);
+  // Resource admission imports these nested runtime assets dynamically; include all current runtime modules explicitly.
+  for(const name of ['resource-probe.mjs','resource-host.mjs','resource-planner.mjs','demand-model.mjs','resource-contract.mjs'])
+    add('resource-control/'+name,path.join(assetRoot,'resource-control',name));
   // software-adapters reads its catalog at runtime, outside the import graph.
   if(seen.has('software-adapters.mjs')) include('software-catalog.json');
   fs.mkdirSync(output,{recursive:false});

@@ -61,7 +61,7 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         return {allowed:!privatePath&&ctx?.snapshot===context.snapshot&&hash(ctx?.ids)===hash(context.ids),authorityChecked:true,reason:privatePath?'Private host state is outside work authority':'host goal snapshot'};
       };
       const capabilities={verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,...(getCapabilities?await getCapabilities({scope:{...scope},config,signal}):{})};
-      const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
+      const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context,skills:capabilities.skills??[],accept:capabilities.accept,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
       const previousRequest=state.requests?.find(r=>r.requestId===requestId);
       if(previousRequest){
         if(previousRequest.inputDigest!==hash(message))throw Error('Request ID already belongs to a different message');
@@ -85,16 +85,25 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
       // Resource admission is opt-in host configuration, independent of the
       // model's plan. It wraps the existing executor and preserves its checks.
       async function runAdmitted(job,runOptions) {
-        const demand=config.resources?.resourceJobs?.[hash(message)];
-        if(!config.resources?.resourceAdmissionEnabled||!demand)return executor.run(job,runOptions);
+        const {resolveResourceAdmission}=await asset('resource-control/resource-contract.mjs');
+        const goalKey=hash(runOptions.originalGoal??job.goal);
+        const policy=resolveResourceAdmission({resources:config.resources,goalKey,required:runOptions.resourceAdmissionRequired===true});
+        if(policy.mode==='PAUSE')return {status:'PAUSED',unresolved:policy.reason};
+        if(policy.mode==='LEGACY')return executor.run(job,runOptions);
+        const demand=policy.demand;
         const {takeSnapshot}=await asset('resource-control/resource-probe.mjs');
         const {admitAndRun}=await asset('resource-control/resource-host.mjs');
-        const task={...demand,id:hash([key,requestId]).slice(0,48)};
+        const task={...demand,id:hash([key,runOptions.id]).slice(0,48)};
         const snapshot=await takeSnapshot({scope:key,storagePaths:[storageRoot]});
-        const outcome=await admitAndRun({snapshot,task,runner:()=>executor.run(job,runOptions),host:{
+        const outcome=await admitAndRun({snapshot,task,runner:({reservation,profileId})=>{
+          // Generic executor has no verified backend profile application contract yet.
+          // Do not run GPU/profile-specific work as though the reservation were applied.
+          if(reservation.vramBytes>0||profileId!=null)return {status:'PAUSED',unresolved:'RESOURCE_BACKEND_PROFILE_NOT_VERIFIED',resourceEvidence:{reservation,profileId}};
+          return executor.run(job,runOptions);
+        },host:{
           leaseDir:path.join(storageRoot,'resource-admissions'),signal,
           authorize:()=>({allowed:config.enabled===true&&config.resources.resourceAdmissionEnabled===true,
-            approvalRef:config.resources?.learningApprovals?.[hash(message)]??null})
+            approvalRef:policy.approvalRef})
         }});
         return outcome.status==='RUN_COMPLETED'?outcome.result:{status:'PAUSED',unresolved:'RESOURCE_'+outcome.status,resourceEvidence:outcome.plan??null};
       }
@@ -104,11 +113,12 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         const job={...plan.job,goal:message};
         const id=hash([key,requestId]);
         const intent=config.resources?.workIntents?.[hash(message)];
-        result=await runAdmitted(job,{id,signal,originalGoal:message,intent});
-        state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{})}; operation='work';
+        const resourceAdmissionRequired=config.resources?.resourceAdmissionEnabled===true&&!!config.resources?.resourceJobs?.[hash(message)];
+        result=await runAdmitted(job,{id,signal,originalGoal:message,intent,resourceAdmissionRequired});
+        state.lastJob={id,job,originalGoal:message,resourceAdmissionRequired,...(intent?{intent}:{})}; operation='work';
       } else if(plan.kind==='resume') {
         if(!state.lastJob) throw Error('No saved job in this conversation');
-        result=await runAdmitted(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent}); operation='resume';
+        result=await runAdmitted(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent,resourceAdmissionRequired:state.lastJob.resourceAdmissionRequired===true}); operation='resume';
       } else if(plan.kind==='candidate') {
         const candidate=config.resources?.modelCandidates?.[plan.candidateId];
         if(!candidate||isPrivate(candidate)) throw Error('Unknown or private host model candidate');

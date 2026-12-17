@@ -1,6 +1,7 @@
 // resource-planner.mjs — M5-2 candidate. PURE planning; no side effects.
 // Host-owned authority: priority comes from host; learning requires approval; no forced kill.
 import {kvBytesPerToken, weightBytes, workspaceBytes, splitWeights, timeEstimate, jobDemand} from './demand-model.mjs';
+import {gpuMemoryEstimate} from './resource-contract.mjs';
 
 export const SCHEMA = 'myai2.m5-2.plan.v1';
 
@@ -42,11 +43,16 @@ export function demandForTask(task, observed) {
     if(m.architecture==='hybrid'||m.architecture==='ssm')return {error:'hybrid/SSM KV geometry not modeled'};
     const kvTotal = kv.bytesPerToken * contextTokens;
     const ws = workspaceBytes({parameterCount:m.parameterCount, quantization:m.quantization, contextTokens});
+    let gpuReserve=0;
+    if(m.preferGpu) {
+      try {gpuReserve=gpuMemoryEstimate({weightBytes:w.bytes,kvBytes:kvTotal,workspaceBytes:ws.bytes,weightCapBytes:m.gpuCapBytes});}
+      catch(e){return {error:e.message};}
+    }
     const loadBytes = m.loadFromSsd ? w.bytes : 0;
     const time = timeEstimate({promptTokens:task.promptTokens??512, completionTokens:task.completionTokens??256, bytesPerTokenKV:kv.bytesPerToken, weightsOnGpuFraction:0, loadBytes});
     return {
       ramBytes: w.bytes + ws.bytes + kvTotal, // KV is needed during execution even if released afterwards
-      vramBytes: m.preferGpu ? Math.min(w.bytes, m.gpuCapBytes ?? w.bytes) : 0,
+      vramBytes: gpuReserve,
       ssdBytes: m.writeNewModel === true ? w.bytes : 0,
       gpuId:m.preferGpu ? String(m.gpuId??0) : null,
       volumePath:m.outputVolume??null,

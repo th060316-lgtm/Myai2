@@ -254,6 +254,19 @@ export function createLocalModelRouter(host = {}) {
       identityBasis: "unresolved"
     };
     const settings = { ...(req.options ?? {}) };
+    // Profiles are supplied by trusted host configuration. A model may choose
+    // an ID but cannot define its context, quality or runtime settings.
+    const nativeProfile = req.nativeProfileId == null ? null : host.nativeProfiles?.[req.nativeProfileId];
+    if(req.nativeProfileId != null) {
+      if(!nativeProfile || nativeProfile.model!==modelId || nativeProfile.optIn!==true ||
+         !Number.isSafeInteger(nativeProfile.numCtx) || nativeProfile.numCtx<1 ||
+         !Number.isSafeInteger(nativeProfile.numPredict) || nativeProfile.numPredict<1 ||
+         nativeProfile.positionExtensionMode && nativeProfile.positionExtensionMode!=='none' ||
+         nativeProfile.kvCompressionMode && nativeProfile.kvCompressionMode!=='none')
+        return {status:'BLOCKED',message:null,error:'unverified native profile',modelIdentity,settings:{},measurements:{elapsedMs:Date.now()-started},evidence:[],unresolved:['Host-approved Ollama mapping required']};
+      settings.num_ctx=nativeProfile.numCtx;
+      settings.num_predict=nativeProfile.numPredict;
+    }
     const evidence = [];
     const unresolved = [];
     if (typeof modelId !== "string" || !modelId.trim()) {
@@ -291,6 +304,8 @@ export function createLocalModelRouter(host = {}) {
     }
 
     const backend = resolveBackend(backendId);
+    if(nativeProfile && backend?.protocol!=='ollama')
+      return {status:'BLOCKED',message:null,error:'native profile requires verified Ollama transport',modelIdentity,settings:{},measurements:{elapsedMs:Date.now()-started},evidence:[],unresolved:['Backend does not support mapped num_ctx request']};
     if (!backend) {
       return {
         status: "FAILED", message: null, modelIdentity, settings,
@@ -345,6 +360,12 @@ export function createLocalModelRouter(host = {}) {
     modelIdentity.provenance = "local";
     modelIdentity.identityBasis = "backend-response";
     const promptTokens = payload?.prompt_eval_count ?? null;
+    if(nativeProfile) {
+      evidence.push({kind:'native_profile',basis:'runtime-request',profileId:req.nativeProfileId,
+        requestedContextTokens:nativeProfile.numCtx,runtimePromptEvalCount:promptTokens,
+        readback:'UNKNOWN',effectiveLengthProven:false});
+      if(promptTokens!=null && promptTokens>=nativeProfile.numCtx)unresolved.push('Prompt reached requested context limit; possible loss');
+    }
     const completionTokens = payload?.eval_count ?? null;
     const message = payload?.message?.content ?? payload?.response ?? null;
     evidence.push({

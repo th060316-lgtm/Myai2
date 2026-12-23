@@ -1,0 +1,91 @@
+{
+  "baseCommit": "ec1b4058659b0a7b51e16abf5361e5e3ccaf69e7",
+  "upstreamCommit": "758d816c9805a206d82df1b050a06020caad651b",
+  "upstreamStreamBlob": "fdd90e4cd13e93832163d8f8e08c8efa0f146d7f",
+  "scope": "Pinned patched server chat handler; upstream authorization, parsed-file fetch and chat persistence test boundaries; no full Desktop or agent.",
+  "deterministicRegression": {
+    "passed": 66,
+    "failed": 0,
+    "skipped": 1,
+    "skippedCase": "CPU real model, run separately",
+    "actualArtifact": true,
+    "serviceRecreated": true,
+    "changedSnapshotRejected": true,
+    "unknownSourceIdRejected": true
+  },
+  "model": {
+    "id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "license": "Apache-2.0",
+    "localWeightsSha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "torch": "2.7.1+cpu"
+  },
+  "exploratoryRuns": [
+    {
+      "precision": "fp32",
+      "outcome": "120-second planner transport timeout",
+      "artifact": false
+    },
+    {
+      "precision": "dynamic-int8",
+      "outcome": "empty completion",
+      "promptTokens": 361,
+      "completionTokens": 1,
+      "stop": "eos",
+      "elapsedMs": 6203,
+      "artifact": false,
+      "apiDoneWasMissing": true
+    },
+    {
+      "precision": "bf16",
+      "outcome": "resume selected for new work; transport probe also omitted done",
+      "promptTokens": 338,
+      "completionTokens": 6,
+      "stop": "eos",
+      "elapsedMs": 19971,
+      "modelOutput": "{\"kind\":\"resume\"}",
+      "artifact": false,
+      "apiDoneWasMissing": true
+    }
+  ],
+  "finalRun": {
+    "precision": "bf16",
+    "maxNewTokens": 96,
+    "apiDoneWasPresent": true,
+    "goal": "Profile the uploaded parts.csv table. Save a report with column types, coverage and missing values.",
+    "input": {
+      "title": "parts.csv",
+      "parsedText": "part,quantity\nbolt,4\nnut,\nbolt,7\n"
+    },
+    "referenceReport": {
+      "rowCount": 3,
+      "columns": [
+        {
+          "name": "part",
+          "present": 3,
+          "missing": 0,
+          "types": [
+            "string"
+          ]
+        },
+        {
+          "name": "quantity",
+          "present": 2,
+          "missing": 1,
+          "types": [
+            "numericText"
+          ]
+        }
+      ]
+    },
+    "modelOutput": "```json\n{\n  \"report\": {\n    \"columns\": [\n      \"Original Text\",\n      \"Quantity\"\n    ],\n    \"coverage\": 100,\n    \"missingValues\": 0\n  }\n}\n```",
+    "promptTokens": 324,
+    "completionTokens": 47,
+    "stop": "eos",
+    "elapsedMs": 82189,
+    "serverStatus": "FAILED",
+    "error": "Unsupported internal intent",
+    "artifact": false,
+    "resumeReached": false
+  }
+}

@@ -30,8 +30,9 @@ rollback. This does not authorize deployment to the user's machine.
 
 Set `MYAI2_NATIVE_CONFIG` to a server-owned JSON configuration, and `STORAGE_DIR`
 to the server's existing writable storage. With no config, ordinary chat follows
-upstream unchanged; explicit `/myai2 reconcile JSON` and `/myai2 document JSON`
-remain available. Never place secrets in this repository or in chat payloads.
+upstream. Explicit `/myai2 reconcile JSON` and `/myai2 document JSON` use the
+workspace's read-only operation policy or its configured workspace user list.
+Never place secrets in this repository or in chat payloads.
 
 Example configuration (replace IDs, paths, snapshot and installed model ID from
 trusted records; no model is downloaded):
@@ -39,6 +40,22 @@ trusted records; no model is downloaded):
 ```json
 {"workspaces":{"17":{"enabled":true,"userIds":[9],"allowedRoots":["C:/Myai2/work"],"goals":{"ids":{"project":14,"longTerm":16,"major":26,"medium":7450849551},"snapshot":"HOST_VERIFIED_SOURCE_SNAPSHOT"},"model":{"id":"INSTALLED_LOCAL_MODEL","endpoint":"http://127.0.0.1:11434","timeoutMs":60000},"resources":{"documents":[{"id":"ledger","path":"C:/Myai2/work/ledger.txt"}],"modelCandidates":{"candidate-a":"C:/Myai2/work/fused-model"}}}}}
 ```
+
+### Work from ordinary chat uploads
+
+An enabled workspace can use its standard thread attachments in a natural-language
+work request. For example, upload a CSV and request a table quality report with
+column types, coverage and missing values. The host keeps a private snapshot of
+the selected upload and verifies its digest during resume. An output path may be
+supplied within the configured work roots. For an upload profile with no path,
+the host names the JSON report in the first configured work root.
+
+The planner receives names, scoped IDs and bounded text excerpts. The executor
+reads the complete selected parsed text. CSV, TSV and JSON table data can be
+profiled; other parsed files remain text. The upload bridge currently budgets
+16 distinct inputs and 1 MiB total parsed UTF-8 per turn. Unavailable input does
+not prevent ordinary upstream chat. The profile's content verification checks
+the calculations; intent remains marked `job-only` when no host verifier is configured.
 
 Optional `goals.records` contains the raw `project`, `longTerm`, `major`, `medium`
 records. Parent relationships are checked with the existing hierarchy parser.
@@ -139,3 +156,15 @@ update, rollback, DB preservation, corruption, source changes, pointer-write
 failure, and mutations by health callbacks, on Linux. Windows/NTFS, Desktop,
 real-model comprehension and actual on-machine install/update/restore remain
 unverified; the original Major acceptance gate remains unmet.
+
+### CPU planner probe
+
+With the pinned upstream source available, run `node --test` on
+`anythingllm-native/overlay-integration.test.cjs` with `MYAI2_UPSTREAM` set to
+that source root. The local-model case also uses `MYAI2_TEST_LOCAL_MODEL_ENDPOINT`
+and the installed model ID `qwen2.5-0.5b-instruct`. The optional
+`qa/transformers-ollama-probe.py MODEL_DIR --bf16 --max-new-tokens 96` binds the
+probe to loopback and loads local weights without a download. Start it with
+`HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` and set the test endpoint to
+`http://127.0.0.1:11445`. The probe calls the pinned chat handler using test
+boundaries for authenticated scope, parsed-file results and chat database writes.

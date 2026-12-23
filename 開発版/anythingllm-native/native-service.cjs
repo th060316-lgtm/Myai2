@@ -102,6 +102,9 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         const intent=config.resources?.workIntents?.[hash(message)];
         if(workspaceSourceError&&[job.source,job.reference].some(value=>typeof value==='string'&&value.startsWith('upload:')))throw Error(workspaceSourceError);
         boundUploads=bindSources(job,uploads,uploadRoot);
+        if(job.output==null&&job.kind==='profile'&&boundUploads.length) {
+          job.output=path.resolve(config.allowedRoots[0],'myai2-profile-'+id.slice(0,12)+'.json');
+        }
         if(typeof job.output!=='string'||!job.output.trim()) throw Error('Work output path required');
         state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{}),...(boundUploads.length?{uploads:boundUploads}:{})};
         // Save the conversation pointer before any executor effects.

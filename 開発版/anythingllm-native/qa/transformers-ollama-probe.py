@@ -15,12 +15,14 @@ def main():
     parser.add_argument("model_dir", type=Path)
     parser.add_argument("--port", type=int, default=11445)
     parser.add_argument("--max-new-tokens", type=int, default=128)
-    parser.add_argument("--int8", action="store_true")
+    precision = parser.add_mutually_exclusive_group()
+    precision.add_argument("--int8", action="store_true")
+    precision.add_argument("--bf16", action="store_true")
     args = parser.parse_args()
     torch.set_num_threads(4)
     tokenizer = AutoTokenizer.from_pretrained(args.model_dir, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
-        args.model_dir, local_files_only=True, torch_dtype=torch.float32
+        args.model_dir, local_files_only=True, torch_dtype=torch.bfloat16 if args.bf16 else torch.float32
     ).eval()
     if args.int8:
         torch.backends.quantized.engine = "x86"
@@ -29,7 +31,7 @@ def main():
     with weights.open("rb") as file:
         digest = file_digest(file, "sha256").hexdigest()
     model_id = "qwen2.5-0.5b-instruct"
-    print(json.dumps({"weightsSha256": digest, "torch": torch.__version__, "dynamicInt8": args.int8}), flush=True)
+    print(json.dumps({"weightsSha256": digest, "torch": torch.__version__, "dynamicInt8": args.int8, "bf16": args.bf16}), flush=True)
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, value, status=200):
@@ -73,7 +75,8 @@ def main():
                        "elapsedMs": round(1000 * (monotonic() - start))}
             print(json.dumps({"modelOutput": message, **metrics}, ensure_ascii=False), flush=True)
             self.reply({"model": model_id, "message": {"content": message},
-                        "prompt_eval_count": input_length, "eval_count": len(generated)})
+                        "prompt_eval_count": input_length, "eval_count": len(generated),
+                        "done": True, "done_reason": "stop" if stopped else "length"})
 
     HTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
 

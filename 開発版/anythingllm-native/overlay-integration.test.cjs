@@ -63,10 +63,9 @@ test('pinned chat sends scoped uploads into verified work and resumes after host
   const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'myai2-chat-work-'));
   try {
     const {createNativeService}=require('./native-service.cjs');
-    const output=path.join(temporary,'profile.json');
     const storageRoot=path.join(temporary,'state');
     const getConfig=()=>({enabled:true,userIds:[9],allowedRoots:[temporary],goals:{ids:{project:41,longTerm:16,major:26,medium:1},snapshot:'integration'}});
-    const goal='Profile the uploaded table and save the verified report as '+output+'.';
+    const goal='Profile the uploaded table and save the verified report.';
     const resumeGoal='Resume the previous work.';
     const reportedContext=[];
     const planner=async({message,workspaceSources,skills})=>{
@@ -76,7 +75,7 @@ test('pinned chat sends scoped uploads into verified work and resumes after host
       assert.equal(workspaceSources[0].name,'stock.csv');
       assert.match(workspaceSources[0].preview,/juniper/);
       assert.equal(workspaceSources[0].format,'csv');
-      return {kind:'work',job:{kind:'profile',source:workspaceSources[0].id,output}};
+      return {kind:'work',job:{kind:'profile',source:workspaceSources[0].id}};
     };
     let loads=0, requests=0;
     const files=async(workspace,thread,user)=>{
@@ -93,6 +92,9 @@ test('pinned chat sends scoped uploads into verified work and resumes after host
     assert.equal(result.status,'ACCEPTED');
     assert.equal(result.result.intentEvidence.mode,'job-only');
     assert.doesNotMatch(first.records[0].response.text,/juniper/);
+    const output=result.result.artifacts[0].path;
+    assert.equal(path.dirname(output),temporary);
+    assert.match(path.basename(output),/^myai2-profile-[a-f0-9]{12}\.json$/);
     assert.deepEqual(JSON.parse(fs.readFileSync(output,'utf8')),{
       rowCount:2,columns:[{name:'name',present:2,missing:0,types:['string']},{name:'stock',present:1,missing:1,types:['numericText']}],
     });
@@ -124,7 +126,6 @@ test('CPU local model plans a table profile and resumes through the pinned chat 
   const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'myai2-real-chat-'));
   const savedConfig=process.env.MYAI2_NATIVE_CONFIG,savedStorage=process.env.STORAGE_DIR;
   try {
-    const output=path.join(temporary,'profile.json');
     process.env.MYAI2_NATIVE_CONFIG=path.join(temporary,'config.json');
     process.env.STORAGE_DIR=temporary;
     fs.writeFileSync(process.env.MYAI2_NATIVE_CONFIG, JSON.stringify({workspaces:{17:{
@@ -141,10 +142,12 @@ test('CPU local model plans a table profile and resumes through the pinned chat 
       return setup(false,(message,scope,options)=>handleMyai2Chat(message,scope,{...options,requestId:'cpu-'+(++requests)}),files);
     };
     const first=makeChat();
-    await first.call('Profile the uploaded parts.csv table. Report column types, coverage and missing values. Save the report to '+output);
+    await first.call('Profile the uploaded parts.csv table. Save a report with column types, coverage and missing values.');
     assert.equal(first.records.length,1,JSON.stringify(first.chunks));
     const result=JSON.parse(first.records[0].response.text);
     assert.equal(result.status,'ACCEPTED',first.records[0].response.text);
+    const output=result.result.artifacts[0].path;
+    assert.match(path.basename(output),/^myai2-profile-[a-f0-9]{12}\.json$/);
     const report=JSON.parse(fs.readFileSync(output,'utf8'));
     assert.deepEqual(report,{
       rowCount:3,columns:[{name:'part',present:3,missing:0,types:['string']},{name:'quantity',present:2,missing:1,types:['numericText']}],

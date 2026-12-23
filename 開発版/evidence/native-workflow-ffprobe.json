@@ -1,0 +1,35 @@
+{
+  "basePullRequest": 45,
+  "baseCommit": "e7666429e575350b0bef4791b14d71b76beb79c0",
+  "upstreamCommit": "758d816c9805a206d82df1b050a06020caad651b",
+  "upstreamStreamBlob": "fdd90e4cd13e93832163d8f8e08c8efa0f146d7f",
+  "node": "v24.24.0",
+  "software": "ffprobe version 7.1.6-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+  "input": "Two synthetic SubRip cues with Japanese and English text",
+  "expectation": "Checked codec and each cue boundary independently from the source text",
+  "artifact": {
+    "report": {
+      "codec": "subrip",
+      "cues": [
+        {
+          "startMs": 125,
+          "endMs": 1250
+        },
+        {
+          "startMs": 2500,
+          "endMs": 4000
+        }
+      ]
+    },
+    "sha256": "be51ecd65b03b96446e8857fa0b5ec2ac4791d83515c9e7978fe4ec6bade8292",
+    "planningAttempts": 1,
+    "intentEvidence": "job-only"
+  },
+  "tests": {
+    "pass": 68,
+    "fail": 0,
+    "skipped": 1,
+    "skippedCase": "Separate local model trial"
+  },
+  "scope": "Actual patched chat handler, work executor, FFprobe process and saved artifact. Authentication context, document lookup, chat persistence and planning are test boundaries."
+}

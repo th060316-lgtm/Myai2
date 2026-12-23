@@ -168,3 +168,104 @@ test('CPU local model plans a table profile and resumes through the pinned chat 
     fs.rmSync(temporary,{recursive:true,force:true});
   }
 });
+
+
+test('ordinary upload chat repairs a nonplan into a typed workflow and reopens its artifact',async()=>{
+  const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'myai2-workflow-'));
+  try {
+    const {createNativeService}=require('./native-service.cjs');
+    const storageRoot=path.join(temporary,'state');
+    const getConfig=()=>({enabled:true,userIds:[9],allowedRoots:[temporary],goals:{ids:{project:41,longTerm:16,major:26,medium:1},snapshot:'workflow-regression'}});
+    let repairs=0,requests=0;
+    const planner=async({message,previous,recipes,workspaceSources})=>{
+      if(message.startsWith('Use the earlier')) {
+        assert.equal(recipes.length,1);
+        return {kind:'work',job:{kind:'workflow',source:workspaceSources[0].id,recipeId:recipes[0].id}};
+      }
+      return previous?{kind:'resume'}:{report:{columns:['Original Text','Quantity'],coverage:100,missingValues:0}};
+    };
+    const recoverPlanner=async({message,repairReason,workspaceSources,workflowOperations})=>{
+      repairs++;
+      assert.match(message,/nonblank/);
+      assert.match(repairReason,/top-level plan kind/);
+      assert.ok(workflowOperations.find(s=>s.id==='lines.measure'&&s.input==='lines'));
+      return {kind:'work',job:{kind:'workflow',source:workspaceSources[0].id,steps:['text.normalize','text.lines','lines.measure']}};
+    };
+    const build=files=>{
+      const service=createNativeService({getConfig,storageRoot,planner,recoverPlanner});
+      return setup(false,(message,scope,options)=>service.handle(message,scope,{...options,requestId:'workflow-'+(++requests)}),files);
+    };
+    const initial=build(async()=>[{title:'notes.txt',pageContent:'\uFEFFa\r\n\r\n花🌸字\r\n'}]);
+    await initial.call('Count the nonblank lines and measure the longest line in the uploaded notes.');
+    const result=JSON.parse(initial.records[0].response.text);
+    assert.equal(result.status,'ACCEPTED',JSON.stringify(result));
+    assert.equal(result.evidence.planningAttempts,2);
+    assert.equal(repairs,1);
+    const artifact=result.result.artifacts[0];
+    assert.deepEqual(JSON.parse(fs.readFileSync(artifact.path,'utf8')),{lineCount:2,longestLine:3});
+
+    const resumed=build(async()=>[]);
+    await resumed.call('Resume the saved work.');
+    const resume=JSON.parse(resumed.records[0].response.text);
+    assert.equal(resume.status,'ACCEPTED');
+    assert.equal(resume.resume.id,result.resume.id);
+    assert.equal(resume.result.artifacts[0].sha256,artifact.sha256);
+    assert.equal(repairs,1);
+
+    const another=build(async()=>[{title:'new.txt',pageContent:'pine\ncedar\nfir\n'}]);
+    await another.call('Use the earlier line checks on the newly uploaded notes.');
+    const reused=JSON.parse(another.records[0].response.text);
+    assert.equal(reused.status,'ACCEPTED');
+    assert.deepEqual(JSON.parse(fs.readFileSync(reused.result.artifacts[0].path,'utf8')),{lineCount:3,longestLine:5});
+    assert.notEqual(reused.resume.id,result.resume.id);
+    assert.equal(repairs,1);
+
+    const badOutput=path.join(temporary,'should-not-exist.json');
+    const invalid=createNativeService({
+      getConfig,storageRoot,planner:async()=>({kind:'work',job:{kind:'workflow',source:'upload:1',output:badOutput,steps:['lines.measure']}}),
+      recoverPlanner:async()=>({kind:'work',job:{kind:'workflow',source:'upload:1',output:badOutput,steps:['unknown.operation']}}),
+    });
+    const blocked=setup(false,invalid.handle,async()=>[{title:'notes.txt',pageContent:'unchanged'}]);
+    await blocked.call('Inspect notes.');
+    assert.deepEqual(blocked.calls,['agent','provider']);
+    assert.equal(fs.existsSync(badOutput),false);
+  } finally {fs.rmSync(temporary,{recursive:true,force:true});}
+});
+
+test('ordinary chat sends two SubRip cues through real installed FFprobe and verifies timing', {
+  skip: !process.env.MYAI2_TEST_FFPROBE,
+},async()=>{
+  const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'myai2-subtitle-'));
+  try {
+    const {createNativeService}=require('./native-service.cjs');
+    const subtitle='1\r\n00:00:00,125 --> 00:00:01,250\r\n一行目\r\n\r\n2\r\n00:00:02,500 --> 00:00:04,000\r\nSecond cue\r\n';
+    const service=createNativeService({
+      storageRoot:path.join(temporary,'state'),
+      getConfig:()=>({enabled:true,userIds:[9],allowedRoots:[temporary],software:{ffprobe:process.env.MYAI2_TEST_FFPROBE},
+        goals:{ids:{project:41,longTerm:17,major:32,medium:1},snapshot:'real-subtitle'}}),
+      planner:async()=>({kind:'chat'}),
+      recoverPlanner:async()=>{throw Error('Valid chat should not invoke repair');},
+    });
+    const chat=setup(false,service.handle,async()=>[{title:'demo.srt',pageContent:subtitle}]);
+    await chat.call('Hello.');
+    assert.deepEqual(chat.calls,['agent','provider']);
+    const worker=createNativeService({
+      storageRoot:path.join(temporary,'state'),
+      getConfig:()=>({enabled:true,userIds:[9],allowedRoots:[temporary],software:{ffprobe:process.env.MYAI2_TEST_FFPROBE},
+        goals:{ids:{project:41,longTerm:17,major:32,medium:1},snapshot:'real-subtitle'}}),
+      planner:async({workspaceSources,workflowOperations})=>{
+        assert.ok(workflowOperations.some(s=>s.id==='subtitles.inspect'));
+        return {kind:'work',job:{kind:'workflow',source:workspaceSources[0].id,steps:['text.normalize','subtitles.inspect']}};
+      },
+      recoverPlanner:async()=>{throw Error('Valid plan should not invoke repair');},
+    });
+    const run=setup(false,worker.handle,async()=>[{title:'demo.srt',pageContent:subtitle}]);
+    await run.call('Read the attached subtitle file and save a report of the two cue timings.');
+    const result=JSON.parse(run.records[0].response.text);
+    assert.equal(result.status,'ACCEPTED',JSON.stringify(result));
+    const artifact=result.result.artifacts[0];
+    const report=JSON.parse(fs.readFileSync(artifact.path,'utf8'));
+    assert.deepEqual(report,{codec:'subrip',cues:[{startMs:125,endMs:1250},{startMs:2500,endMs:4000}]});
+    console.log('Real FFprobe artifact',JSON.stringify({report,sha256:artifact.sha256,planningAttempts:result.evidence.planningAttempts,intentEvidence:result.result.intentEvidence.mode}));
+  } finally {fs.rmSync(temporary,{recursive:true,force:true});}
+});

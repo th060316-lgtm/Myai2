@@ -8,6 +8,8 @@ const asset=name=>import(pathToFileURL(path.join(ASSET_ROOT,name)).href);
 const {createHash, randomUUID} = require('node:crypto');
 const {acquireProcessLease}=require(fs.existsSync(path.join(__dirname,'process-lease.cjs'))?'./process-lease.cjs':'../process-lease.cjs');
 const {collectSources,sourcePreviews,bindSources,verifyBindings}=require('./native-uploads.cjs');
+const {createWorkflowCatalog,workflowSteps,compileWorkflow,describeWorkflow}=require('./native-workflow.cjs');
+const {resolvePlan}=require('./native-planner.cjs');
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function scopeKey(scope) {
   for (const k of ['workspaceId','threadId','userId']) {
@@ -21,7 +23,7 @@ function atomicWrite(file, value) {
   try { fs.writeFileSync(tmp, JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600}); fs.renameSync(tmp,file); }
   finally { if(fs.existsSync(tmp)) fs.unlinkSync(tmp); }
 }
-function createNativeService({getConfig,storageRoot,planner,getCapabilities,verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,loadExecutor=()=>asset('work-executor.mjs'),loadCorpus=()=>asset('corpus-core.mjs'),loadLearning=()=>asset('learning-core.mjs')}={}) {
+function createNativeService({getConfig,storageRoot,planner,recoverPlanner,getCapabilities,verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,loadExecutor=()=>asset('work-executor.mjs'),loadCorpus=()=>asset('corpus-core.mjs'),loadLearning=()=>asset('learning-core.mjs')}={}) {
   if(typeof getConfig!=='function'||!storageRoot) throw Error('Trusted host configuration and storageRoot required');
   const locks = new Set();
   async function handle(message,scope,{requestId=randomUUID(),signal,loadWorkspaceSources}={}) {
@@ -59,7 +61,14 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         return {allowed:!privatePath&&ctx?.snapshot===context.snapshot&&hash(ctx?.ids)===hash(context.ids),authorityChecked:true,reason:privatePath?'Private host state is outside work authority':'host goal snapshot'};
       };
       const capabilities={verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,...(getCapabilities?await getCapabilities({scope:{...scope},config,signal}):{})};
-      const makeExecutor=()=>createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:boundUploads.length?[...config.allowedRoots,uploadRoot]:config.allowedRoots,authorize,context,skills:capabilities.skills??[],accept:capabilities.accept,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
+      const catalog=createWorkflowCatalog({ffprobe:config.software?.ffprobe,extensions:capabilities.workflowSkills});
+      const makeExecutor=(job)=>{
+        const workflow=job?.kind==='workflow'?compileWorkflow(job,catalog):null;
+        return createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:boundUploads.length?[...config.allowedRoots,uploadRoot]:config.allowedRoots,authorize,context,
+          skills:[...(capabilities.skills??[]),...(workflow?.skills??[])],planner:workflow?.planner,
+          accept:workflow?async input=>await workflow.accept(input)&&(!capabilities.accept||await capabilities.accept(input)===true):capabilities.accept,
+          verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
+      };
       const previousRequest=state.requests?.find(r=>r.requestId===requestId);
       if(previousRequest){
         if(hash(state.goals)!==hash(config.goals)) throw Error('Goal snapshot changed; reconcile saved work before resume');
@@ -71,10 +80,16 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         try {uploads=collectSources(await loadWorkspaceSources());}
         catch(error) {workspaceSourceError=String(error.message);}
       }
-      let plan;
+      const recipes=state.workflowRecipes??[];
+      let plan,planningAttempts;
       // Only planner invocation may fall back. Host validation and execution errors
       // must not be hidden; no operation has been dispatched at this point.
-      try { plan=await planner({message,scope:{...scope},goals:config.goals,skills:makeExecutor().listSkills(),resources:config.resources??{},previous:state.lastJob&&{id:state.lastJob.id,kind:state.lastJob.job.kind},workspaceSources:sourcePreviews(uploads),signal}); }
+      try {
+        const args={message,scope:{...scope},goals:config.goals,skills:makeExecutor().listSkills(),
+          workflowOperations:describeWorkflow(catalog),recipes,resources:config.resources??{},
+          previous:state.lastJob&&{id:state.lastJob.id,kind:state.lastJob.job.kind},workspaceSources:sourcePreviews(uploads),signal};
+        ({plan,attempts:planningAttempts}=await resolvePlan(planner,recoverPlanner,args,catalog));
+      }
       catch(error) {
         // Diagnostics are local and best-effort; a failed diagnostic write must
         // never turn a planner outage into a failure of ordinary upstream chat.
@@ -102,6 +117,10 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         const intent=config.resources?.workIntents?.[hash(message)];
         if(workspaceSourceError&&[job.source,job.reference].some(value=>typeof value==='string'&&value.startsWith('upload:')))throw Error(workspaceSourceError);
         boundUploads=bindSources(job,uploads,uploadRoot);
+        if(job.output==null&&job.kind==='workflow') {
+          const kind=workflowSteps(job,catalog).at(-1).output;
+          job.output=path.resolve(config.allowedRoots[0],'myai2-work-'+id.slice(0,12)+(kind==='text'?'.txt':'.json'));
+        }
         if(job.output==null&&job.kind==='profile'&&boundUploads.length) {
           job.output=path.resolve(config.allowedRoots[0],'myai2-profile-'+id.slice(0,12)+'.json');
         }
@@ -109,13 +128,13 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{}),...(boundUploads.length?{uploads:boundUploads}:{})};
         // Save the conversation pointer before any executor effects.
         atomicWrite(stateFile,state);
-        result=await makeExecutor().run(job,{id,signal,originalGoal:message,intent});
+        result=await makeExecutor(job).run(job,{id,signal,originalGoal:message,intent});
         operation='work';
       } else if(plan.kind==='resume') {
         if(!state.lastJob) throw Error('No saved job in this conversation');
         boundUploads=state.lastJob.uploads??[];
         verifyBindings(boundUploads,uploadRoot);
-        result=await makeExecutor().run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent,userResumeRequestId:requestId}); operation='resume';
+        result=await makeExecutor(state.lastJob.job).run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent,userResumeRequestId:requestId}); operation='resume';
       } else if(plan.kind==='candidate') {
         const candidate=config.resources?.modelCandidates?.[plan.candidateId];
         if(!candidate||isPrivate(candidate)) throw Error('Unknown or private host model candidate');
@@ -146,6 +165,11 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         }
         operation='corpus';
       }
+      if(operation==='work'&&result.status==='ACCEPTED'&&state.lastJob.job.kind==='workflow') {
+        const steps=state.lastJob.job.steps;
+        const recipe={id:'recipe:'+hash(steps).slice(0,16),steps};
+        state.workflowRecipes=[...recipes.filter(item=>item.id!==recipe.id),recipe].slice(-32);
+      }
       if(boundUploads.length) {
         // The executor journal retains source results for replay and verification.
         // The chat transcript only needs public names and content digests.
@@ -154,7 +178,7 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
           return {id,route,result:source?{name:source.name,sha256:source.sha256,format:source.format}:value};
         })};
       }
-      const event={at:new Date().toISOString(),operation,inputDigest:hash(message),resultDigest:hash(result),status:result.status??'COMPUTED',requestId,scope:{...scope}};
+      const event={at:new Date().toISOString(),operation,planningAttempts,inputDigest:hash(message),resultDigest:hash(result),status:result.status??'COMPUTED',requestId,scope:{...scope}};
       state.turns.push(event); state.turns=state.turns.slice(-100);
       const {createExperienceStore}=await loadLearning();
       createExperienceStore({root:path.join(dir,'experience')}).record({kind:'execution',statement:operation+' returned '+event.status,scope:{...scope},provenance:{ref:'state:'+key+':'+requestId},evidence:[{kind:'execution_record',ref:event.resultDigest}]});

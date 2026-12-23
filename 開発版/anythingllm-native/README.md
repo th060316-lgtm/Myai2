@@ -168,3 +168,21 @@ probe to loopback and loads local weights without a download. Start it with
 `HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1` and set the test endpoint to
 `http://127.0.0.1:11445`. The probe calls the pinned chat handler using test
 boundaries for authenticated scope, parsed-file results and chat database writes.
+
+### Composable work
+
+The local planner can propose a workflow as a sequence of available operation
+IDs. The host checks input and output types before work starts and allows one
+repair for an invalid plan. Administrators can supply a local
+`fallbackPlannerModel` using the same fields as `model`. A workflow may reuse
+an accepted recipe from the same conversation. The host resolves and validates
+each operation again against the available catalog. Recipes store operation IDs,
+without source text, paths or artifacts.
+
+On hosts with FFprobe, the workflow catalog discovers it on the host PATH.
+The workspace can bind a particular installation with the trusted
+`software.ffprobe` absolute path. The operation feeds local SubRip text through
+stdin and uses a separate cue parser to verify every reported time. Configure
+`MYAI2_TEST_FFPROBE` to exercise the real binary in the overlay integration
+suite. A job without an independent intent verifier continues to report its
+intent-verification mode as `job-only`.

@@ -241,7 +241,7 @@ test('ordinary chat sends two SubRip cues through real installed FFprobe and ver
     const subtitle='1\r\n00:00:00,125 --> 00:00:01,250\r\n一行目\r\n\r\n2\r\n00:00:02,500 --> 00:00:04,000\r\nSecond cue\r\n';
     const service=createNativeService({
       storageRoot:path.join(temporary,'state'),
-      getConfig:()=>({enabled:true,userIds:[9],allowedRoots:[temporary],software:{ffprobe:process.env.MYAI2_TEST_FFPROBE},
+      getConfig:()=>({enabled:true,userIds:[9],allowedRoots:[temporary],
         goals:{ids:{project:41,longTerm:17,major:32,medium:1},snapshot:'real-subtitle'}}),
       planner:async()=>({kind:'chat'}),
       recoverPlanner:async()=>{throw Error('Valid chat should not invoke repair');},
@@ -251,7 +251,7 @@ test('ordinary chat sends two SubRip cues through real installed FFprobe and ver
     assert.deepEqual(chat.calls,['agent','provider']);
     const worker=createNativeService({
       storageRoot:path.join(temporary,'state'),
-      getConfig:()=>({enabled:true,userIds:[9],allowedRoots:[temporary],software:{ffprobe:process.env.MYAI2_TEST_FFPROBE},
+      getConfig:()=>({enabled:true,userIds:[9],allowedRoots:[temporary],
         goals:{ids:{project:41,longTerm:17,major:32,medium:1},snapshot:'real-subtitle'}}),
       planner:async({workspaceSources,workflowOperations})=>{
         assert.ok(workflowOperations.some(s=>s.id==='subtitles.inspect'));
@@ -259,13 +259,21 @@ test('ordinary chat sends two SubRip cues through real installed FFprobe and ver
       },
       recoverPlanner:async()=>{throw Error('Valid plan should not invoke repair');},
     });
-    const run=setup(false,worker.handle,async()=>[{title:'demo.srt',pageContent:subtitle}]);
+    const run=setup(false,(message,scope,options)=>worker.handle(message,scope,{...options,requestId:'subtitle-valid'}),
+      async()=>[{title:'demo.srt',pageContent:subtitle}]);
     await run.call('Read the attached subtitle file and save a report of the two cue timings.');
     const result=JSON.parse(run.records[0].response.text);
     assert.equal(result.status,'ACCEPTED',JSON.stringify(result));
     const artifact=result.result.artifacts[0];
     const report=JSON.parse(fs.readFileSync(artifact.path,'utf8'));
     assert.deepEqual(report,{codec:'subrip',cues:[{startMs:125,endMs:1250},{startMs:2500,endMs:4000}]});
-    console.log('Real FFprobe artifact',JSON.stringify({report,sha256:artifact.sha256,planningAttempts:result.evidence.planningAttempts,intentEvidence:result.result.intentEvidence.mode}));
+    const rejected=setup(false,(message,scope,options)=>worker.handle(message,scope,{...options,requestId:'subtitle-invalid'}),
+      async()=>[{title:'invalid.srt',pageContent:subtitle.replace(/^1\r\n/,'bad-index\r\n')}]);
+    await rejected.call('Inspect the new subtitle.');
+    const invalid=JSON.parse(rejected.records[0].response.text);
+    assert.equal(invalid.status,'BLOCKED');
+    assert.deepEqual(invalid.result.artifacts,[]);
+    console.log('Real FFprobe artifact',JSON.stringify({report,sha256:artifact.sha256,planningAttempts:result.evidence.planningAttempts,
+      intentEvidence:result.result.intentEvidence.mode,invalidCueArtifactCount:invalid.result.artifacts.length}));
   } finally {fs.rmSync(temporary,{recursive:true,force:true});}
 });

@@ -23,7 +23,8 @@
     },
     "sha256": "be51ecd65b03b96446e8857fa0b5ec2ac4791d83515c9e7978fe4ec6bade8292",
     "planningAttempts": 1,
-    "intentEvidence": "job-only"
+    "intentEvidence": "job-only",
+    "invalidCueArtifactCount": 0
   },
   "tests": {
     "pass": 69,
@@ -32,5 +33,6 @@
     "skippedCase": "Separate CPU actual-model trial",
     "modelBackendFixtureChecks": 53
   },
-  "scope": "Actual patched chat handler, work executor, FFprobe process and saved artifact. Authentication context, document lookup, chat persistence and planning are test boundaries."
+  "scope": "Actual patched chat handler, work executor, FFprobe process and saved artifact. Authentication context, document lookup, chat persistence and planning are test boundaries.",
+  "softwareDiscovery": "Detected FFprobe on host PATH with no workspace executable setting in this run."
 }

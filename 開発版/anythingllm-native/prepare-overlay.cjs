@@ -14,7 +14,11 @@ const HOOK=`
   try {
     myai2 = await handleMyai2Chat(message, {
       workspaceId: workspace.id, threadId: thread?.id ?? null, userId: user?.id ?? null,
-    }, { requestId: uuid, signal: myai2Abort.signal });
+    }, {
+      requestId: uuid, signal: myai2Abort.signal,
+      ...(user?.id ? { loadWorkspaceSources: () =>
+        WorkspaceParsedFiles.getContextFiles(workspace, thread || null, user) } : {}),
+    });
   } finally {
     response.removeListener?.("close", myai2OnClose);
   }
@@ -62,7 +66,7 @@ function prepare(sourceRoot,outputRoot,assetRoot=path.join(__dirname,'..'),depen
     }
     files.push([destination,bytes]);
   };
-  for(const name of ['native-runtime.cjs','native-service.cjs','native-host.cjs']) add(name,path.join(__dirname,name));
+  for(const name of ['native-runtime.cjs','native-service.cjs','native-host.cjs','native-uploads.cjs']) add(name,path.join(__dirname,name));
   add('process-lease.cjs',path.join(assetRoot,'process-lease.cjs'));
   // Include source modules (not tests/fixtures/MCP entry points) through their local import closure.
   const roots={...Object.fromEntries(['work-executor.mjs'].map(n=>[n,dependencies.executionRoot??assetRoot])),...Object.fromEntries(['corpus-core.mjs','document-core.mjs'].map(n=>[n,dependencies.documentRoot??assetRoot]))};

@@ -46,7 +46,7 @@ function parseDelimited(text, delimiter=',') {
  const headers=rows.shift();if(!headers?.length||headers.some(h=>!h.trim())||new Set(headers).size!==headers.length)throw Error('Invalid delimited headers');
  return rows.filter(r=>r.some(x=>x!=='')).map(r=>{if(r.length!==headers.length)throw Error('Delimited column mismatch');return Object.fromEntries(headers.map((h,i)=>[h,r[i]]));});
 }
-const builtInKinds=new Set(['aggregate','reconcile','edit']);
+const builtInKinds=new Set(['aggregate','reconcile','edit','profile']);
 function kindOf(job) {
  if(job.kind)return job.kind;
  if(/集計|aggregate|group|sum|合計/i.test(job.goal))return 'aggregate';
@@ -111,6 +111,37 @@ function expectedEdit(text,edits) {
  for(const e of spans.reverse())chars.splice(e.start,e.end-e.start,...e.replacement);
  return chars.join('');
 }
+const profileType=value=>{
+ if(typeof value==='string'&&value.trim()&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim())&&Number.isFinite(Number(value)))return 'numericText';
+ return Array.isArray(value)?'array':typeof value;
+};
+function profileRows(rows){
+ if(!Array.isArray(rows)||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)))throw Error('Profile requires a table of records');
+ return rows;
+}
+const isPresent=value=>value!=null&&value!=='';
+function buildProfile(input){
+ const rows=profileRows(input),stats=new Map();
+ for(const row of rows) for(const [name,value] of Object.entries(row)){
+  if(!stats.has(name))stats.set(name,{present:0,types:new Set()});
+  if(isPresent(value)){
+   const column=stats.get(name);
+   column.present++;
+   column.types.add(profileType(value));
+  }
+ }
+ return {rowCount:rows.length,columns:[...stats.keys()].sort().map(name=>{
+  const {present,types}=stats.get(name);
+  return {name,present,missing:rows.length-present,types:[...types].sort()};
+ })};
+}
+function expectedProfile(input){
+ const rows=profileRows(input),names=[...new Set(rows.flatMap(Object.keys))].sort();
+ return {rowCount:rows.length,columns:names.map(name=>{
+  const values=rows.filter(row=>Object.hasOwn(row,name)).map(row=>row[name]).filter(isPresent);
+  return {name,present:values.length,missing:rows.length-values.length,types:[...new Set(values.map(profileType))].sort()};
+ })};
+}
 function defaultPlan(job) {
  const kind=kindOf(job),steps=[{id:'source',routes:[{skill:'source.read',input:{path:job.source,format:job.format}}]}];
  if(kind==='reconcile')steps.push({id:'reference',routes:[{skill:'source.read',input:{path:job.reference,format:job.referenceFormat}}]});
@@ -138,6 +169,7 @@ export function createWorkExecutor(host={}) {
  async function expectedForJob(job) {
   const kind=kindOf(job);await authorize('work.source.read',{path:job.source});const source=readSource({path:job.source,format:job.format});
   if(kind==='aggregate')return expectedAggregate(source.data,job);
+  if(kind==='profile')return expectedProfile(source.data);
   if(kind==='edit')return expectedEdit(source.data,job.edits);
   if(kind==='reconcile'){await authorize('work.source.read',{path:job.reference});return expectedReconcile(source.data,readSource({path:job.reference,format:job.referenceFormat}).data,job);}
   throw Error('Custom job requires trusted host.accept');
@@ -162,6 +194,7 @@ export function createWorkExecutor(host={}) {
  },verify:({input,result})=>independentVerify(result,expectedAggregate(input.source.data,input.job)).pass});
  add({idempotent:true,id:'reconcile.transform',execute:({source,reference,job})=>execute({goal:job.goal,rows:source.data,referenceRows:reference.data,expected:expectedReconcile(source.data,reference.data,job)},{action:'record_reconcile',keyField:job.keyField,compareFields:job.compareFields,reason:job.goal,goalContribution:job.goal}).result,
  verify:({input,result})=>{const expected=expectedReconcile(input.source.data,input.reference.data,input.job);return isDeepStrictEqual({...result,changed:[...result.changed].sort(compareChange)},expected);}});
+ add({idempotent:true,id:'profile.transform',execute:({source})=>buildProfile(source.data),verify:({input,result})=>independentVerify(result,expectedProfile(input.source.data)).pass});
  add({idempotent:true,id:'edit.transform',execute:({source,job})=>applyEdits(source.data,job.edits).text,verify:({input,result})=>result===expectedEdit(input.source.data,input.job.edits)});
  add({idempotent:true,id:'artifact.publish',execute:async ({value,path:p,kind},{job,intent,originalGoal,results})=>{
   const task=intent??job,builtIn=builtInKinds.has(kindOf(job));

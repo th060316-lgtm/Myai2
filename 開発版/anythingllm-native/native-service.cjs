@@ -7,6 +7,7 @@ const ASSET_ROOT=fs.existsSync(path.join(__dirname,'core.mjs'))?__dirname:path.j
 const asset=name=>import(pathToFileURL(path.join(ASSET_ROOT,name)).href);
 const {createHash, randomUUID} = require('node:crypto');
 const {acquireProcessLease}=require(fs.existsSync(path.join(__dirname,'process-lease.cjs'))?'./process-lease.cjs':'../process-lease.cjs');
+const {collectSources,sourcePreviews,bindSources,verifyBindings}=require('./native-uploads.cjs');
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 function scopeKey(scope) {
   for (const k of ['workspaceId','threadId','userId']) {
@@ -23,7 +24,7 @@ function atomicWrite(file, value) {
 function createNativeService({getConfig,storageRoot,planner,getCapabilities,verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,loadExecutor=()=>asset('work-executor.mjs'),loadCorpus=()=>asset('corpus-core.mjs'),loadLearning=()=>asset('learning-core.mjs')}={}) {
   if(typeof getConfig!=='function'||!storageRoot) throw Error('Trusted host configuration and storageRoot required');
   const locks = new Set();
-  async function handle(message,scope,{requestId=randomUUID(),signal}={}) {
+  async function handle(message,scope,{requestId=randomUUID(),signal,loadWorkspaceSources}={}) {
     if(typeof message!=='string'||message.startsWith('/')||/^@agent\b/i.test(message)) return null;
     let config;
     try { config=await getConfig(scope); } catch { return null; }
@@ -47,22 +48,33 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
       const {createWorkExecutor}=await loadExecutor();
       const {pathBoundaryCheck}=await asset('core.mjs');
       const isPrivate=p=>typeof p==='string'&&(pathBoundaryCheck(p,[storageRoot]).ok||(config.privatePaths??[]).some(privateRoot=>pathBoundaryCheck(p,[privateRoot]).ok));
-      const authorize=({input,context:ctx})=>{
-        const privatePath=[input?.path,input?.job?.source,input?.job?.reference,input?.job?.output].some(isPrivate);
+      const uploadRoot=path.join(dir,'uploads');
+      let boundUploads=[];
+      const isBoundUpload=p=>typeof p==='string'&&boundUploads.some(upload=>upload.file===p);
+      const authorize=({operationId,input,context:ctx})=>{
+        const checkingSource=operationId==='work.source.read';
+        const privatePath=(isPrivate(input?.path)&&!(checkingSource&&isBoundUpload(input.path)))
+          ||[input?.job?.source,input?.job?.reference].some(p=>isPrivate(p)&&!isBoundUpload(p))
+          ||isPrivate(input?.job?.output);
         return {allowed:!privatePath&&ctx?.snapshot===context.snapshot&&hash(ctx?.ids)===hash(context.ids),authorityChecked:true,reason:privatePath?'Private host state is outside work authority':'host goal snapshot'};
       };
       const capabilities={verifyIntent,verifyArtifact,corpusReader,corpusVerifier,corpusReaderId,corpusVerifierId,...(getCapabilities?await getCapabilities({scope:{...scope},config,signal}):{})};
-      const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context,skills:capabilities.skills??[],accept:capabilities.accept,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
+      const makeExecutor=()=>createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:boundUploads.length?[...config.allowedRoots,uploadRoot]:config.allowedRoots,authorize,context,skills:capabilities.skills??[],accept:capabilities.accept,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
       const previousRequest=state.requests?.find(r=>r.requestId===requestId);
       if(previousRequest){
         if(hash(state.goals)!==hash(config.goals)) throw Error('Goal snapshot changed; reconcile saved work before resume');
         if(previousRequest.inputDigest!==hash(message))throw Error('Request ID already belongs to a different message');
         return {...previousRequest.response,replayed:true};
       }
+      let uploads=new Map(), workspaceSourceError;
+      if(loadWorkspaceSources) {
+        try {uploads=collectSources(await loadWorkspaceSources());}
+        catch(error) {workspaceSourceError=String(error.message);}
+      }
       let plan;
       // Only planner invocation may fall back. Host validation and execution errors
       // must not be hidden; no operation has been dispatched at this point.
-      try { plan=await planner({message,scope:{...scope},goals:config.goals,skills:executor.listSkills(),resources:config.resources??{},previous:state.lastJob,signal}); }
+      try { plan=await planner({message,scope:{...scope},goals:config.goals,skills:makeExecutor().listSkills(),resources:config.resources??{},previous:state.lastJob&&{id:state.lastJob.id,kind:state.lastJob.job.kind},workspaceSources:sourcePreviews(uploads),signal}); }
       catch(error) {
         // Diagnostics are local and best-effort; a failed diagnostic write must
         // never turn a planner outage into a failure of ordinary upstream chat.
@@ -88,11 +100,19 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         const job={...plan.job,goal:message};
         const id=hash([key,requestId]);
         const intent=config.resources?.workIntents?.[hash(message)];
-        result=await executor.run(job,{id,signal,originalGoal:message,intent});
-        state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{})}; operation='work';
+        if(workspaceSourceError&&[job.source,job.reference].some(value=>typeof value==='string'&&value.startsWith('upload:')))throw Error(workspaceSourceError);
+        boundUploads=bindSources(job,uploads,uploadRoot);
+        if(typeof job.output!=='string'||!job.output.trim()) throw Error('Work output path required');
+        state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{}),...(boundUploads.length?{uploads:boundUploads}:{})};
+        // Save the conversation pointer before any executor effects.
+        atomicWrite(stateFile,state);
+        result=await makeExecutor().run(job,{id,signal,originalGoal:message,intent});
+        operation='work';
       } else if(plan.kind==='resume') {
         if(!state.lastJob) throw Error('No saved job in this conversation');
-        result=await executor.run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent,userResumeRequestId:requestId}); operation='resume';
+        boundUploads=state.lastJob.uploads??[];
+        verifyBindings(boundUploads,uploadRoot);
+        result=await makeExecutor().run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent,userResumeRequestId:requestId}); operation='resume';
       } else if(plan.kind==='candidate') {
         const candidate=config.resources?.modelCandidates?.[plan.candidateId];
         if(!candidate||isPrivate(candidate)) throw Error('Unknown or private host model candidate');
@@ -122,6 +142,14 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
           result=queryCorpus(index,plan.query??{});
         }
         operation='corpus';
+      }
+      if(boundUploads.length) {
+        // The executor journal retains source results for replay and verification.
+        // The chat transcript only needs public names and content digests.
+        result={...result,plan:undefined,completed:result.completed?.map(({id,route,result:value})=>{
+          const source=boundUploads.find(upload=>upload.file===value?.path);
+          return {id,route,result:source?{name:source.name,sha256:source.sha256,format:source.format}:value};
+        })};
       }
       const event={at:new Date().toISOString(),operation,inputDigest:hash(message),resultDigest:hash(result),status:result.status??'COMPUTED',requestId,scope:{...scope}};
       state.turns.push(event); state.turns=state.turns.slice(-100);

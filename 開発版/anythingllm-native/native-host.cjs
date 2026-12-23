@@ -87,10 +87,14 @@ async function planLocal({message,scope,goals,skills,workflowOperations,recipes,
   const structured=model.structuredPlanning===true&&(!transportFailed||!!config.fallbackPlannerModel);
   const responseSchema=structured?planSchema(choices,workflowOperations??[]):undefined;
   if(repairReason) {
-    const repairRules='Repair a command for the original goal. Do not fulfill the goal yourself. Emit one compact JSON command with only applicable fields. Do not copy context fields. '+rules[1]+' '+rules[2]+' '+rules[3];
-    const sources=workspaceSources?.map(({id,name,format})=>({id,name,format}));
+    const repairRules=[
+      'Repair an executor command. Every command must have a top-level kind. A work command uses {"kind":"work","job":{"kind":"<operation>","source":"<source ID>"}}. Do not answer the request yourself.',
+      ...rules.slice(1,4),
+      'Use recipeId only for a recipe explicitly listed in the context.'
+    ].join(' ');
+    const sources=workspaceSources?.map(({id,name,format,preview})=>({id,name,format,preview:preview?.slice(0,160)}));
     return runLocalJSON(model,repairRules,{request:message,rejectedFor:repairReason,
-      choices,sources,resources,previous,workflowOperations,recipes},signal,{responseSchema});
+      choices,sources,resources,previous,workflowOperations,...(recipes?.length?{recipes}:{})},signal,{responseSchema});
   }
   return runLocalJSON(model,rules.join(' ')+' Schema: '+JSON.stringify(schema),
     {goal:message,goals,skills,workflowOperations,recipes,resources,previous,workspaceSources},signal,{responseSchema});

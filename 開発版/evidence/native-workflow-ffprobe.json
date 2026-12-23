@@ -34,5 +34,11 @@
     "modelBackendFixtureChecks": 53
   },
   "scope": "Actual patched chat handler, work executor, FFprobe process and saved artifact. Authentication context, document lookup, chat persistence and planning are test boundaries.",
-  "softwareDiscovery": "Detected FFprobe on host PATH with no workspace executable setting in this run."
+  "softwareDiscovery": "Detected FFprobe on host PATH with no workspace executable setting in this run.",
+  "installation": {
+    "realPath": "/usr/bin/ffprobe",
+    "sha256": "026397cbb06826b42acfaf121526b77b4b08645ef4dd394a43ac0d0b8233f5b1",
+    "licenseSelfReport": "GNU GPL version 2 or later (ffprobe -L)",
+    "packageOwner": "Not identified by dpkg-query"
+  }
 }

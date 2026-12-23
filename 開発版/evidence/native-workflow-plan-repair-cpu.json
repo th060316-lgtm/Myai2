@@ -28,5 +28,33 @@
   "result": "Both completions reached the output limit and were incomplete JSON. The service dispatched no work and returned control to the ordinary chat provider path. The test provider deliberately aborts. Real model workflow and resume did not run.",
   "artifact": false,
   "resumeReached": false,
-  "structuredModeTested": false
+  "structuredModeTested": false,
+  "isolatedRepairTrials": [
+    {
+      "revision": "e6e979c9add336c14b7fe73076ef8479dfcac74b",
+      "case": "Compact recovery focused on work context",
+      "maxNewTokens": 48,
+      "modelOutput": "```json\n{\n  \"recipeId\": \"profile_parts_csv_table\"\n}\n```",
+      "promptTokens": 207,
+      "completionTokens": 18,
+      "stop": "eos",
+      "elapsedMs": 29707,
+      "status": "REJECTED",
+      "reason": "Expected a supported top-level plan kind",
+      "scope": "Direct planner recovery call; no artifact was dispatched"
+    },
+    {
+      "revision": "Final revision of this PR",
+      "case": "Compact recovery stating required command fields and hiding absent recipes",
+      "maxNewTokens": 48,
+      "modelOutput": "work",
+      "promptTokens": 232,
+      "completionTokens": 2,
+      "stop": "eos",
+      "elapsedMs": 9815,
+      "status": "REJECTED",
+      "reason": "Unexpected token 'w', \"work\" is not valid JSON",
+      "scope": "Direct planner recovery call; no artifact was dispatched"
+    }
+  ]
 }

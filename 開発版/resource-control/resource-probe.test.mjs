@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import {probeCpuRam, probeGpu, probeStorage, probeModels, takeSnapshot} from './resource-probe.mjs';
 import {kvBytesPerToken, weightBytes, splitWeights, jobDemand} from './demand-model.mjs';
 
-test('CPU/RAM probe measured, non-negative', () => {
-  const r = probeCpuRam();
+test('CPU/RAM probe measured, non-negative', async () => {
+  const r = await probeCpuRam();
   assert.equal(r.measured, true);
   assert.ok(r.totalRamBytes > 0);
   assert.ok(r.freeRamBytes >= 0 && r.freeRamBytes <= r.totalRamBytes);
   assert.ok(r.cpuCount >= 1);
 });
 
-test('GPU probe: unavailable => null + reason, never fabricated', () => {
-  const g = probeGpu();
+test('GPU probe: unavailable => null + reason, never fabricated', async () => {
+  const g = await probeGpu();
   if (!g.measured) {
     assert.ok(g.unavailableReason, 'unavailable reason recorded');
     assert.equal(g.gpus.length, 0);
@@ -25,8 +25,8 @@ test('GPU probe: unavailable => null + reason, never fabricated', () => {
   }
 });
 
-test('storage probe: capacity present or explicit error', () => {
-  const s = probeStorage();
+test('storage probe: capacity present or explicit error', async () => {
+  const s = await probeStorage();
   assert.equal(s.measured, true);
   assert.ok(Array.isArray(s.volumes));
   for (const v of s.volumes) {

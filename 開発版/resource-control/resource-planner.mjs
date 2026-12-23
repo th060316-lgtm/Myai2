@@ -54,7 +54,7 @@ export function demandForTask(task, observed) {
       ramBytes: w.bytes + ws.bytes + kvTotal, // KV is needed during execution even if released afterwards
       vramBytes: gpuReserve,
       ssdBytes: m.writeNewModel === true ? w.bytes : 0,
-      gpuId:m.preferGpu ? String(m.gpuId??0) : null,
+      gpuId:m.preferGpu&&m.gpuId!=null ? String(m.gpuId) : null,
       volumePath:m.outputVolume??null,
       cpuCores:Math.max(1,task.cpuCores??1),
       timeEstimateMs: time.totalMsEstimate, timeBasis: time.basis,
@@ -119,7 +119,11 @@ export function plan(snapshot, tasks, opts = {}) {
     const demandSsd  = conservative ? Math.ceil(d.ssdBytes * 1.15) : d.ssdBytes;
 
     // Check budgets. Unknown budget (null) blocks only if demand > 0 in that resource.
-    const selectedGpu=d.gpuId??(Object.keys(budgets.gpuFreeById).length===1?Object.keys(budgets.gpuFreeById)[0]:null);
+    const availableGpu=Object.entries(budgets.gpuFreeById)
+      .map(([id,free])=>({id,remaining:Math.floor(free*safetyMargin)-(usedGpu[id]??0)}))
+      .filter(gpu=>gpu.remaining>=demandVram&& !inFlight.some(j=>j.heavy&&j.gpuId===gpu.id))
+      .sort((a,b)=>a.remaining-b.remaining||a.id.localeCompare(b.id));
+    const selectedGpu=d.gpuId??(demandVram>0?availableGpu[0]?.id??null:null);
     const gpuBudget=selectedGpu!=null?budgets.gpuFreeById[selectedGpu]:null;
     const volumeBudget=d.volumePath!=null?budgets.storageFreeByPath[d.volumePath]:budgets.ssdFreeBytes;
     const vramOk = demandVram===0 || (gpuBudget!=null && ((usedGpu[selectedGpu]??0)+demandVram)<=Math.floor(gpuBudget*safetyMargin));
@@ -130,7 +134,8 @@ export function plan(snapshot, tasks, opts = {}) {
 
     // Concurrency: max parallel jobs (host-set) and per-kind conflict
     const maxParallel = opts.maxParallel ?? 3;
-    const sameResourceHeavy = inFlight.some(j => (t.kind==='model_chat' && j.kind==='model_chat') || (t.kind==='media_render' && j.kind==='media_render'));
+    const heavy = t.kind==='model_chat'||t.kind==='media_render';
+    const sameResourceHeavy = heavy&&inFlight.some(j=>j.heavy&&j.gpuId===selectedGpu);
     const parallelOk = inFlight.length < maxParallel && !sameResourceHeavy;
 
     if (ramOk && vramOk && ssdOk && parallelOk && cpuOk && commitOk) {
@@ -143,7 +148,7 @@ export function plan(snapshot, tasks, opts = {}) {
         requiresHostApproval: d.requiresHostApproval, approvalRef: t.approvalRef ?? null,
         modelType: d.modelType ?? null, kvBytesPerToken: d.kvBytesPerToken ?? null
       });
-      usedRam += demandRam; usedVram += demandVram; usedSsd += demandSsd; inFlight.push(t);
+      usedRam += demandRam; usedVram += demandVram; usedSsd += demandSsd; inFlight.push({heavy,gpuId:selectedGpu});
       usedCpu+=d.cpuCores; if(selectedGpu!=null)usedGpu[selectedGpu]=(usedGpu[selectedGpu]??0)+demandVram;
       usedVolume[d.volumePath??'single']=(usedVolume[d.volumePath??'single']??0)+demandSsd;
     } else {

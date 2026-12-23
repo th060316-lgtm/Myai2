@@ -92,3 +92,16 @@ test('sensitivity: safety margin changes admission boundary', () => {
   assert.equal(p25.effectiveBudgets.safetyMarginFactor, 0.25);
   assert.ok(p25.effectiveBudgets.ram <= p85.effectiveBudgets.ram);
 });
+
+test('unbound jobs can use separate GPUs and a missing explicit GPU stays deferred',()=>{
+ const snapshot=snap({ramFree:48*GB});
+ snapshot.gpu.gpus=[
+  {index:2,totalVramMiB:8192,freeVramMiB:8192,usedVramMiB:0},
+  {index:7,totalVramMiB:12288,freeVramMiB:12288,usedVramMiB:0}
+ ];
+ const jobs=[1,2,3].map(id=>({id,kind:'model_chat',priority:4-id,
+   model:model({preferGpu:true,gpuCapBytes:4*GB,...(id===3?{gpuId:99}:{})})}));
+ const result=plan(snapshot,jobs);
+ assert.deepEqual(result.decisions.admitted.map(a=>a.reservation.gpuId),['2','7']);
+ assert.ok(result.decisions.deferred.find(d=>d.id===3)?.reasons.includes('VRAM_INSUFFICIENT_OR_UNKNOWN'));
+});

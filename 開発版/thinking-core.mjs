@@ -1,6 +1,6 @@
 import { reconcileGuide } from "./reconcile-core.mjs";
 import { columnGuide, diagnosePlan } from "./language-core.mjs";
-import {getParent,checkProjectDeclaration} from "./goal-hierarchy.mjs";
+import {getParent,checkProjectDeclaration,resolveProjectVision} from "./goal-hierarchy.mjs";
 export {getParent};
 
 export function validTask(task){
@@ -14,6 +14,8 @@ export function collect(api,list,major,medium){
   const p=getParent(lt.body,"Parent-Project"), project=api("issues/"+p);
   checkProjectDeclaration(pr.body,p);
   if(p===l||p===major||l===major||project.pull_request||project.state!=="open"||project.number!==p)throw Error("Invalid Project");
+  const vision=resolveProjectVision(project,api,list,[l,major]);
+  if(vision&&vision.state!=="open")throw Error("Vision is not open");
   const linked=list("issues/"+p+"/sub_issues").some(x=>x.number===l);
   const active=list("issues/"+major+"/comments").filter(x=>(medium===undefined||x.id===medium)&&/^## Medium:/m.test(x.body)&&/^Status: ACTIVE[ \t]*$/m.test(x.body)&&x.body.includes("```myai-task"));
   if(active.length!==1)throw Error("Expected one active executable Medium for this scenario");
@@ -23,12 +25,12 @@ export function collect(api,list,major,medium){
   if(matches.length!==1)throw Error("Expected one task contract");
   const task=JSON.parse(matches[0][1]);
   if(!validTask(task))throw Error("Invalid task");
-  return {ids:{project:p,longTerm:l,major,medium:m.id},linked,head:pr.head.sha,source:{project:project.body,longTerm:lt.body,major:pr.body,medium:m.body},task};
+  return {ids:{...(vision?{vision:vision.number}:{}),project:p,longTerm:l,major,medium:m.id},linked,head:pr.head.sha,source:{...(vision?{vision:vision.body}:{}),project:project.body,longTerm:lt.body,major:pr.body,medium:m.body},task};
 }
 
 export function publicContext(s,hash){
  if(s.task.kind==='capability')return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),...s.source,task:{goal:s.task.goal,kind:s.task.kind,operations:s.task.operations},availableActions:s.task.operations.map(action=>({action}))};
-  return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),project:s.source.project,longTerm:s.source.longTerm,major:s.source.major,medium:s.source.medium.replace(/```myai-task[ \t]*\r?\n[\s\S]*?\r?\n```/g,"[Task contract: expected result retained by verifier]"),task:{goal:s.task.goal,rows:s.task.rows,columns:columnGuide(s.task.rows),...(Array.isArray(s.task.referenceRows)?{referenceRows:s.task.referenceRows,reconcile:reconcileGuide(s.task.rows,s.task.referenceRows)}:{})},availableActions:[{action:"group_sum",description:"Sum a numeric field grouped by a text field"},{action:"group_count",description:"Count rows grouped by a text field"},...(Array.isArray(s.task.referenceRows)?[{action:"record_reconcile",description:"Compare observed rows with referenceRows using keyField and compareFields; missing, unexpected, changed"}]:[])]};
+  return {ids:s.ids,nativeParentVerified:s.linked,head:s.head,snapshot:hash(JSON.stringify(s)),...(s.source.vision?{vision:s.source.vision}:{}),project:s.source.project,longTerm:s.source.longTerm,major:s.source.major,medium:s.source.medium.replace(/```myai-task[ \t]*\r?\n[\s\S]*?\r?\n```/g,"[Task contract: expected result retained by verifier]"),task:{goal:s.task.goal,rows:s.task.rows,columns:columnGuide(s.task.rows),...(Array.isArray(s.task.referenceRows)?{referenceRows:s.task.referenceRows,reconcile:reconcileGuide(s.task.rows,s.task.referenceRows)}:{})},availableActions:[{action:"group_sum",description:"Sum a numeric field grouped by a text field"},{action:"group_count",description:"Count rows grouped by a text field"},...(Array.isArray(s.task.referenceRows)?[{action:"record_reconcile",description:"Compare observed rows with referenceRows using keyField and compareFields; missing, unexpected, changed"}]:[])]};
 }
 
 export function assess(s,candidates,execute){

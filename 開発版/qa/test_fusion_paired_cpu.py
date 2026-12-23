@@ -19,6 +19,10 @@ class ScoringTests(unittest.TestCase):
             ("17 or 18", "17", "number", (), (False, False)),
             ("Wednesday", "Wednesday", "choice", ("Friday", "Wednesday"), (True, True)),
             ("Friday or Wednesday", "Wednesday", "choice", ("Friday", "Wednesday"), (False, False)),
+            ("Closed on Friday and opens on Saturday.", "Saturday", "choice", ("Friday", "Saturday"), (False, True)),
+            ("Opens on Friday and opens on Saturday.", "Saturday", "choice", ("Friday", "Saturday"), (False, False)),
+            ('The letter "D" comes first alphabetically, followed by "K".', "D", "choice", ("D", "K"), (False, True)),
+            ("K comes first. D comes first.", "D", "choice", ("D", "K"), (False, False)),
             ("d", "D", "choice", ("D", "K"), (False, True)),
         )
         for output, expected, kind, choices, result in cases:

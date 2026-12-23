@@ -34,12 +34,19 @@ def score(text, expected, kind, choices=()):
             return format_ok, explicit == {expected}
         return format_ok, not explicit and numbers == {expected}
     format_ok = observed in choices
-    if len(expected) == 1 and re.fullmatch(r"[A-Za-z]", observed):
-        return format_ok, observed.casefold() == expected.casefold()
-    mentions = {choice for choice in choices if re.search(
-        r"\b" + re.escape(choice) + r"\b", observed,
-        flags=re.I if len(choice) > 1 else 0)}
-    return format_ok, mentions == {expected}
+    short = observed.strip(" \t\n.!?\"'")
+    if short.casefold() in {choice.casefold() for choice in choices}:
+        return format_ok, short.casefold() == expected.casefold()
+    choices_pattern = "|".join(re.escape(choice) for choice in choices)
+    if len(expected) == 1:
+        claims = re.findall(
+            r"\b(?:the letter\s+)?[\"']?(" + choices_pattern + r")[\"']?\s+(?:comes|is|appears|goes)\s+(?:alphabetically\s+)?first\b",
+            observed, flags=re.I)
+    else:
+        claims = re.findall(
+            r"\b(?:opens|is open|will open)\s+on\s+(" + choices_pattern + r")\b",
+            observed, flags=re.I)
+    return format_ok, {claim.casefold() for claim in claims} == {expected.casefold()}
 
 
 def stop_reason(tokens, eos_id, cap):
@@ -110,7 +117,7 @@ def evaluate(workdir, threads, cap):
                 previous_exact_5_case_run="Preserved separately, 0/5 for each checkpoint",
                 torch=torch.__version__, transformers=transformers.__version__, threads=threads,
                 weights_sha256=checks, max_new_tokens=cap, eos_token_id=eos, dtype="float32",
-                sample=False, summary=summary, cases=rows)
+                sample=False, scoring_revision="predicate-aware-v1", summary=summary, cases=rows)
 
 
 if __name__ == "__main__":

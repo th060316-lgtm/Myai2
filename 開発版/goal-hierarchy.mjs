@@ -26,7 +26,7 @@ export function majorParents(body){
 }
 export function getParent(body,label){
   if(label==="Parent-Long-term")return majorParents(body).longTerm;
-  if(!["Parent-Project","Parent-Major"].includes(label))throw Error("Unknown parent label");
+  if(!["Parent-Vision","Parent-Project","Parent-Major"].includes(label))throw Error("Unknown parent label");
   const candidates=lines(body).filter(l=>l.startsWith(label+":"));
   if(candidates.length!==1)throw Error("Exactly one "+label+" required");
   const match=new RegExp("^"+label+": #([1-9][0-9]*)[ \\t]*$").exec(candidates[0]);
@@ -35,4 +35,19 @@ export function getParent(body,label){
 export function checkProjectDeclaration(majorBody,project){
   const stated=majorParents(majorBody).project;
   if(stated!==null&&stated!==project)throw Error("Major Project declaration conflicts with Long-term parent");
+}
+
+export function resolveProjectVision(project, api, list, descendants = []) {
+  const declared = lines(project.body).some(line => /^Parent-Vision\s*:/i.test(line));
+  if (!declared) return null;
+  const number = getParent(project.body, "Parent-Vision");
+  if (number === project.number || descendants.includes(number)) throw Error("Vision cycle in goal hierarchy");
+  const vision = api("issues/" + number);
+  if (vision?.pull_request || vision?.number !== number || typeof vision.body !== "string") {
+    throw Error("Invalid Vision");
+  }
+  if (!list("issues/" + number + "/sub_issues").some(child => child.number === project.number)) {
+    throw Error("Unverified native Vision relationship");
+  }
+  return vision;
 }

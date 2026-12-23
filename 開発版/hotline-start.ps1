@@ -12,9 +12,8 @@ $key = $null
 try {
     if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'Hotline program missing' }
     $bytes = [IO.File]::ReadAllBytes($script)
-    $prefix = [Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)" + [char]0)
-    $actual = [Convert]::ToHexString([Security.Cryptography.SHA1]::HashData([byte[]]($prefix+$bytes))).ToLowerInvariant()
-    if ($actual -ne '710c9b5014282e4174203db7ab6c758bae9502f0') { throw 'Hotline program hash mismatch' }
+    $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    if ($actual -ne 'c36cf879f2c2add13b39ddb0eb249e5d53c91f58f29d39919c2bdfb4a0007bfa') { throw 'Hotline program hash mismatch' }
 
     Write-Host '1: ChatGPTからの依頼を受信（1件処理後終了）'
     Write-Host '2: AnythingLLMからChatGPTへ新規連絡'

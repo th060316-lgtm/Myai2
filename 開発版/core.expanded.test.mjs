@@ -9,7 +9,7 @@ import { createHostAuthorize, createOperationRegistry, defaultCapabilities } fro
 import { listCatalog, runCompositeChain, listCompositeChains, executeOne } from "./software-adapters.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import { join, parse } from "node:path";
 import { tmpdir } from "node:os";
 
 const sha256 = b => createHash("sha256").update(b).digest("hex");
@@ -54,6 +54,8 @@ ok("core ops >= 12", listCoreOperations().length >= 12, listCoreOperations().len
   ok("path outside denied", bc.ok === false);
   const inside = pathBoundaryCheck(join(tmpdir(), "x"), [tmpdir()]);
   ok("path inside allowed", inside.ok === true);
+  ok("filesystem root includes descendants", pathBoundaryCheck(tmpdir(), [parse(tmpdir()).root]).ok);
+  ok("sibling prefix is outside", !pathBoundaryCheck(join(tmpdir(),"sibling"), [join(tmpdir(),"sib")]).ok);
 }
 
 // 5. safe_write / safe_read / verify under host
@@ -90,6 +92,9 @@ ok("core ops >= 12", listCoreOperations().length >= 12, listCoreOperations().len
     host
   );
   ok("collision detected", col.pass === false);
+  const plan = {action:"safe_write",path:target,content:"replacement",reason:"replace test",overwrite:true};
+  ok("planner cannot authorize overwrite", execute({goal:"replace"},plan,host).pass === false);
+  ok("authorized overwrite saves new content", execute({goal:"replace",overwrite:true},plan,host).pass && readFileSync(target,"utf8") === "replacement");
 }
 
 // 6. ledger append + query (duplicates / incomplete)

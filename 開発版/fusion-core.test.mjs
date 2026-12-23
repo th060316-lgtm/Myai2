@@ -70,6 +70,19 @@ const t = (shape, dtype, data) => ({shape, dtype, data: Float64Array.from(data)}
  checks += 4;
 }
 
+// IEEE rounding and exponent carry at representable boundaries.
+{
+ const half = [1.999755859375, 3.99951171875, 1 + 2 ** -11, 2 ** -25, 65504, -0];
+ const bfloat = [1 + 2 ** -8, 1 + 3 * 2 ** -8, -1 - 3 * 2 ** -8];
+ const roundTrip = decodeSafetensors(encodeSafetensors({
+  h: t([half.length], "F16", half),
+  b: t([bfloat.length], "BF16", bfloat)
+ })).tensors;
+ assert.deepEqual([...roundTrip.h.data], [2, 4, 1, 0, 65504, -0]);
+ assert.deepEqual([...roundTrip.b.data], [1, 1 + 2 ** -6, -1 - 2 ** -6]);
+ checks += 2;
+}
+
 // ------------------------------------------------------------- quantization
 {
  const src = Float64Array.from([0.1,-0.2,0.3,-0.4,0.5,-0.6]);

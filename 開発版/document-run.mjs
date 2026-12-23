@@ -1,4 +1,5 @@
 import fs from "node:fs";import path from "node:path";import {createHash} from "node:crypto";
+import {pathToFileURL} from "node:url";
 import {splitText,coverage,verifyQuotes,decodeText,parseDocx,splitSemantic,buildIndex,extractConditions,extractCausal,detectContradictions,detectDuplicates,compareDocuments,applyEdits,qaOverDocument,buildResumeToken,validateResumeToken,sha256} from "./document-core.mjs";
 
 import {scanCorpus,queryCorpus,readCorpusWithModel,buildModelCorpusIndex} from "./corpus-core.mjs";
@@ -137,7 +138,7 @@ const SUBCOMMANDS=new Set(["ingest","compare","edit","qa","semantic","resume-che
 async function main(){
  const argv=process.argv.slice(2);
  const first=argv[0];
- if(SUBCOMMANDS.has(first)&&!fs.existsSync(first)){
+ if(SUBCOMMANDS.has(first)&&first!=="ingest"){
    if(first==="corpus"){
      const [manifestFile]=argv.slice(1);
      if(!manifestFile)throw new Error("Usage: node document-run.mjs corpus MANIFEST_JSON");
@@ -198,8 +199,8 @@ async function main(){
  }
  // Backward-compatible positional form:
  //   node document-run.mjs UTF8_FILE OUTPUT_DIR [MODEL NUM_CTX CHARS_PER_CHUNK]
- const [input,out,model,ctxArg,chunkArg]=argv;
- if(!input||!out)throw new Error("Usage: node document-run.mjs UTF8_FILE NEW_OR_EXISTING_OUTPUT_DIR [LOCAL_OLLAMA_MODEL NUM_CTX CHARS_PER_CHUNK]");
+ const [input,out,model,ctxArg,chunkArg]=first==="ingest"?argv.slice(1):argv;
+ if(!input||!out)throw new Error("Usage: node document-run.mjs [ingest] INPUT_FILE NEW_OR_EXISTING_OUTPUT_DIR [LOCAL_OLLAMA_MODEL NUM_CTX CHARS_PER_CHUNK]");
  const max=chunkArg?Number(chunkArg):8000,ctx=ctxArg?Number(ctxArg):8192;
  if(model){
   const response=await fetch("http://127.0.0.1:11434/api/tags",{redirect:"error",signal:AbortSignal.timeout(30000)});
@@ -211,6 +212,6 @@ async function main(){
  console.log(JSON.stringify(result,null,2));
  if(result.failedChunks)process.exitCode=2;
 }
-if(process.argv[1]&&import.meta.url.endsWith(path.basename(process.argv[1]))){
+if(process.argv[1]&&import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href){
  await main();
 }

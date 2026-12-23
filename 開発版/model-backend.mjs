@@ -356,7 +356,17 @@ export function createLocalModelRouter(host = {}) {
       };
     }
 
-    modelIdentity.resolvedModel = payload?.model ?? modelId;
+    const responseModel = payload?.model;
+    const canonical = value => typeof value === "string" && !value.split("/").at(-1).includes(":") ? value + ":latest" : value;
+    modelIdentity.resolvedModel = responseModel ?? null;
+    if (canonical(responseModel) !== canonical(modelId)) {
+      return {
+        status:"FAILED", message:null, error:"Backend response model mismatch", modelIdentity, settings,
+        measurements:{elapsedMs:Date.now()-started},
+        evidence:[...evidence,{kind:"host_verification",verdict:"MODEL_IDENTITY_MISMATCH"}],
+        unresolved:["The backend response did not identify the requested installed model."]
+      };
+    }
     modelIdentity.provenance = "local";
     modelIdentity.identityBasis = "backend-response";
     const promptTokens = payload?.prompt_eval_count ?? null;

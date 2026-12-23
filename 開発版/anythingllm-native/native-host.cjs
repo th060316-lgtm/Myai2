@@ -6,7 +6,14 @@ const {createNativeService}=require('./native-service.cjs');
 const {createNativeRuntime}=require('./native-runtime.cjs');
 const assetRoot=fs.existsSync(path.join(__dirname,'core.mjs'))?__dirname:path.join(__dirname,'..');
 let service;
-const explicitRuntime=createNativeRuntime({getPolicy:scope=>getConfig(scope)?.readOnlyOperations});
+const explicitRuntime=createNativeRuntime({getPolicy:scope=>{
+  const workspace=getConfig(scope);
+  const policy=workspace?.readOnlyOperations;
+  return {
+    enabled:policy?.enabled??workspace?.enabled??false,
+    userIds:policy?.userIds??workspace?.userIds??[]
+  };
+}});
 function getConfig(scope) {
   // This optional file is server-administrator configuration, never chat JSON.
   if(!process.env.MYAI2_NATIVE_CONFIG) return null;

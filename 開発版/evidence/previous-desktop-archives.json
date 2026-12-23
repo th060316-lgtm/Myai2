@@ -1,0 +1,35 @@
+{
+  "scope": "Verified inventory of existing local archives. Contents and redistribution rights pending review.",
+  "archives": [
+    {
+      "name": "Myai2-Desktop-Offline.zip",
+      "sha256": "32ea6a94900c7e60aff500c4dee5e57955ad142243c9d26dd31188efc5f375f7",
+      "bytes": 2152601,
+      "members": 98
+    },
+    {
+      "name": "Myai2_Desktop_Integrated_Candidate_20261218.zip",
+      "sha256": "0fc3b1db7ed3aba266a1d7ac5b7437a5ff08cf5fa4eddfff391ec851b43a446b",
+      "bytes": 706905,
+      "members": 83
+    },
+    {
+      "name": "Myai2_Desktop_P21_P38_Internal_Candidate_20261217.zip",
+      "sha256": "adef195c61da181305d8d8b9d1fbc08b3db657e29261e9c1b2210188d59a4d71",
+      "bytes": 1011021,
+      "members": 41
+    },
+    {
+      "name": "Myai2_Focus_x10_InstallerFix.zip",
+      "sha256": "0cecf2e7bd505b06be5078f6a13d836b35a93832d04233fec4752a2fe21dab87",
+      "bytes": 711691,
+      "members": 84
+    },
+    {
+      "name": "myai2-desktop-runtime(2).zip",
+      "sha256": "85a0cc0a64219f59724c067cc4b8f849dcc3b755138dda9540c1d19cdb776a04",
+      "bytes": 41265,
+      "members": 12
+    }
+  ]
+}

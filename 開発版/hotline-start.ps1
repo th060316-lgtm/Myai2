@@ -13,15 +13,16 @@ try {
     if (-not (Test-Path -LiteralPath $script -PathType Leaf)) { throw 'Hotline program missing' }
     $bytes = [IO.File]::ReadAllBytes($script)
     $actual = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
-    if ($actual -ne 'c36cf879f2c2add13b39ddb0eb249e5d53c91f58f29d39919c2bdfb4a0007bfa') { throw 'Hotline program hash mismatch' }
+    if ($actual -ne '215b4d938a3cc848df9b819720aa1c353cff3014de12fa38c1de9a5f7184255a') { throw 'Hotline program hash mismatch' }
 
     Write-Host '1: ChatGPTからの依頼を受信（1件処理後終了）'
     Write-Host '2: AnythingLLMからChatGPTへ新規連絡'
     Write-Host '3: ChatGPTからの成果を表示'
     Write-Host '4: 投稿失敗した送信を再開'
+    Write-Host '5: 保存候補と投稿先を確認してGitHubへ投稿'
     $choice = Read-Host '番号'
-    if ($choice -notin @('1','2','3','4')) { return }
-    $mode = if ($choice -eq '1') {'receive'} elseif ($choice -eq '3') {'read'} else {'send'}
+    if ($choice -notin @('1','2','3','4','5')) { return }
+    $mode = if ($choice -eq '1') {'receive'} elseif ($choice -eq '3') {'read'} elseif ($choice -eq '5') {'publish'} else {'send'}
     $data = @{repo=$cfg.repo;pr=$cfg.pr;gh=$cfg.gh;storage=$storage;base=$cfg.base;workspaceName=$cfg.workspaceName;mode=$mode;waitSeconds=600}
     if ($choice -eq '2') {
         $data.text = Read-Host 'AnythingLLMに渡す依頼'
@@ -34,7 +35,19 @@ try {
         $data.text = (Get-Content -LiteralPath $pending -Raw | ConvertFrom-Json).userText
         $data.newRequest = $false
     }
-    if ($mode -ne 'read') {
+    if ($mode -eq 'publish') {
+        Get-ChildItem -LiteralPath $storage -File | Where-Object Name -Match '^(outgoing|result-[1-9][0-9]*)\.json$' | Select-Object -ExpandProperty Name
+        $file = Read-Host '投稿する保存候補のファイル名'
+        if ($file -cnotmatch '^(outgoing|result-[1-9][0-9]*)\.json$') { throw '保存候補名が不正です' }
+        $candidate = [IO.File]::ReadAllBytes((Join-Path $storage $file))
+        $settings = [Text.UTF8Encoding]::new($false,$true)
+        Write-Host ('GitHub投稿先: ' + $cfg.repo + ' PR #' + $cfg.pr)
+        Write-Host ($settings.GetString($candidate))
+        if ((Read-Host 'この内容を指定先へ投稿する場合は publish と入力') -cne 'publish') { return }
+        $data.file = $file
+        $data.approvedPublication = @{repo=$cfg.repo;pr=$cfg.pr;sha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($candidate)).ToLowerInvariant()}
+    }
+    if ($mode -in @('send','receive')) {
         if (Test-Path -LiteralPath $encFile) {
             try {
                 $encrypted = [IO.File]::ReadAllText($encFile).Trim()
@@ -86,6 +99,11 @@ try {
     $psi.FileName = $node
     $psi.ArgumentList.Add($script)
     $psi.UseShellExecute = $false
+    foreach ($name in @($psi.Environment.Keys)) {
+        if ($name -notmatch '^(PATH|PATHEXT|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|XDG_CONFIG_HOME|SystemRoot|WINDIR|COMSPEC|LANG|LC_[A-Z_]+|TEMP|TMP|GH_CONFIG_DIR|GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)$') {
+            [void]$psi.Environment.Remove($name)
+        }
+    }
     $psi.RedirectStandardInput = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true

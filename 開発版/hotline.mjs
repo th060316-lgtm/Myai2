@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import {runQueue} from './hotline-queue.mjs';
+import {githubProcessEnv} from './relay-core.mjs';
 
 const PREFIX='## Myai2 hotline message (not a new Medium)\n';
 const actors=['chatgpt','anythingllm'];
@@ -46,14 +47,20 @@ if(process.argv.includes('--self-test')){selfTest();process.exit(0);}
 try{
  const cfg=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(readFileSync(0)));
  const {repo,pr,gh,storage,base,apiKey,workspaceName,mode,text}=cfg;
- if(!/^[-\w.]+\/[-\w.]+$/.test(repo)||!Number.isSafeInteger(pr)||pr<1||!existsSync(gh)||typeof storage!=='string'||!['receive','receive-batch','send','read'].includes(mode))throw Error('Invalid hotline configuration');
+ if(!/^[-\w.]+\/[-\w.]+$/.test(repo)||!Number.isSafeInteger(pr)||pr<1||!existsSync(gh)||typeof storage!=='string'||!['receive','receive-batch','send','read','publish'].includes(mode))throw Error('Invalid hotline configuration');
  mkdirSync(storage,{recursive:true});
- const api=(...args)=>JSON.parse(execFileSync(gh,['api',...args],{encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024,windowsHide:true,stdio:['ignore','pipe','pipe']}));
+ const call=(args,input)=>JSON.parse(execFileSync(gh,['api',...args],{
+  encoding:'utf8',timeout:60000,maxBuffer:32*1024*1024,windowsHide:true,
+  stdio:[input===undefined?'ignore':'pipe','pipe','pipe'],input,env:githubProcessEnv()
+ }));
+ const api=(...args)=>call(args);
  const owner=api('user').login,path='repos/'+repo;
+ const repository=api(path);
+ if(typeof repository.private!=='boolean')throw Error('Repository visibility could not be verified');
  if(api(path+'/pulls/'+pr).state!=='open')throw Error('PR is not open');
  const inbox=()=>api('--paginate','--slurp',path+'/issues/'+pr+'/comments').flat().map(c=>parse(c,owner)).filter(Boolean).sort((a,b)=>a.id-b.id);
  const get=()=>audit(inbox());
- function post(m){
+ function post(m,publicationApproved=false){
   if(!valid(m))throw Error('Invalid message');
   const all=inbox();audit(all);
   if(m.kind==='result'){
@@ -64,13 +71,23 @@ try{
   const same=x=>Object.keys(m).every(k=>x[k]===m[k]);
   if(matches.length>1||matches.some(x=>!same(x)))throw Error('Conflicting prior message');
   if(matches.length)return matches[0];
-  const raw=api(path+'/issues/'+pr+'/comments','-f','body='+PREFIX+JSON.stringify(m));
+  if(!repository.private&&!publicationApproved)throw Error('PUBLICATION_REVIEW_REQUIRED: candidate saved locally; review its exact contents before posting');
+  const raw=call([path+'/issues/'+pr+'/comments','--method','POST','--input','-'],JSON.stringify({body:PREFIX+JSON.stringify(m)}));
   const after=inbox();audit(after);const x=after.find(x=>x.id===raw.id&&same(x));if(!x)throw Error('GitHub readback failed');return x;
  }
  const url=x=>'https://github.com/'+repo+'/pull/'+pr+'#issuecomment-'+x.id;
  if(mode==='read'){
   const a=get(),sent=a.reqs.filter(q=>q.from==='anythingllm');
   for(const q of sent){const r=a.results.get(q.id);console.log(q.id,r?r.status:'PENDING',r?url(r):url(q));if(r)console.log(r.text);}
+  process.exit(0);
+ }
+ if(mode==='publish'){
+  if(!/^(?:outgoing|result-[1-9]\d*)\.json$/.test(cfg.file??''))throw Error('Invalid saved publication file');
+  const file=readFileSync(join(storage,cfg.file));
+  const approved=cfg.approvedPublication;
+  if(approved?.repo!==repo||approved?.pr!==pr||approved.sha256!==createHash('sha256').update(file).digest('hex'))throw Error('Reviewed content or destination changed');
+  const record=post(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(file)),true);
+  console.log('HOTLINE PUBLICATION RECORDED',url(record));
   process.exit(0);
  }
  if(!/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(base)||!goodText(apiKey))throw Error('Local API configuration required');

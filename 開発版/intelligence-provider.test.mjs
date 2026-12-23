@@ -287,7 +287,7 @@ let documentId = null;
 
 // -------------------------------------------------------- learning.reassess
 {
-  const p = createIntelligenceProvider(makeHost({allowTrustedOutcomeEvidence:true}));
+  const p = createIntelligenceProvider(makeHost({verifyOutcomeEvidence:({item,outcomes})=>item.ref==='run-1#latency'&&outcomes.observed.latency===99}));
   const request = {
     operationId:"learning.reassess",
     input:{

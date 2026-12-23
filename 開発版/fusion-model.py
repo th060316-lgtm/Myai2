@@ -104,23 +104,69 @@ def inspect_model(directory):
     return dict(root=str(root), config=config, tensors=entries, tokenizers=tokenizers, licenses=licenses, files=assets)
 
 
-def semantic_config(config):
+def semantic_config(config, primary_generation=False):
     # These upstream bookkeeping values do not affect token/weight interpretation.
-    return {k:v for k,v in config.items() if k not in ('_name_or_path', 'transformers_version')}
+    excluded = {'_name_or_path', 'transformers_version'}
+    if primary_generation:
+        excluded.update(('bos_token_id', 'eos_token_id', 'pad_token_id', 'transformers.js_config'))
+    comparable = {k:v for k,v in config.items() if k not in excluded}
+    if primary_generation:
+        # Transformers LlamaConfig defines mlp_bias=False when omitted.
+        comparable.setdefault('mlp_bias', False)
+    return comparable
 
 
-def compare_models(a, b):
+_GENERATION_METADATA = {'bos_token', 'eos_token', 'pad_token', 'additional_special_tokens', 'chat_template'}
+
+
+def shared_llama_tokenizer(a, b):
+    # Preserve the full tokenization/ID table. The primary chat template and
+    # generation markers may differ, while every marker must already be a token.
+    if not a['tokenizers'].get('tokenizer.json'):
+        return False
+    def data(model):
+        cfg = model['tokenizers']
+        fixed = {k:v for k,v in cfg.items() if k not in ('tokenizer_config.json','special_tokens_map.json','chat_template.jinja')}
+        root = Path(model['root'])
+        tokens = read_json(member(root,'tokenizer.json'))
+        known = {t['content'] for t in tokens.get('added_tokens',[]) if isinstance(t,dict) and isinstance(t.get('content'),str)}
+        remaining = {}
+        for name in ('tokenizer_config.json','special_tokens_map.json'):
+            if name not in cfg:
+                continue
+            meta = read_json(member(root,name))
+            if not isinstance(meta,dict):
+                return None
+            for key in ('bos_token','eos_token','pad_token','additional_special_tokens'):
+                values = meta.get(key)
+                if values is None:
+                    continue
+                values = values if isinstance(values,list) else [values]
+                if any((item.get('content') if isinstance(item,dict) else item) not in known for item in values):
+                    return None
+            remaining[name] = {k:v for k,v in meta.items() if k not in _GENERATION_METADATA}
+        return fixed, remaining
+    first, second = data(a), data(b)
+    return first is not None and first == second
+
+
+def compare_models(a, b, primary_generation=False):
     reasons = []
-    if semantic_config(a['config']) != semantic_config(b['config']):
+    llama = a['config'].get('model_type') == b['config'].get('model_type') == 'llama'
+    generation_override = primary_generation and llama
+    if primary_generation and not llama:
+        reasons.append('PRIMARY_GENERATION_POLICY_REQUIRES_LLAMA')
+    if semantic_config(a['config'],generation_override) != semantic_config(b['config'],generation_override):
         reasons.append('MODEL_CONFIG_MISMATCH')
-    if a['tokenizers'] != b['tokenizers']:
+    if a['tokenizers'] != b['tokenizers'] and not (generation_override and shared_llama_tokenizer(a,b)):
         reasons.append('TOKENIZER_MISMATCH')
     signature = lambda model: {k:(v['dtype'],v['shape']) for k,v in model['tensors'].items()}
     if signature(a) != signature(b):
         reasons.append('TENSOR_NAME_SHAPE_DTYPE_MISMATCH')
     return dict(linearCompatible=not reasons, reasons=reasons,
                 alternatives=['ADAPTER_MERGE_WITH_MATCHING_BASE', 'OFFLINE_TEACHER_STUDENT_DISTILLATION'] if reasons else [],
-                semanticCompatibility='USER_REVIEW_REQUIRED', modelQuality='NOT_TESTED')
+                semanticCompatibility='USER_REVIEW_REQUIRED', modelQuality='NOT_TESTED',
+                generationPolicy='PRIMARY_LLAMA' if generation_override else 'IDENTICAL')
 
 
 def publish_directory(stage, output):
@@ -155,7 +201,7 @@ def shard_groups(tensors, budget):
 
 
 def merge_models(a_dir, b_dir, output_dir, ratio=.5, chunk_values=262144,
-                 max_shard_bytes=2_000_000_000, backend='auto', license_acknowledgements=None):
+                 max_shard_bytes=2_000_000_000, backend='auto', license_acknowledgements=None, primary_generation=False):
     if not math.isfinite(ratio) or not 0 < ratio < 1 or type(chunk_values) is not int or chunk_values < 1:
         raise ValueError('Invalid ratio/chunk size')
     if type(max_shard_bytes) is not int or max_shard_bytes < 1 or backend not in ('auto', 'numpy', 'scalar'):
@@ -169,7 +215,9 @@ def merge_models(a_dir, b_dir, output_dir, ratio=.5, chunk_values=262144,
     for source in (a,b):
         if Path(source['root']) in output.resolve().parents:
             raise ValueError('Output cannot be inside a source model')
-    comparison = compare_models(a, b)
+    comparison = compare_models(a,b,primary_generation)
+    if {t['file']:a['files'][t['file']] for t in a['tensors'].values()} == {t['file']:b['files'][t['file']] for t in b['tensors'].values()}:
+        raise ValueError('Distinct checkpoint weights required')
     if not comparison['linearCompatible']:
         raise ValueError(json.dumps(comparison))
     acknowledgements = license_acknowledgements or []
@@ -243,7 +291,8 @@ def merge_models(a_dir, b_dir, output_dir, ratio=.5, chunk_values=262144,
                         shardCount=len(groups),tensorBytes=total_size,chunks=blocks,sampleChecks=checks,
                         chunkValues=chunk_values,maxShardBytes=max_shard_bytes,
                         sources=[dict(files=s['files'],licenses=s['licenses']) for s in (a,b)],
-                        outputShards=outputs,outputFiles={p.name:file_sha(p) for p in stage.iterdir()},sourceUnchanged=True,configTokenizerMatch=True,
+                        outputShards=outputs,outputFiles={p.name:file_sha(p) for p in stage.iterdir()},sourceUnchanged=True,configTokenizerMatch=a['config']==b['config'] and a['tokenizers']==b['tokenizers'],
+                        generationPolicy=comparison['generationPolicy'],tensorContractCompatible=True,
                         licenseReview='USER_ACKNOWLEDGED_EXACT_DOCUMENTS_NOT_LEGAL_VERDICT',
                         modelQuality='NOT_TESTED',loadInference='NOT_TESTED',semanticCompatibility='USER_REVIEW_REQUIRED')
         (stage/'myai2-fusion-manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding='utf-8')
@@ -291,6 +340,7 @@ def main():
     parser.add_argument('--inspect-only',action='store_true')
     parser.add_argument('--license-ack',help='JSON file containing [A license filename:SHA256 mapping, B mapping]')
     parser.add_argument('--ratio',type=float,default=.5)
+    parser.add_argument('--primary-generation',action='store_true',help='Keep first Llama checkpoint generation metadata; require identical tokenization/IDs and compatible architecture')
     parser.add_argument('--chunk-values',type=int,default=262144)
     parser.add_argument('--max-shard-bytes',type=int,default=2_000_000_000)
     parser.add_argument('--backend',choices=['auto','numpy','scalar'],default='auto')
@@ -301,11 +351,11 @@ def main():
         parser.error('two local model directories are required')
     if args.inspect_only:
         a,b=inspect_model(args.a),inspect_model(args.b)
-        result=dict(comparison=compare_models(a,b),licenseAcknowledgements=[a['licenses'],b['licenses']],tensorCounts=[len(a['tensors']),len(b['tensors'])])
+        result=dict(comparison=compare_models(a,b,args.primary_generation),licenseAcknowledgements=[a['licenses'],b['licenses']],tensorCounts=[len(a['tensors']),len(b['tensors'])])
     else:
         if not args.output or not args.license_ack:
             parser.error('output and --license-ack are required to merge')
-        result=merge_models(args.a,args.b,args.output,args.ratio,args.chunk_values,args.max_shard_bytes,args.backend,read_json(Path(args.license_ack)))
+        result=merge_models(args.a,args.b,args.output,args.ratio,args.chunk_values,args.max_shard_bytes,args.backend,read_json(Path(args.license_ack)),primary_generation=args.primary_generation)
     print(json.dumps(result,indent=2,ensure_ascii=False))
 
 

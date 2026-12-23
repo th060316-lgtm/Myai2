@@ -5,6 +5,7 @@
 // injected by the host; this module only discovers, measures and reports.
 
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 
 export const ROUTER_VERSION = "1.0.0";
 
@@ -19,7 +20,16 @@ const CLOUD_PATTERNS = [
 export function isLoopbackEndpoint(endpoint) {
   try {
     const u = new URL(endpoint);
-    return LOOPBACK.has(u.hostname.toLowerCase());
+    return ["http:","https:"].includes(u.protocol)&&!u.username&&!u.password&&!u.search&&!u.hash&&LOOPBACK.has(u.hostname.toLowerCase());
+  } catch { return false; }
+}
+
+function isPrivateLanEndpoint(endpoint) {
+  try {
+    const address=new URL(endpoint),parts=address.hostname.split(".").map(Number);
+    if(!["http:","https:"].includes(address.protocol)||address.username||address.password||address.search||address.hash||isIP(address.hostname)!==4)return false;
+    const [first,second]=parts;
+    return first===10||(first===172&&second>=16&&second<=31)||(first===192&&second===168);
   } catch { return false; }
 }
 
@@ -41,6 +51,7 @@ export function normalizeBackends(config = {}, host = {}) {
   const push = (id, endpoint, protocol, extra = {}) => {
     if (!endpoint) return;
     const loopback = isLoopbackEndpoint(endpoint);
+    const privateLan = extra.allowPrivateLan===true&&isPrivateLanEndpoint(endpoint);
     out.push({
       id, endpoint, protocol,
       loopback,
@@ -49,7 +60,7 @@ export function normalizeBackends(config = {}, host = {}) {
       probe,
       // Cloud endpoints are recorded so they can be reported as BLOCKED
       // instead of silently contacted.
-      policy: loopback ? "LOCAL_ALLOWED" : "REMOTE_REQUIRES_EXPLICIT_HOST_GRANT",
+      policy: loopback||privateLan ? "LOCAL_ALLOWED" : "REMOTE_REQUIRES_EXPLICIT_HOST_GRANT",
       ...extra
     });
   };
@@ -59,7 +70,9 @@ export function normalizeBackends(config = {}, host = {}) {
       push(b.id, b.endpoint, b.protocol ?? "openai-compatible", {
         models: Array.isArray(b.models) ? b.models : [],
         licenseRef: b.licenseRef ?? null,
-        note: b.note ?? null
+        note: b.note ?? null,
+        allowPrivateLan:b.allowPrivateLan===true,
+        localModels:b.localModels??{}
       });
     }
     return out;
@@ -93,11 +106,12 @@ export function createLocalModelRouter(host = {}) {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), timeoutMs);
     const onAbort = () => ac.abort();
-    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    if(signal?.aborted)ac.abort();
+    else if(signal)signal.addEventListener("abort", onAbort, { once: true });
     try {
       const url = backend.protocol === "ollama"
         ? backend.endpoint.replace(/\/$/, "") + "/api/" + p
-        : backend.endpoint.replace(/\/$/, "") + p;
+        : backend.endpoint.replace(/\/(?:v1\/?)?$/, "") + p;
       const res = await fetchImpl(url, {
         method: body ? "POST" : "GET",
         redirect: "error",
@@ -124,7 +138,7 @@ export function createLocalModelRouter(host = {}) {
       let details = null, modelInfo = null, template = null, modelfile = null;
       let showError = null;
       try {
-        const show = await request(backend, "show", { model: id }, signal);
+        const show = remote?null:await request(backend, "show", { model: id }, signal);
         details = show?.details ?? null;
         modelInfo = show?.model_info ?? null;
         template = typeof show?.template === "string" ? show.template : null;
@@ -223,7 +237,7 @@ export function createLocalModelRouter(host = {}) {
         kind: "host_measurement",
         statement: "Backend reachability and model identity read from local endpoints only.",
         basis: "measured",
-        scope: "local-loopback-only"
+        scope: "loopback or explicitly approved private-LAN backend"
       }],
       unresolved
     };
@@ -277,32 +291,6 @@ export function createLocalModelRouter(host = {}) {
         unresolved: ["No model requested."], error: "invalid request: model"
       };
     }
-    const family = classifyModelId(modelId);
-    if (family === "CLOUD_ONLY") {
-      // Cloud inference must not become a silent default for normal operation.
-      const hasLocal = backends.some((b) => b.loopback);
-      unresolved.push({
-        reason: "Requested model identifier matches a cloud-only family. A local endpoint cannot serve it.",
-        modelId,
-        localBackendsPresent: hasLocal
-      });
-      return {
-        status: "BLOCKED",
-        message: null,
-        modelIdentity: { ...modelIdentity, modelFamily: family },
-        settings,
-        measurements: { elapsedMs: Date.now() - started },
-        evidence: [{
-          kind: "host_verification",
-          statement: "Model identifier classified as cloud-only; no request was sent. Cloud inference is not a required or default runtime source.",
-          basis: "measured",
-          verdict: "BLOCKED"
-        }],
-        unresolved,
-        error: "cloud-only model identifier rejected for local runtime"
-      };
-    }
-
     const backend = resolveBackend(backendId);
     if(nativeProfile && backend?.protocol!=='ollama')
       return {status:'BLOCKED',message:null,error:'native profile requires verified Ollama transport',modelIdentity,settings:{},measurements:{elapsedMs:Date.now()-started},evidence:[],unresolved:['Backend does not support mapped num_ctx request']};
@@ -324,21 +312,42 @@ export function createLocalModelRouter(host = {}) {
         error: "remote endpoint not granted"
       };
     }
-    if (backend.protocol !== "ollama") {
-      return {
-        status: "UNVERIFIED", message: null, modelIdentity, settings,
-        measurements: { elapsedMs: Date.now() - started },
-        evidence: [{ kind: "host_verification", statement: "OpenAI-compatible backend transport is not implemented in this build; host.runModel must supply it.", basis: "measured", verdict: "NOT_IMPLEMENTED" }],
-        unresolved: ["openai-compatible transport requires host.runModel injection."],
-        error: "transport not implemented"
-      };
+    if (backend.protocol === "openai-compatible") {
+      const declared = Object.hasOwn(backend.localModels??{},modelId)?backend.localModels[modelId]:null;
+      if(!declared||!/^(?:sha256:)?[0-9a-f]{64}$/.test(declared.weightsSha256??"")||typeof declared.licenseRef!=="string"||!declared.licenseRef.trim()) {
+        return {status:"UNVERIFIED",message:null,modelIdentity,settings,measurements:{elapsedMs:Date.now()-started},evidence:[],
+          unresolved:["Configure the local model's weight SHA-256 and license reference in the trusted host before inference."],
+          error:"local weight provenance not configured"};
+      }
+      try {
+        const inventory=await request(backend,"/v1/models",null,signal);
+        if(!inventory?.data?.some(m=>m.id===modelId&&!m.remote_model&&!m.remote_host))throw Error("Requested model is not in the approved local inventory");
+        const response=await request(backend,"/v1/chat/completions",{
+          model:modelId,messages:Array.isArray(req.messages)?req.messages:[],stream:false,
+          ...(Number.isSafeInteger(settings.num_predict)&&settings.num_predict>0?{max_tokens:settings.num_predict}:{}),
+          ...(Number.isFinite(settings.temperature)?{temperature:settings.temperature}:{}),
+          ...(Number.isSafeInteger(settings.seed)?{seed:settings.seed}:{})
+        },signal);
+        if(response?.model!==modelId)throw Error("Backend response model mismatch");
+        const choice=response.choices?.[0],message=choice?.message?.content??null;
+        return {status:typeof message==="string"&&message.trim()&&choice.finish_reason==="stop"?"SUCCEEDED":"PARTIAL",message,
+          modelIdentity:{...modelIdentity,resolvedModel:modelId,digest:declared.weightsSha256,provenance:"host-declared local weights",identityBasis:"backend model ID and host inventory",licenseRef:declared.licenseRef},
+          settings,measurements:{elapsedMs:Date.now()-started,promptTokens:response.usage?.prompt_tokens??null,completionTokens:response.usage?.completion_tokens??null},
+          evidence:[{kind:"host_verification",verdict:"RECEIVED",statement:"Local backend returned the requested model name. Weight provenance is declared by the trusted host."}],
+          unresolved:choice?.finish_reason==="stop"?[]:["Local backend did not report a normal stop."]};
+      } catch(e) {
+        return {status:"FAILED",message:null,modelIdentity,settings,measurements:{elapsedMs:Date.now()-started},evidence:[],
+          unresolved:[String(e.message)],error:String(e.message)};
+      }
     }
+    if(backend.protocol!=="ollama")throw Error("Unsupported local model transport");
 
     let payload;
     try {
       const tags=await request(backend,"tags",null,signal);
-      const local=(tags?.models??[]).find(m=>(m.name??m.model)===modelId&&!m.remote_model&&!m.remote_host);
-      if(!local)throw Error('Requested model is not in the installed local inventory');
+      const local=(tags?.models??[]).find(m=>(m.name??m.model)===modelId&&!m.remote_model&&!m.remote_host&&Number.isFinite(m.size)&&m.size>0);
+      if(!local)return {status:"BLOCKED",message:null,modelIdentity,settings,measurements:{elapsedMs:Date.now()-started},evidence:[],
+        unresolved:["Requested model is not in the installed local inventory."],error:"local weights not found"};
       modelIdentity.digest=local.digest??null;
       payload = await request(backend, "chat", {
         model: modelId,
@@ -356,7 +365,17 @@ export function createLocalModelRouter(host = {}) {
       };
     }
 
-    modelIdentity.resolvedModel = payload?.model ?? modelId;
+    const responseModel = payload?.model;
+    const canonical = value => typeof value === "string" && !value.split("/").at(-1).includes(":") ? value + ":latest" : value;
+    modelIdentity.resolvedModel = responseModel ?? null;
+    if (canonical(responseModel) !== canonical(modelId)) {
+      return {
+        status:"FAILED", message:null, error:"Backend response model mismatch", modelIdentity, settings,
+        measurements:{elapsedMs:Date.now()-started},
+        evidence:[...evidence,{kind:"host_verification",verdict:"MODEL_IDENTITY_MISMATCH"}],
+        unresolved:["The backend response did not identify the requested installed model."]
+      };
+    }
     modelIdentity.provenance = "local";
     modelIdentity.identityBasis = "backend-response";
     const promptTokens = payload?.prompt_eval_count ?? null;

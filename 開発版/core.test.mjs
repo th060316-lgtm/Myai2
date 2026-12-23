@@ -11,3 +11,14 @@ assert.throws(()=>parent("Parent-Long-term: #2\nParent-Long-term: #3","Parent-Lo
 assert.equal(parseTask("```myai-task\n"+JSON.stringify(task)+"\n```").goal,task.goal);
 assert.equal(parent("Parent-Long-term: #2\n","Parent-Long-term"),2);
 console.log("8 core checks PASS");
+
+{
+ const {validateAggregationPlan,publicEvidence} = await import("./run.mjs");
+ assert.deepEqual(validateAggregationPlan({action:"group_count",group:"team",reason:"count",extra:"ignored"}),
+   {action:"group_count",group:"team",reason:"count"});
+ assert.throws(() => validateAggregationPlan({action:"out-of-scope",reason:"unknown operation"}), /aggregation contract/);
+ assert.throws(() => validateAggregationPlan({action:"group_sum",group:"team",reason:"sum"}), /Invalid aggregation/);
+ const report = publicEvidence({project:41,longTerm:16,major:25,medium:7,prHead:"revision",unchanged:true,status:"PASS",
+   attempts:[{plan:{reason:"private"},outcome:{expected:"private",result:"private"}}]});
+ assert.deepEqual(report,{project:41,longTerm:16,major:25,medium:7,prHead:"revision",attemptCount:1,unchanged:true,status:"PASS"});
+}

@@ -33,8 +33,8 @@ from technique_core import (
 # Import / locate existing creator-dialogue (provided source, not modified in place)
 # ---------------------------------------------------------------------------
 
-def _load_dialogue_module(search_roots: List[Path]):
-    import importlib.util
+def _load_dialogue_module(search_roots: List[Path], expected_sha256: str):
+    from types import ModuleType
     candidates = []
     for root in search_roots:
         p = root / "creator-dialogue.py"
@@ -57,13 +57,16 @@ def _load_dialogue_module(search_roots: List[Path]):
             "place the provided source under vendor/ or pass dialogue_module_path"
         )
     path = candidates[0]
-    spec = importlib.util.spec_from_file_location("creator_dialogue_m32", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    source = path.read_bytes()
+    if hashlib.sha256(source).hexdigest() != expected_sha256:
+        raise RuntimeError("Trusted dialogue implementation hash mismatch")
+    mod = ModuleType("creator_dialogue_m32")
+    mod.__file__ = str(path)
+    exec(compile(source, str(path), "exec"), mod.__dict__)
     return mod, path
 
 
-def register_media_techniques(registry: TechniqueRegistry, *, dialogue_module_path: Optional[Path] = None) -> None:
+def register_media_techniques(registry: TechniqueRegistry, *, dialogue_module_path: Optional[Path] = None, ffmpeg_executable: Optional[Path] = None) -> None:
     # ---- Technique 1: dialogue (FFmpeg path) ----
     dialogue_prov = Provenance(
         ref="開発版/creator-dialogue.py",
@@ -126,9 +129,9 @@ def register_media_techniques(registry: TechniqueRegistry, *, dialogue_module_pa
         search = [Path(__file__).resolve().parent.parent]
         if dialogue_module_path:
             search = [Path(dialogue_module_path).parent]
-        mod, src_path = _load_dialogue_module(search)
-        if sha256_file(src_path) != tech.provenance.content_sha256:
-            raise RuntimeError("Trusted dialogue implementation hash mismatch")
+        if "ffmpeg" in input_data:
+            raise ValueError("Executable selection belongs to the host")
+        mod, src_path = _load_dialogue_module(search, tech.provenance.content_sha256)
         script = reg.resolve_path(input_data["script"], ctx, must_exist=True)
         clips = [reg.resolve_path(c, ctx, must_exist=True) for c in input_data["clips"]]
         out = Path(input_data["output"])
@@ -148,8 +151,11 @@ def register_media_techniques(registry: TechniqueRegistry, *, dialogue_module_pa
             "timeout": min(float(input_data.get("timeout", 180)), ctx.timeout_s),
             "preview": bool(input_data.get("preview", False)),
         }
-        if input_data.get("ffmpeg"):
-            kwargs["ffmpeg"] = input_data["ffmpeg"]
+        if ffmpeg_executable is not None:
+            configured = Path(ffmpeg_executable)
+            if not configured.is_absolute() or not configured.is_file():
+                raise ValueError("Invalid host FFmpeg executable")
+            kwargs["ffmpeg"] = str(configured.resolve(strict=True))
         project = mod.build_project(**kwargs)
         return {
             "output_dir": str(out),

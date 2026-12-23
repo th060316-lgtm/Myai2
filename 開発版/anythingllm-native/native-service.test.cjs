@@ -26,14 +26,17 @@ test('natural intent produces a real verified artifact and durable scoped experi
  assert.equal(out.operation,'work');assert.equal(out.status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(f.output,'utf8')),{a:8,b:7});
  assert.equal(out.evidence.goals.snapshot,'trusted-goal-v1');assert.equal(fs.readdirSync(path.join(f.root,'state')).length,1);
  const saved=fs.readFileSync(path.join(f.root,'state',fs.readdirSync(path.join(f.root,'state'))[0],'experience','experiences.jsonl'),'utf8');assert.match(saved,/execution_record/);
- const resumed=createNativeService({...f.options,planner:async()=>({kind:'resume'})});assert.equal((await resumed.handle('前の作業を再開',scope)).status,'ACCEPTED');
+ const resumed=createNativeService({...f.options,planner:async()=>({kind:'resume'})});const recovered=await resumed.handle('前の作業を再開',scope,{requestId:'resume-1'});
+ assert.equal(recovered.status,'ACCEPTED');assert.equal(recovered.result.metrics.interventions,1);
+ const repeated=await resumed.handle('前の作業を再開',scope,{requestId:'resume-1'});
+ assert.equal(repeated.replayed,true);assert.equal(repeated.result.metrics.interventions,1);
  assert.equal((await resumed.handle('再開', {...scope,threadId:3})).status,'FAILED');
  f.config.goals.snapshot='changed';assert.match((await resumed.handle('再開',scope)).error,/snapshot changed/);
 });
 test('host scope and paths cannot be widened by model plan',{skip:!ready},async t=>{
  const f=setup(t);f.options.planner=async()=>({kind:'work',job:{kind:'aggregate',source:f.source,output:path.join(os.tmpdir(),'outside-'+Date.now()),group:'team',value:'cost',allowedRoots:[os.tmpdir()],context:{snapshot:'forged'}}});
  const s=createNativeService(f.options);const r=await s.handle('集計',scope);assert.notEqual(r.status,'ACCEPTED');assert.equal(fs.existsSync(f.output),false);
- assert.equal((await s.handle('集計',{...scope,userId:10})).status,'FAILED');
+ assert.equal(await s.handle('集計',{...scope,userId:10}),null);
 });
 test('corpus query directly scans configured real sources and retains revision evidence',{skip:!ready},async t=>{
  const f=setup(t,async()=>({kind:'corpus',query:{predicate:'amount',where:{op:'eq',predicate:'enabled',value:true},aggregate:'sum'}}));
@@ -62,7 +65,7 @@ test('F-1 planner failure falls through before any job, valid retry and denial s
  const f=setup(t,async()=>{throw Error('fixture planner unavailable');});
  assert.equal(await f.service.handle('ordinary chat',scope),null);assert.equal(fs.existsSync(f.output),false);
  const stateDir=path.join(f.options.storageRoot,fs.readdirSync(f.options.storageRoot)[0]);assert.equal(fs.existsSync(path.join(stateDir,'scope.lock')),false);
- assert.equal((await f.service.handle('ordinary chat',{...scope,userId:10})).status,'FAILED');
+ assert.equal(await f.service.handle('ordinary chat',{...scope,userId:10}),null);
  const resumed=createNativeService({...f.options,planner:async()=>({kind:'work',job:{kind:'aggregate',source:f.source,output:f.output,group:'team',value:'cost'}})});
  assert.equal((await resumed.handle('チーム別費用を集計',scope)).status,'ACCEPTED');assert.deepEqual(JSON.parse(fs.readFileSync(f.output)),{a:8,b:7});
 });
@@ -85,4 +88,24 @@ test('model corpus path requires independent host callbacks and preserves natura
  let read=false,verified=false;const s=createNativeService({...f.options,corpusReaderId:'reader-fixture',corpusVerifierId:'independent-fixture',corpusReader:async x=>{read=true;return [{id:'north-amount',claim:'北店の金額は15',quote:x.chunk.text,start:x.chunk.start,end:x.chunk.end,fact:{subject:'north',predicate:'amount',value:15}}];},corpusVerifier:async()=>{verified=true;return {status:'SUPPORTED',reason:'Independent fixed fixture expected amount15'};}});
  const out=await s.handle('全店金額を調べる',scope);assert.equal(out.operation,'corpus');assert.equal(read,true);assert.equal(verified,true);assert.equal(out.result.query.value,15);
  const again=await s.handle('全店金額を再照合',scope);assert.equal(again.result.reading.reusedChunks,1);
+});
+
+test('enabled workspace with incomplete work configuration leaves plain chat available',async()=>{
+ const service=createNativeService({storageRoot:'/unused',getConfig:()=>({enabled:true,userIds:[9]}),planner:()=>{throw Error('incomplete work config must not dispatch');}});
+ assert.equal(await service.handle('普通の会話です',scope),null);
+});
+test('native host gates explicit commands by workspace and user',t=>{
+ const old=process.env.MYAI2_NATIVE_CONFIG;
+ t.after(()=>{if(old===undefined)delete process.env.MYAI2_NATIVE_CONFIG;else process.env.MYAI2_NATIVE_CONFIG=old;});
+ delete process.env.MYAI2_NATIVE_CONFIG;
+ const {handleMyai2Chat}=require('./native-host.cjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'myai2-policy-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ return (async()=>{
+   assert.equal((await handleMyai2Chat('/myai2 help',scope)).status,'FAILED');
+   process.env.MYAI2_NATIVE_CONFIG=path.join(root,'native.json');
+   fs.writeFileSync(process.env.MYAI2_NATIVE_CONFIG,JSON.stringify({workspaces:{17:{enabled:true,userIds:[9]}}}));
+   assert.equal((await handleMyai2Chat('/myai2 help',scope)).status,'INFO');
+   assert.equal((await handleMyai2Chat('/myai2 help',{...scope,userId:10})).status,'FAILED');
+ })();
 });

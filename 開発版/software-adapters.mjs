@@ -5,7 +5,7 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, realpathSync } from "node:fs";
 import { join, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -20,7 +20,7 @@ function run(cmd, args = [], opts = {}) {
     const r = spawnSync(cmd, args, {
       encoding: "utf8", timeout: opts.timeout || 30000,
       maxBuffer: 8 * 1024 * 1024, windowsHide: true,
-      env: { ...process.env, ...(opts.env || {}) },
+      env: { ...Object.fromEntries(Object.entries(process.env).filter(([key])=>/^(PATH|PATHEXT|SystemRoot|WINDIR|COMSPEC|LANG|LC_[A-Z_]+|TEMP|TMP|TMPDIR|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|ProgramFiles(?:\(x86\))?|JAVA_HOME)$/i.test(key))), ...(opts.env || {}) },
       cwd: opts.cwd || WORK
     });
     return {
@@ -96,7 +96,6 @@ function which(names) {
 
 // --- Detection ---
 function detect(item, overrides = {}) {
-  if (overrides[item.key]) return { path: overrides[item.key], source: "override" };
   const candidates = {
     git: ["git"], "git-lfs": ["git-lfs"], gh: ["gh"],
     python313: ["python3.13", "python"], python312: ["python3.12", "python3"],
@@ -116,6 +115,12 @@ function detect(item, overrides = {}) {
   const official=canonical.find(x=>x.id===item.id);
   const hints=official?.hint?[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA].filter(Boolean).map(r=>join(r,official.hint)):[];
   const p = which([...names,...(official?.command?[official.command]:[])])||hints.find(x=>existsSync(x));
+  if (Object.hasOwn(overrides,item.key)) {
+    const requested=overrides[item.key];
+    if (typeof requested!=="string"||!p||!existsSync(requested)||realpathSync(requested)!==realpathSync(p)) {
+      return {path:null,source:"UNAPPROVED_OVERRIDE"};
+    }
+  }
   return p ? { path: p, source: "path" } : { path: null, source: "not_found" };
 }
 
@@ -382,6 +387,7 @@ export function executeOne(idOrKey, overrides = {}) {
   const item = CATALOG.find(c => c.id === idOrKey || c.key === idOrKey || canonical.find(x=>x.id===c.id)?.key===idOrKey);
   if (!item) throw Error("Unknown software id/key: " + idOrKey);
   const det = detect(item, overrides);
+  if(det.source==="UNAPPROVED_OVERRIDE")return makeResult(item,"execute",false,"Override is outside the discovered executable binding");
   const fn = adapters[item.key] || ((it) => makeResult(it, "execute", false, "no adapter implemented"));
   return fn(item, det);
 }

@@ -57,7 +57,10 @@ export function detectEncoding(bytes){
    return out;
  }
  try{ new TextDecoder("utf-8",{fatal:true}).decode(bytes); out.valid=true; out.encoding="UTF-8"; }
- catch(e){ out.error="not valid UTF-8"; }
+ catch {
+   try { new TextDecoder("shift_jis",{fatal:true}).decode(bytes); out.valid=true; out.encoding="Shift_JIS"; }
+   catch { out.error="not valid UTF-8 or Shift_JIS"; }
+ }
  return out;
 }
 
@@ -99,16 +102,23 @@ function readZipEntries(buffer){
  return entries;
 }
 
-function readZipFile(buffer,entry){
+// Apply this budget to XML parts that are actually expanded, independently of archive size.
+const DEFAULT_DOCX_XML_BUDGET=64*1024*1024;
+function readZipFile(buffer,entry,maxBytes){
  const p=entry.localOffset;
  if(buffer.readUInt32LE(p)!==0x04034b50)throw new Error("Corrupt local file header: "+entry.name);
  const nameLen=buffer.readUInt16LE(p+26);
  const extraLen=buffer.readUInt16LE(p+28);
  const start=p+30+nameLen+extraLen;
  const data=buffer.subarray(start,start+entry.compSize);
- if(entry.method===0)return Buffer.from(data);
- if(entry.method===8)return zlib.inflateRawSync(data);
- throw new Error("Unsupported ZIP compression method "+entry.method);
+ if(start+entry.compSize>buffer.length)throw new Error("Truncated DOCX ZIP member");
+ if(entry.uncompSize>maxBytes)throw new Error("DOCX XML expansion budget exceeded");
+ let decoded;
+ if(entry.method===0)decoded=data;
+ else if(entry.method===8)decoded=zlib.inflateRawSync(data,{maxOutputLength:Math.max(1,entry.uncompSize)});
+ else throw new Error("Unsupported ZIP compression method "+entry.method);
+ if(decoded.length!==entry.uncompSize)throw new Error("DOCX ZIP member size mismatch");
+ return decoded;
 }
 
 function xmlUnescape(s){
@@ -118,34 +128,31 @@ function xmlUnescape(s){
 }
 
 function paragraphText(xml){
- let s=xml.replace(/<w:instrText[^>]*>[\s\S]*?<\/w:instrText>/g,"")
-           .replace(/<w:delText[^>]*>[\s\S]*?<\/w:delText>/g,"")
-           .replace(/<w:tab\s*\/>/g,"\t")
-           .replace(/<w:br[^>]*\/>/g,"\n")
-           .replace(/<w:cr[^>]*\/>/g,"\n");
  const parts=[];
- const re=/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g;
+ const re=/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g;
  let m;
- while((m=re.exec(s))!==null)parts.push(xmlUnescape(m[1]));
+ while((m=re.exec(xml))!==null)parts.push(m[2]==="tab"?"\t":m[2]?"\n":xmlUnescape(m[1]));
  return parts.join("");
 }
 
-export function parseDocx(buffer){
+export function parseDocx(buffer,{maxXmlBytes=DEFAULT_DOCX_XML_BUDGET}={}){
  if(!Buffer.isBuffer(buffer))throw new Error("DOCX input must be a Buffer");
+ if(!Number.isSafeInteger(maxXmlBytes)||maxXmlBytes<1)throw new Error("Invalid DOCX XML budget");
  const entries=readZipEntries(buffer);
  if(!entries.has("word/document.xml"))throw new Error("Not a WordprocessingML package: word/document.xml is missing");
- const xml=readZipFile(buffer,entries.get("word/document.xml")).toString("utf8");
- let core=null;
- if(entries.has("docProps/core.xml")){
-   try{ core=parseCoreProps(readZipFile(buffer,entries.get("docProps/core.xml")).toString("utf8")); }catch{ core=null; }
+ let remaining=maxXmlBytes;
+ function readXml(name){
+   const data=readZipFile(buffer,entries.get(name),remaining);
+   remaining-=data.length;
+   return new TextDecoder("utf-8",{fatal:true}).decode(data);
  }
+ const xml=readXml("word/document.xml");
+ const core=entries.has("docProps/core.xml")?parseCoreProps(readXml("docProps/core.xml")):null;
  const styles=new Set();
  if(entries.has("word/styles.xml")){
-   try{
-     const sx=readZipFile(buffer,entries.get("word/styles.xml")).toString("utf8");
-     const re=/<w:style[^>]*w:styleId="([^"]+)"/g;let m;
-     while((m=re.exec(sx))!==null)styles.add(m[1]);
-   }catch{ /* styles are optional */ }
+   const sx=readXml("word/styles.xml");
+   const re=/<w:style[^>]*w:styleId="([^"]+)"/g;let m;
+   while((m=re.exec(sx))!==null)styles.add(m[1]);
  }
  const blocks=[];
  const tables=[];
@@ -227,7 +234,10 @@ export function parseDocx(buffer){
    t.rowCount=t.rows.length;
    t.cellCount=cells.length;
  }
- return { blocks, tables, text, characters:chars.length, metadata:core, styles:[...styles] };
+ const omittedParts=[...entries.keys()].filter(name=>/^word\/(?:header\d*|footer\d*|footnotes|endnotes|comments|charts\/[^/]+|drawings\/[^/]+)\.xml$/.test(name)).sort();
+ const omittedBodyElements=[...new Set([...xml.matchAll(/<w:(drawing|pict|object|altChunk|sym)\b/g)].map(m=>m[1]))].sort();
+ return { blocks, tables, text, characters:chars.length, metadata:core, styles:[...styles],
+   extraction:{scope:"MAIN_DOCUMENT_TEXT",omittedParts,omittedBodyElements} };
 }
 
 function sliceParagraphStyle(xml,pIndex){
@@ -600,7 +610,7 @@ export function compareDocuments(a,b){
  const sharedBlocks=dp[0][0];
  return {
    diff,
-   similarity: m+n?sharedBlocks/(m+n):0,
+   similarity: m+n?2*sharedBlocks/(m+n):1,
    onlyInA:diff.filter(d=>d.op==="removed").length,
    onlyInB:diff.filter(d=>d.op==="added").length,
    note:"Block-level comparison on normalized text. It reports textual divergence, not semantic equivalence."
@@ -644,11 +654,11 @@ export function applyEdits(text,edits,options={}){
        const k=text.indexOf(e.find,from); if(k<0)break;
        hits.push([pmap[k],pmap[k+e.find.length]]);
        from=k+e.find.length;
-       if(hits.length>=10000)break;
+       if(e.all!==true&&hits.length===2)break;
      }
      if(!hits.length)throw new Error("Edit anchor not found: "+e.find.slice(0,40));
      if(hits.length>1&&e.all!==true)
-       throw new Error("Edit anchor is not unique ("+hits.length+" matches); set all:true to replace every occurrence");
+       throw new Error("Edit anchor is not unique; set all:true to replace every occurrence");
      for(const [s,en] of hits)resolved.push({start:s,end:en,replacement:e.replacement,reason:e.reason??null});
      continue;
    }

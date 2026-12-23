@@ -9,3 +9,11 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'myai2-learning-regression-'));t
 assert.equal(listCatalog().length,46);assert.equal(new Set(listCatalog().map(x=>x.key)).size,46);
 console.log('Round 2 independent regression: deep values/types/units, UTF-16, numeric scoring, snapshot/parent, persistent invalidation, transitive dependencies, canonical 46 PASS');
 const {createIntelligenceProvider}=await import('./intelligence-provider.mjs');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'myai2-provider-test-'));try{const host={workspaceRoot:dir,storageRoot:dir,authorize:()=>({allowed:true}),recordEvidence:()=>{throw Error('fixture ledger down')}};const p=createIntelligenceProvider(host);assert.notEqual((await p.execute({operationId:'document.analyze',input:{documentId:'../escape'}})).status,'SUCCEEDED');assert.notEqual((await p.execute({operationId:'document.analyze',input:{path:path.join(dir,'..','private.txt')}})).status,'SUCCEEDED');const r=await p.execute({operationId:'document.ingest',input:{text:'test ledger'}});assert.equal(r.status,'PARTIAL');assert.equal((await createIntelligenceProvider({storageRoot:dir}).execute({operationId:'model.inventory'})).status,'BLOCKED');console.log('Provider traversal, authority and failed-ledger regressions PASS');}finally{fs.rmSync(dir,{recursive:true,force:true});}
+
+const {upgrade,verifySourceCommit}=await import('./upgrade.mjs');
+const ref='1'.repeat(40),tree='2'.repeat(40);
+assert.throws(()=>upgrade({config:'not-read',mainRef:ref,approvedSources:['fixture/repo@'+ref]}),/approval required/);
+const signed={sha:ref,commit:{tree:{sha:tree},verification:{verified:true,reason:'valid',signature:'fixture'}}};
+assert.equal(verifySourceCommit(ref,signed),tree);
+assert.throws(()=>verifySourceCommit('3'.repeat(40),signed),/match the approved ref/);
+assert.throws(()=>verifySourceCommit(ref,{...signed,commit:{...signed.commit,verification:{verified:false}}}),/signature is not verified/);

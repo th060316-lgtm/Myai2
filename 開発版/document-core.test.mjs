@@ -12,7 +12,7 @@ import {
   detectContradictions, detectDuplicates, qaOverDocument, compareDocuments,
   applyEdits, buildResumeToken, validateResumeToken, validateIngest, polarity
 } from "./document-core.mjs";
-import { makeDocx, buildSyntheticCorpus, FACT_SPEC } from "./fixtures.mjs";
+import { makeDocx, makeZip, buildSyntheticCorpus, FACT_SPEC } from "./fixtures.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -38,6 +38,7 @@ function independentFactValue(sectionId, factId) {
   const enc = detectEncoding(utf8);
   assert.ok(enc.valid, "UTF-8 must be accepted");
   assert.equal(enc.encoding, "UTF-8");
+  assert.equal(decodeText(Buffer.from([0x93,0xfa,0x96,0x7b,0x8c,0xea])).text, "日本語");
   const bad = Buffer.from([0xff, 0xfe, 0x41, 0x00, 0x42]);
   assert.ok(!detectEncoding(bad).valid, "invalid UTF-8 must be rejected");
   const withBom = Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), utf8]);
@@ -178,6 +179,7 @@ const corpus = buildSyntheticCorpus({ totalCharacters: 2578890 });
   const a = "第一行\n\n第二行\n\n第三行\n";
   const b = "第一行\n\n変更行\n\n第三行\n";
   const cmp = compareDocuments(a, b);
+  assert.equal(compareDocuments(a, a).similarity, 1);
   assert.ok(cmp.diff.some((d) => d.op === "added" && d.text.includes("変更行")));
   assert.ok(cmp.diff.some((d) => d.op === "removed" && d.text.includes("第二行")));
   assert.ok(cmp.onlyInA === 1 && cmp.onlyInB === 1);
@@ -188,6 +190,7 @@ const corpus = buildSyntheticCorpus({ totalCharacters: 2578890 });
 {
   const doc = "第一段落です。\n第二段落です。\n";
   const ed = applyEdits(doc, [{ find: "第一段落", replacement: "改訂第一段落" }]);
+  assert.equal(applyEdits("x".repeat(10001), [{find:"x",replacement:"y",all:true}]).applied, 10001);
   assert.ok(ed.changed);
   assert.equal(ed.applied, 1);
   assert.ok(ed.text.includes("改訂第一段落"));
@@ -230,3 +233,19 @@ const corpus = buildSyntheticCorpus({ totalCharacters: 2578890 });
 }
 
 console.log("34 document, DOCX, coverage, semantic, distant-reference, QA, compare, edit and resume checks PASS");
+
+{
+ const fixture = makeDocx({blocks:[{text:"document",style:null}]});
+ assert.throws(() => parseDocx(fixture,{maxXmlBytes:16}), /XML expansion budget exceeded/);
+}
+
+{
+ const input=makeZip([
+  ["word/document.xml","<w:document><w:body><w:p><w:r><w:t>A</w:t><w:tab/><w:t>B</w:t><w:br/><w:t>C</w:t><w:drawing/></w:r></w:p></w:body></w:document>"],
+  ["word/header1.xml","<w:hdr><w:p><w:r><w:t>header</w:t></w:r></w:p></w:hdr>"]
+ ]);
+ const actual=parseDocx(input);
+ assert.equal(actual.text,"A\tB\nC");
+ assert.deepEqual(actual.extraction.omittedParts,["word/header1.xml"]);
+ assert.deepEqual(actual.extraction.omittedBodyElements,["drawing"]);
+}

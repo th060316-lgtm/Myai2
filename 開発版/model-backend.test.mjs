@@ -91,7 +91,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
   });
   const res = await router.runModel({model:"gpt-4o", messages:[]});
   ok(res.status === "BLOCKED", "a cloud-only model is blocked");
-  ok(contacted === 0, "no request is sent for a cloud-only model");
+  ok(contacted === 1, "only the local inventory is checked for an uninstalled model");
   ok(res.unresolved.length > 0, "the block explains itself");
   const res2 = await router.runModel({model:"qwen3:4b", backend:"openai-compatible", messages:[]});
   ok(res2.status === "FAILED", "an unregistered backend fails");
@@ -127,7 +127,7 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
   ok(inv.models[0].contextLengthSource === null, "no context length source is invented");
   const res = await router.runModel({model:"local-model", messages:[]});
   ok(res.status === "UNVERIFIED", "the openai-compatible inference transport is not silently claimed");
-  ok(/host.runModel/.test(res.unresolved[0]), "the unresolved entry points at the host path");
+  ok(/weight SHA-256/.test(res.unresolved[0]), "configured weight provenance is required");
 }
 
 // ------------------------------------------------------ no recursion
@@ -138,3 +138,23 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
 }
 
 console.log(checks + " model-backend inventory, cloud block, loopback policy and transport checks PASS");
+
+{
+ const calls=[];
+ const router=createLocalModelRouter({config:{backends:[
+   {id:"lan",endpoint:"http://192.168.1.10:1234/v1",protocol:"openai-compatible",allowPrivateLan:true,
+    localModels:{"local-model":{weightsSha256:"a".repeat(64),licenseRef:"Reviewed local model card"}}},
+   {id:"public",endpoint:"https://example.invalid",protocol:"openai-compatible",allowPrivateLan:true}
+ ]},fetch:async (url,options)=>{
+   calls.push(url);
+   assert.equal(options.redirect,"error");
+   return {ok:true,json:async()=>url.endsWith("/models")?{data:[{id:"local-model"}]}:
+     {model:"local-model",choices:[{finish_reason:"stop",message:{content:"local response"}}],usage:{prompt_tokens:3,completion_tokens:2}}};
+ }});
+ const r=await router.runModel({backend:"lan",model:"local-model",messages:[],options:{num_predict:10}});
+ assert.equal(r.status,"SUCCEEDED");
+ assert.equal(r.measurements.completionTokens,2);
+ assert.deepEqual(calls,["http://192.168.1.10:1234/v1/models","http://192.168.1.10:1234/v1/chat/completions"]);
+ assert.equal((await router.runModel({backend:"public",model:"local-model",messages:[]})).status,"BLOCKED");
+ assert.equal(calls.length,2);
+}

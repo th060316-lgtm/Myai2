@@ -46,6 +46,7 @@ function parseDelimited(text, delimiter=',') {
  const headers=rows.shift();if(!headers?.length||headers.some(h=>!h.trim())||new Set(headers).size!==headers.length)throw Error('Invalid delimited headers');
  return rows.filter(r=>r.some(x=>x!=='')).map(r=>{if(r.length!==headers.length)throw Error('Delimited column mismatch');return Object.fromEntries(headers.map((h,i)=>[h,r[i]]));});
 }
+const builtInKinds=new Set(['aggregate','reconcile','edit']);
 function kindOf(job) {
  if(job.kind)return job.kind;
  if(/集計|aggregate|group|sum|合計/i.test(job.goal))return 'aggregate';
@@ -163,7 +164,7 @@ export function createWorkExecutor(host={}) {
  verify:({input,result})=>{const expected=expectedReconcile(input.source.data,input.reference.data,input.job);return isDeepStrictEqual({...result,changed:[...result.changed].sort(compareChange)},expected);}});
  add({idempotent:true,id:'edit.transform',execute:({source,job})=>applyEdits(source.data,job.edits).text,verify:({input,result})=>result===expectedEdit(input.source.data,input.job.edits)});
  add({idempotent:true,id:'artifact.publish',execute:async ({value,path:p,kind},{job,intent,originalGoal,results})=>{
-  const task=intent??job;
+  const task=intent??job,builtIn=builtInKinds.has(kindOf(job));
   if(intent&&!isDeepStrictEqual(value,await expectedForJob(intent)))throw Error('Independent intent rejected artifact before publication');
   if(typeof host.verifyArtifact==='function'){
    await authorize('work.intent.verify',{phase:'artifact'});
@@ -173,8 +174,8 @@ export function createWorkExecutor(host={}) {
    await authorize('work.accept',{phase:'before-publication'});
    if(await host.accept({phase:'before-publication',job:clone(job),results:clone(results),artifacts:[],proposedArtifact:{path:p,kind,value:clone(value)},context})!==true)throw Error('Host acceptance rejected artifact before publication');
   }
-  if(typeof host.accept!=='function'&&!isDeepStrictEqual(value,await expectedForJob(job)))throw Error('Task acceptance rejected artifact before publication');
-  const dest=checked(p);if(intent&&dest!==checked(intent.output))throw Error('Independent intent output differs from proposed artifact');if(typeof host.accept!=='function'&&dest!==checked(job.output))throw Error('Proposed artifact path differs from task output');if([job.source,job.reference].filter(Boolean).some(source=>checked(source)===dest))throw Error('Source and output must differ');
+  if(builtIn&&!isDeepStrictEqual(value,await expectedForJob(job)))throw Error('Task acceptance rejected artifact before publication');
+  const dest=checked(p);if(intent&&dest!==checked(intent.output))throw Error('Independent intent output differs from proposed artifact');if(builtIn&&dest!==checked(job.output))throw Error('Proposed artifact path differs from task output');if([job.source,job.reference].filter(Boolean).some(source=>checked(source)===dest))throw Error('Source and output must differ');
   const text=kind==='edit'?value:JSON.stringify(value,null,2)+'\n';
   if(typeof text!=='string')throw Error('Artifact must serialize to text');
   if(fs.existsSync(dest)) {if(!fs.readFileSync(dest).equals(Buffer.from(text)))throw Error('Existing output collision; preserved');}
@@ -207,6 +208,16 @@ export function createWorkExecutor(host={}) {
     if(!Array.isArray(plan?.steps)||!plan.steps.length||plan.steps.length>(host.maxPlanSteps??100))throw Error('Invalid or oversized plan');
     const ids=new Set();for(const step of plan.steps){if(!ID.test(step.id)||ids.has(step.id)||!Array.isArray(step.routes)||!step.routes.length||step.routes.length>12||step.routes.some(r=>!skills.has(r.skill)))throw Error('Invalid step or unregistered skill');ids.add(step.id);}
     state={version:1,id,jobHash:hash(job),scopeHash,intentHash,goal:job.goal,plan:clone(plan),status:'RUNNING',completed:[],attempts:[],artifacts:[],createdAt:new Date().toISOString(),metrics:{interventions:0,rejectedResults:0,fallbacks:0}};save(state);
+   }
+   if (opts.userResumeRequestId !== undefined) {
+    if (typeof opts.userResumeRequestId !== 'string' || !opts.userResumeRequestId.trim()) throw Error('Invalid user resume request identity');
+    state.userResumeRequestIds ??= [];
+    if (!state.userResumeRequestIds.includes(opts.userResumeRequestId)) {
+      state.userResumeRequestIds.push(opts.userResumeRequestId);
+      state.metrics.interventions=state.userResumeRequestIds.length;
+      state.metrics.interventionsBasis='distinct native user resume requests observed by the host';
+      save(state);
+    }
    }
    const results=Object.create(null);
    if(host.requireIndependentIntent===true&&!intent&&typeof host.verifyIntent!=='function')throw Error('Independent intent contract or verifier required');
@@ -252,12 +263,15 @@ export function createWorkExecutor(host={}) {
    if(typeof host.accept==='function') {
     await authorize('work.accept',{id});
     if(await host.accept({job:clone(job),results:clone(results),artifacts:clone(state.artifacts),context})!==true)throw Error('Host acceptance rejected job');
-   } else {
-    const kind=kindOf(job),expected=await expectedForJob(job);
+   }
+   const kind=kindOf(job);
+   if(builtInKinds.has(kind)){
+    const expected=await expectedForJob(job);
     await authorize('work.artifact.verify',{path:job.output});const output=checked(job.output),bytes=fs.readFileSync(output),actual=kind==='edit'?bytes.toString('utf8'):JSON.parse(bytes.toString('utf8'));
     if(!isDeepStrictEqual(actual,expected))throw Error('Final task acceptance rejected artifact');
     if(!state.artifacts.some(a=>a.path===output&&a.sha256===hash(bytes)))throw Error('Final output not recorded as verified artifact');
    }
+   if(!builtInKinds.has(kind)&&typeof host.accept!=='function')throw Error('Custom job requires trusted host acceptance');
    state.status='ACCEPTED';state.acceptedAt=new Date().toISOString();delete state.current;delete state.unresolved;save(state);return clone(state);
   } catch(e) {
    if(state){state.status='BLOCKED';state.unresolved=String(e.message);save(state);return clone(state);}throw e;

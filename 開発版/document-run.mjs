@@ -1,4 +1,5 @@
 import fs from "node:fs";import path from "node:path";import {createHash} from "node:crypto";
+import {pathToFileURL} from "node:url";
 import {splitText,coverage,verifyQuotes,decodeText,parseDocx,splitSemantic,buildIndex,extractConditions,extractCausal,detectContradictions,detectDuplicates,compareDocuments,applyEdits,qaOverDocument,buildResumeToken,validateResumeToken,sha256} from "./document-core.mjs";
 
 import {scanCorpus,queryCorpus,readCorpusWithModel,buildModelCorpusIndex} from "./corpus-core.mjs";
@@ -11,7 +12,7 @@ function loadSource(input){
  const bytes=fs.readFileSync(input);
  if(ext===".docx"){
    const d=parseDocx(bytes);
-   return {text:d.text,bytes,format:"docx",blocks:d.blocks.length,tables:d.tables.length,metadata:d.metadata};
+   return {text:d.text,bytes,format:"docx",blocks:d.blocks.length,tables:d.tables.length,metadata:d.metadata,extraction:d.extraction};
  }
  const {text,encoding}=decodeText(bytes);
  return {text,bytes,format:"text",encoding:encoding.encoding,blocks:null,tables:null,metadata:null};
@@ -67,6 +68,7 @@ export function buildManifest(source,chunks,model,requestedContext,chunkCharacte
    documentBlocks:source.blocks,
    documentTables:source.tables,
    documentMetadata:source.metadata,
+   ...(source.extraction?{documentExtraction:source.extraction}:{}),
    chunkCharacters,
    chunks:chunks.map(({text,...c})=>({...c,hash:hash(text)})),
    model:model??null,
@@ -88,7 +90,9 @@ export async function ingest(input,out,options={}){
  let resumeFrom=0;
  if(fs.existsSync(m)){
    const prev=JSON.parse(fs.readFileSync(m,"utf8"));
-   if(JSON.stringify(prev)!==JSON.stringify(manifest))throw new Error("Existing output belongs to different source or configuration");
+   const {documentExtraction,...legacyCompatible}=manifest;
+   const expected=Object.hasOwn(prev,"documentExtraction")?manifest:legacyCompatible;
+   if(JSON.stringify(prev)!==JSON.stringify(expected))throw new Error("Existing output belongs to different source or configuration");
    resumeFrom=prev.chunks.length;
  } else fs.writeFileSync(m,JSON.stringify(manifest,null,2),{flag:"wx"});
  let verified=0,failed=0,reused=0;
@@ -127,6 +131,7 @@ export async function ingest(input,out,options={}){
    semanticCompleteness:"NOT_VERIFIED_BY_MODEL",
    semanticScan:{conditions:semantic.conditions.length,causal:semantic.causal.length,indexTerms:semantic.indexTerms},
    format:manifest.format,documentBlocks:manifest.documentBlocks,documentTables:manifest.documentTables,
+   ...(source.extraction?{documentExtraction:source.extraction}:{}),
    resume:{...token,state:"COMPLETE"},
    status:!model?"INGESTED_ONLY":failed?"PARTIAL_ANALYSIS":"CHUNK_ANALYSIS_CANDIDATE"
  };
@@ -137,7 +142,7 @@ const SUBCOMMANDS=new Set(["ingest","compare","edit","qa","semantic","resume-che
 async function main(){
  const argv=process.argv.slice(2);
  const first=argv[0];
- if(SUBCOMMANDS.has(first)&&!fs.existsSync(first)){
+ if(SUBCOMMANDS.has(first)&&first!=="ingest"){
    if(first==="corpus"){
      const [manifestFile]=argv.slice(1);
      if(!manifestFile)throw new Error("Usage: node document-run.mjs corpus MANIFEST_JSON");
@@ -150,7 +155,7 @@ async function main(){
      if(!a||!b)throw new Error("Usage: node document-run.mjs compare FILE_A FILE_B");
      const sa=loadSource(a),sb=loadSource(b);
      const cmp=compareDocuments(sa.text,sb.text);
-     console.log(JSON.stringify({format:[sa.format,sb.format],characters:[Array.from(sa.text).length,Array.from(sb.text).length],...cmp},null,2));
+     console.log(JSON.stringify({format:[sa.format,sb.format],characters:[Array.from(sa.text).length,Array.from(sb.text).length],extraction:[sa.extraction??null,sb.extraction??null],...cmp},null,2));
      return;
    }
    if(first==="edit"){
@@ -198,8 +203,8 @@ async function main(){
  }
  // Backward-compatible positional form:
  //   node document-run.mjs UTF8_FILE OUTPUT_DIR [MODEL NUM_CTX CHARS_PER_CHUNK]
- const [input,out,model,ctxArg,chunkArg]=argv;
- if(!input||!out)throw new Error("Usage: node document-run.mjs UTF8_FILE NEW_OR_EXISTING_OUTPUT_DIR [LOCAL_OLLAMA_MODEL NUM_CTX CHARS_PER_CHUNK]");
+ const [input,out,model,ctxArg,chunkArg]=first==="ingest"?argv.slice(1):argv;
+ if(!input||!out)throw new Error("Usage: node document-run.mjs [ingest] INPUT_FILE NEW_OR_EXISTING_OUTPUT_DIR [LOCAL_OLLAMA_MODEL NUM_CTX CHARS_PER_CHUNK]");
  const max=chunkArg?Number(chunkArg):8000,ctx=ctxArg?Number(ctxArg):8192;
  if(model){
   const response=await fetch("http://127.0.0.1:11434/api/tags",{redirect:"error",signal:AbortSignal.timeout(30000)});
@@ -211,6 +216,6 @@ async function main(){
  console.log(JSON.stringify(result,null,2));
  if(result.failedChunks)process.exitCode=2;
 }
-if(process.argv[1]&&import.meta.url.endsWith(path.basename(process.argv[1]))){
+if(process.argv[1]&&import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href){
  await main();
 }

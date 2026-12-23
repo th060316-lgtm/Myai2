@@ -6,7 +6,14 @@ export function encodeMessage(m){
  return "## Myai2 relay message (not a new Medium)\n"+JSON.stringify(m);
 }
 
-export function parseMessage(c){
+// Pass only CLI runtime settings and GitHub authentication variables to gh.
+export function githubProcessEnv(env=process.env){
+ const allowed=/^(PATH|PATHEXT|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|XDG_CONFIG_HOME|SystemRoot|WINDIR|COMSPEC|LANG|LC_[A-Z_]+|GH_CONFIG_DIR|GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)$/i;
+ return Object.fromEntries(Object.entries(env).filter(([key])=>allowed.test(key)));
+}
+
+export function parseMessage(c,expectedAuthor){
+ if(typeof expectedAuthor!=="string"||!expectedAuthor||c?.user?.login?.toLowerCase()!==expectedAuthor.toLowerCase())return null;
  try{const prefix="## Myai2 relay message (not a new Medium)\n";if(typeof c.body!=="string"||!c.body.startsWith(prefix))return null;const m=JSON.parse(c.body.slice(prefix.length));encodeMessage(m);return {...m,id:c.id,url:c.html_url??c.url??null,githubAuthor:c.user?.login??null};}catch{return null;}
 }
 

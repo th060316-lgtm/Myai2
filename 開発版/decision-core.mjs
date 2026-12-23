@@ -189,7 +189,7 @@ export function recomputeConclusions(premises, conclusions, rejectedIds, options
 
 // Apply new evidence to premises. Only independent evidence can move a
 // premise between verified and unverified.
-export function applyEvidence(premises, evidence) {
+export function applyEvidence(premises, evidence, { verifyEvidence } = {}) {
  if(!Array.isArray(evidence)) throw new Error("Evidence must be an array");
  const known = new Set(premises.map(p => p.id));
  const updated = premises.map(p => ({...p}));
@@ -201,8 +201,9 @@ export function applyEvidence(premises, evidence) {
    if(!EVIDENCE_KINDS.includes(e.kind)) throw new Error("Unknown evidence kind: " + e.kind);
    if(typeof e.ref !== "string" || !e.ref.trim()) throw new Error("Evidence needs a reference");
    if(typeof e.supports !== "boolean") throw new Error("Evidence needs supports:true/false");
-   const establishing = ESTABLISHING_EVIDENCE.includes(e.kind);
    const p = byId.get(e.premiseId);
+   const establishing = ESTABLISHING_EVIDENCE.includes(e.kind) &&
+     verifyEvidence?.(structuredClone(e), structuredClone(p)) === true;
    const before = p.status;
    if(establishing) {
      if(e.supports && p.status !== "verified") p.status = "verified";
@@ -212,7 +213,7 @@ export function applyEvidence(premises, evidence) {
      premiseId:e.premiseId, kind:e.kind, ref:e.ref, accepted:establishing,
      before, after:p.status,
      reason:establishing ? null :
-       "Self-reported or model-claimed evidence is recorded but does not establish a premise on its own."
+       "This record does not establish the premise without independent verification of its source and claim."
    });
  }
  return {premises:updated, events};
@@ -238,7 +239,7 @@ export function compareOutcomes(expected, observed, options = {}) {
  for(const key of Object.keys(expected)) {
    if(key === "unit") continue;
    const e = expected[key], o = observed[key];
-   if(o === undefined) {
+   if(!Object.hasOwn(observed,key) || o === undefined) {
      items.push({key, expected:e, observed:null, verdict:"NOT_OBSERVED"});
      unverifiable++;
      continue;
@@ -256,21 +257,21 @@ export function compareOutcomes(expected, observed, options = {}) {
  }
  for(const key of Object.keys(observed)) {
    if(key === "unit") continue;
-   if(!(key in expected)) {
+   if(!Object.hasOwn(expected,key)) {
      items.push({key, expected:null, observed:observed[key], verdict:"UNEXPECTED"});
      failed++;
    }
  }
  return {
    items, verified, failed, unverifiable,
-   verdict: failed === 0 && unverifiable === 0 ? "VERIFIED" : failed > 0 ? "CONTRADICTED" : "PARTIALLY_VERIFIED",
+   verdict: failed > 0 ? "CONTRADICTED" : verified > 0 && unverifiable === 0 ? "VERIFIED" : "PARTIALLY_VERIFIED",
    note:"Expected and observed values are compared field by field. A missing observation is never counted as agreement, and a unit mismatch is an error rather than a comparison."
  };
 }
 
 // Full loop: execution outcome -> premise re-evaluation -> recomputation ->
 // route re-assessment -> concrete next actions.
-export function proposeNextDecision(input) {
+export function proposeNextDecision(input, { verifyOutcomeEvidence } = {}) {
  const {premises = [], routes = [], conclusions = [], outcomes = null, rejectedIds = []} = input ?? {};
  if(!Array.isArray(routes) || !routes.length) throw new Error("Provide route alternatives");
  let evidence = [];
@@ -292,7 +293,9 @@ export function proposeNextDecision(input) {
      });
    }
  }
- const applied = evidence.length ? applyEvidence(premises, evidence) : {premises, events:[]};
+ const applied = evidence.length ? applyEvidence(premises, evidence, {
+   verifyEvidence: (item,premise) => verifyOutcomeEvidence?.({item,premise,outcomes:structuredClone(outcomes)}) === true
+ }) : {premises, events:[]};
  const demotedIds = applied.events.filter(e => e.accepted && e.before === "verified" && e.after === "unverified").map(e => e.premiseId);
  const assessment = assessDecision(routes, applied.premises, rejectedIds);
  const recomputed = recomputeConclusions(applied.premises, conclusions, rejectedIds, {demotedIds});

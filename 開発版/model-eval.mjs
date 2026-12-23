@@ -78,15 +78,19 @@ export function scoreTask(task, output) {
 // Detects items that must not be used as held-out evaluation.
 export function detectLeakage({evaluation = [], training = []} = {}) {
  const trainKeys = new Map();
+ const keys = entry => [...new Set([entry?.content, entry?.prompt, entry?.input, entry?.statement]
+   .filter(text => typeof text === "string" && text.trim())
+   .map(text => contentKey(text.normalize("NFKC"))))];
  for(const t of training) {
-   const key = contentKey(t.content ?? t.prompt ?? t.input ?? t.statement ?? "");
-   if(!trainKeys.has(key)) trainKeys.set(key, []);
-   trainKeys.get(key).push(t.id ?? null);
+   for(const key of keys(t)) {
+     if(!trainKeys.has(key)) trainKeys.set(key, []);
+     trainKeys.get(key).push(t.id ?? null);
+   }
  }
  const leaked = [];
  for(const e of evaluation) {
-   const key = contentKey(e.content ?? e.prompt ?? e.input ?? e.statement ?? "");
-   if(trainKeys.has(key)) leaked.push({id:e.id ?? null, key, alsoInTraining:trainKeys.get(key)});
+   const key = keys(e).find(value => trainKeys.has(value));
+   if(key) leaked.push({id:e.id ?? null, key, alsoInTraining:trainKeys.get(key)});
  }
  return {leaked, leakedCount:leaked.length, separation:leaked.length === 0 ? "CLEAN" : "LEAKAGE_DETECTED"};
 }
@@ -116,7 +120,9 @@ export async function runEvaluation(options = {}) {
      const started = Date.now();
      let output = null, error = null, measurements = null, modelIdentity = null;
      try {
-       const r = await runCandidate({candidate, task, index:i, options:runOptions});
+       // Reference answers and rubrics are held by the evaluator.
+       const {expected,mustContain,mustContainAny,keywords,jsonFields,rubric,tolerance,...visibleTask} = task;
+       const r = await runCandidate({candidate, task:visibleTask, index:i, options:runOptions});
        output = r?.output ?? null;
        measurements = r?.measurements ?? null;
        modelIdentity = r?.modelIdentity ?? candidate.modelIdentity ?? null;
@@ -146,7 +152,7 @@ export async function runEvaluation(options = {}) {
        scorer:task.scorer ?? "exact_match",
        output,
        error,
-       objective:scored ? scored.objective : error ? 0 : null,
+       objective:task.assessmentKind === "subjective" ? null : scored?.objective ?? null,
        max:scored ? scored.max : null,
        details:scored ? scored.details : null,
        subjective:scored?.subjective ?? {status:"NOT_SCORED_HERE"},
@@ -154,10 +160,13 @@ export async function runEvaluation(options = {}) {
        modelIdentity
      });
    }
-   const scoredTasks = taskResults.filter(t => t.objective !== null);
-   const objectiveScore = scoredTasks.length ? scoredTasks.reduce((a, t) => a + t.objective, 0) / scoredTasks.length : null;
+   const objectiveTasks = taskResults.filter((_,i) => tasks[i].assessmentKind !== "subjective");
+   const subjectiveExpected = tasks.filter(t => t.assessmentKind === "subjective").length;
+   const scoredTasks = objectiveTasks.filter(t => Number.isFinite(t.objective));
+   const objectiveScore = objectiveTasks.length ? scoredTasks.reduce((a,t) => a + t.objective,0) / objectiveTasks.length : null;
    const failedTasks = taskResults.filter(t => t.error).length;
    const subjectiveTasks = taskResults.filter(t => Number.isFinite(t.subjective?.score));
+   const judgedExpected = subjectiveExpected || subjectiveTasks.length;
    results.push({
      id:candidate.id,
      kind:candidate.kind ?? "candidate",
@@ -169,9 +178,11 @@ export async function runEvaluation(options = {}) {
      tasks:taskResults,
      tasksRun:taskResults.length,
      tasksScored:scoredTasks.length,
+     objectiveTaskCount:objectiveTasks.length,
      failedTasks,
      objectiveScore,
-     subjectiveScore:subjectiveTasks.length?subjectiveTasks.reduce((a,t)=>a+t.subjective.score,0)/subjectiveTasks.length:null,
+     subjectiveTaskCount:judgedExpected,
+     subjectiveScore:subjectiveTasks.length?subjectiveTasks.reduce((a,t)=>a+t.subjective.score,0)/judgedExpected:null,
      subjective:{status:subjectiveTasks.length?"INDEPENDENTLY_JUDGED_TASKS_RECORDED":"NOT_SCORED_HERE", tasksJudged:subjectiveTasks.length, note:"A separate judge or human evaluation is required; it is not merged into the objective score."},
      measurements:{
        totalElapsedMs:taskResults.reduce((a, t) => a + (t.measurements?.elapsedMs ?? 0), 0),
@@ -179,7 +190,7 @@ export async function runEvaluation(options = {}) {
        promptTokens:taskResults.reduce((a, t) => a + (t.measurements?.promptTokens ?? 0), 0),
        completionTokens:taskResults.reduce((a, t) => a + (t.measurements?.completionTokens ?? 0), 0)
      },
-     status:failedTasks === taskResults.length ? "FAILED" : failedTasks ? "PARTIAL" : "SUCCEEDED"
+     status:failedTasks === taskResults.length ? "FAILED" : (failedTasks || scoredTasks.length+subjectiveTasks.length<taskResults.length) ? "PARTIAL" : "SUCCEEDED"
    });
  }
  return {

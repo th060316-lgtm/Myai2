@@ -36,22 +36,21 @@ function f16ToF32(h) {
  if (e === 31) return m ? NaN : s * Infinity;
  return s * Math.pow(2, e - 15) * (1 + m / 1024);
 }
+function roundToEven(value) {
+ const lower = Math.floor(value);
+ const fraction = value - lower;
+ return lower + Number(fraction > 0.5 || (fraction === 0.5 && (lower & 1) !== 0));
+}
 function f32ToF16Bits(v) {
- if (!Number.isFinite(v)) return 0x7c00;
  const sign = v < 0 || Object.is(v, -0) ? 0x8000 : 0;
- const a = Math.abs(v);
- if (a === 0) return sign;
- if (a >= 65520) return sign | 0x7c00;
- if (a < 6.103515625e-5) {
-  // subnormal
-  const scaled = a / 5.960464477539063e-8;
-  return sign | Math.round(scaled);
- }
- const e = Math.floor(Math.log2(a));
- const m = a / Math.pow(2, e) - 1;
- const frac = Math.round(m * 1024);
- if (frac === 1024) return sign | (((e + 1) << 10));
- return sign | (((e + 15) << 10) | frac);
+ if (Number.isNaN(v)) return 0x7e00;
+ const magnitude = Math.abs(v);
+ if (magnitude >= 65520) return sign | 0x7c00;
+ if (magnitude < 2 ** -14) return sign | roundToEven(magnitude * 2 ** 24);
+ const exponent = Math.floor(Math.log2(magnitude));
+ const significand = roundToEven(magnitude * 2 ** (10 - exponent));
+ // Adding the rounded significand carries into the next biased exponent.
+ return sign | (((exponent + 14) << 10) + significand);
 }
 function bf16ToF32(h) {
  const buf = Buffer.alloc(4);
@@ -61,7 +60,9 @@ function bf16ToF32(h) {
 function f32ToBf16Bits(v) {
  const buf = Buffer.alloc(4);
  buf.writeFloatLE(v, 0);
- return buf.readUInt32LE(0) >>> 16;
+ const bits = buf.readUInt32LE(0);
+ if ((bits & 0x7f800000) === 0x7f800000 && (bits & 0x007fffff) !== 0) return (bits >>> 16) | 0x0040;
+ return (bits + 0x7fff + ((bits >>> 16) & 1)) >>> 16;
 }
 // E4M3: 1 sign, 4 exp (bias 7), 3 mantissa. Max finite 448.
 function f8e4m3ToF32(b) {

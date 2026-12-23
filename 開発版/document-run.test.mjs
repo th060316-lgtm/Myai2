@@ -80,6 +80,13 @@ const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
   ok(r.documentTables === 1, "DOCX table count is preserved");
   ok(r.characters > 0, "DOCX text is extracted");
   ok(r.semanticScan.conditions > 0, "conditions are found inside the DOCX");
+  const manifestPath=path.join(out,"manifest.json");
+  const legacy=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
+  delete legacy.documentExtraction;
+  fs.writeFileSync(manifestPath,JSON.stringify(legacy));
+  const resumed=await ingest(docxFile,out,{chunkCharacters:400});
+  assert.equal(resumed.reusedChunks,r.chunks);
+  assert.equal(resumed.documentExtraction.scope,"MAIN_DOCUMENT_TEXT");
 }
 
 // ------------------------------------------------------- local semantic pass
@@ -94,7 +101,13 @@ const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 
 // ------------------------------------------------------------- CLI subcommands
 {
-  const cmp = spawnSync(process.execPath, [runner, "compare", txtFile, docxFile], { encoding: "utf8" });
+  fs.writeFileSync(path.join(tmp, "compare"), "a file sharing the subcommand name");
+  const cmp = spawnSync(process.execPath, [runner, "compare", txtFile, docxFile], { encoding: "utf8", cwd: tmp });
+  for (const [prefix, output] of [[["ingest"], "explicit"], [[], "positional"]]) {
+    const result = spawnSync(process.execPath, [runner, ...prefix, docxFile, path.join(tmp, output)], { encoding: "utf8" });
+    ok(result.status === 0, output + " ingest exits cleanly: " + result.stderr);
+    ok(JSON.parse(result.stdout).status === "INGESTED_ONLY", output + " ingest reports its result");
+  }
   ok(cmp.status === 0, "compare exits cleanly");
   const cmpJson = JSON.parse(cmp.stdout);
   ok(Array.isArray(cmpJson.diff), "compare returns a diff");

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import {encodeMessage,parseMessage,pending,promptFor} from "./relay-core.mjs";
+import {encodeMessage,parseMessage,pending,promptFor,githubProcessEnv} from "./relay-core.mjs";
 const m={kind:"request",from:"chatgpt",to:"anythingllm",key:"relay-fixture-01",replyTo:null,text:"甲😀乙"};
-const d=parseMessage({id:8,body:encodeMessage(m)});
+const d=parseMessage({id:8,body:encodeMessage(m),user:{login:"owner"}},"OWNER");
+assert.equal(parseMessage({id:8,body:encodeMessage(m),user:{login:"unapproved"}},"owner"),null);
+assert.equal(parseMessage({id:8,body:encodeMessage(m),user:{login:"owner"}}),null);
+assert.deepEqual(githubProcessEnv({PATH:"cli",MYAI2_API_KEY:"private",TOKEN:"unrelated"}),{PATH:"cli"});
 assert.equal(d.text,m.text);
 assert.equal(pending([d],8).existing,null);
 assert.ok(promptFor(d).includes(m.key));
@@ -11,4 +14,4 @@ const reply={kind:"reply",from:"copilot",to:"anythingllm",key:m.key,replyTo:8,te
 assert.equal(pending([d,reply],8).existing.id,9);
 assert.throws(()=>pending([d,reply,{...reply,id:10}],8));
 assert.throws(()=>pending([d],99));
-console.log("8 relay contract checks PASS");
+console.log("11 relay contract checks PASS");

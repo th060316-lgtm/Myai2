@@ -16,7 +16,12 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { tmpdir } from "node:os";
+import { inspectFusionCandidate } from "./model-candidate.mjs";
 
 import { createLocalModelRouter, classifyModelId } from "./model-backend.mjs";
 import {
@@ -25,10 +30,6 @@ import {
   compareDocuments, applyEdits, qaOverDocument, buildResumeToken,
   validateResumeToken, sha256, cp
 } from "./document-core.mjs";
-import {
-  mergeTensorSets, tensorSetHash, applyAdapter, quantizeTensor,
-  quantizationError, compareCandidates, decodeSafetensors, encodeSafetensors
-} from "./fusion-core.mjs";
 import {
   reviewPremises, compareRoutes, assessDecision, propagateContamination,
   recomputeConclusions, applyEvidence, compareOutcomes, proposeNextDecision
@@ -41,6 +42,8 @@ import { runEvaluation, detectLeakage, summarizeComparison } from "./model-eval.
 
 export const PROVIDER_VERSION = "1.0.0";
 const sha256buf = (b) => createHash("sha256").update(b).digest("hex");
+const runProcess = promisify(execFile);
+const fusionScript = fileURLToPath(new URL("./fusion-model.py",import.meta.url));
 
 // ------------------------------------------------------------ tiny schema check
 
@@ -188,7 +191,7 @@ const OPERATION_TABLE = [
   },
   {
     id:"model.fuse",
-    description:"Merge candidate checkpoints or adapters with real numeric tensor arithmetic, or report NOT_RUN when no checkpoint is supplied.",
+    description:"Fuse compatible local Safetensors weights with the streaming worker and verify the candidate.",
     mode:"local_write",
     requirements:["checkpoint directories with config.json, tokenizer files and safetensors weights","writable output directory"],
     inputSchema:{
@@ -196,8 +199,8 @@ const OPERATION_TABLE = [
       properties:{
         aPath:{type:"string"}, bPath:{type:"string"},
         ratio:{type:"number",minimum:0,maximum:1},
-        method:{type:"string",enum:["linear","slerp","task_vector","delta"]},
-        outputDir:{type:"string"}
+        method:{type:"string",enum:["linear"]},
+        outputDir:{type:"string"}, primaryGeneration:{type:"boolean"}
       }
     }
   },
@@ -450,7 +453,7 @@ export function createIntelligenceProvider(host = {}) {
    if(id === "model.inventory") return inventoryOperation(io);
    if(id === "model.chat") return chatOperation(input, io, signal);
    if(id === "model.nativeContext") return nativeContextOperation(input, io, signal);
-   if(id === "model.fuse") return fuseOperation(input, io);
+   if(id === "model.fuse") return fuseOperation(input, io, signal);
    if(id === "model.evaluate") return evaluateOperation(input, io);
    if(id === "learning.reassess") return reassessOperation(input, io);
    if(id === "learning.evaluate") return learningEvaluateOperation(input, io);
@@ -595,7 +598,7 @@ export function createIntelligenceProvider(host = {}) {
      status:inv.status,
      result:inv,
      evidence:[
-       evidenceEntry("measurement", "Local backends were probed on loopback only.", {
+       evidenceEntry("measurement", "Host-authorized local backends were probed.", {
          verdict:inv.localModelCount ? "MODELS_FOUND" : "NO_LOCAL_MODEL",
          backends:inv.backends.map(b => ({id:b.id, reachable:b.reachable, error:b.error}))
        }),
@@ -607,7 +610,7 @@ export function createIntelligenceProvider(host = {}) {
 
  async function chatOperation(input, io, signal) {
    const family = classifyModelId(input.model);
-   if(family === "CLOUD_ONLY") {
+   if(typeof host.runModel === "function" && family === "CLOUD_ONLY") {
      io.unresolved.push("Model identifier '" + input.model + "' matches a cloud-only family. A local endpoint cannot serve it.");
      return {
        status:"BLOCKED",
@@ -707,7 +710,7 @@ export function createIntelligenceProvider(host = {}) {
    };
  }
 
- async function fuseOperation(input, io) {
+ async function fuseOperation(input, io, signal) {
    const aPath = input.aPath, bPath = input.bPath;
    for(const p of [aPath,bPath].filter(Boolean))if(!readRoots.some(root=>withinRoot(root,p)))throw Error("Checkpoint outside authorized roots");
    if(!aPath || !bPath) {
@@ -719,62 +722,41 @@ export function createIntelligenceProvider(host = {}) {
        resume:{key:"model-fuse", position:"awaiting checkpoints", identity:{aPath:null, bPath:null}}
      };
    }
-   const a = loadCheckpoint(aPath), b = loadCheckpoint(bPath);
-   const originalHashes={a:tensorSetHash(a.tensors),b:tensorSetHash(b.tensors)};
-   const ratio = input.ratio ?? 0.5;
-   const method = input.method ?? "linear";
-   const merged = mergeTensorSets(a, b, {ratio, method});
-   const hash = tensorSetHash(merged.tensors);
-   const quantized = quantizeTensor(merged.tensors[Object.keys(merged.tensors).sort()[0]], {scheme:"int8_sym"});
-   const qerr = quantizationError(merged.tensors[Object.keys(merged.tensors).sort()[0]].data, quantized.dequantized);
-   let artifact = null;
-   if(input.outputDir) {
-     if(!storageRoot) throw new Error("storageRoot is required to write fusion artifacts");
-     const dir = path.isAbsolute(input.outputDir) ? input.outputDir : path.join(storageRoot, input.outputDir);
-     if(!withinRoot(storageRoot, dir)) throw new Error("Output path escapes storageRoot");
-     fs.mkdirSync(dir, {recursive:true});
-     const file = path.join(dir, "merged.safetensors");
-     fs.writeFileSync(file, encodeSafetensors(merged.tensors),{flag:"wx"});
-     artifact = {path:file, sha256:sha256buf(fs.readFileSync(file)), type:"merged-weights"};
+   const first=fs.realpathSync(aPath), second=fs.realpathSync(bPath);
+   if(first===second)throw Error("Distinct checkpoint directories required");
+   const ratio=input.ratio??0.5, method=input.method??"linear";
+   if(method!=="linear"||!Number.isFinite(ratio)||ratio<=0||ratio>=1)throw Error("Invalid streaming fusion method or ratio");
+   if(typeof host.reviewFusionSources!=="function"){
+     io.unresolved.push("A trusted host must review the exact source license documents.");
+     return {status:"BLOCKED",result:null,evidence:[evidenceEntry("host_verification","No host source-license review is configured.",{verdict:"BLOCKED"})]};
+   }
+   if(!storageRoot)throw Error("storageRoot is required for a loadable checkpoint");
+   const out=path.resolve(storageRoot,input.outputDir??path.join("fusion",randomUUID()));
+   if(!withinRoot(storageRoot,out)||out===fs.realpathSync(storageRoot))throw Error("Output path escapes storageRoot");
+   const python=host.pythonPath??(process.platform==="win32"?"python":"python3");
+   const env=Object.fromEntries(Object.entries(process.env).filter(([name])=>/^(PATH|PATHEXT|SystemRoot|WINDIR|COMSPEC|HOME|USERPROFILE|TEMP|TMP|LANG|LC_[A-Z_]+)$/i.test(name)));
+   const invoke=async args=>{
+     const {stdout}=await runProcess(python,["-I","-B",fusionScript,...args],{env,signal,timeout:host.fusionTimeoutMs??900000,maxBuffer:8*1024*1024,windowsHide:true});
+     return JSON.parse(stdout);
+   };
+   const options=input.primaryGeneration===true?["--primary-generation"]:[];
+   const info=await invoke([first,second,"--inspect-only",...options]);
+   if(!info.comparison?.linearCompatible)throw Error("Checkpoint tensor/tokenizer/config contracts are incompatible");
+   if(await host.reviewFusionSources({sources:[first,second],documents:structuredClone(info.licenseAcknowledgements)})!==true)throw Error("Source license review did not authorize fusion");
+   const temporary=fs.mkdtempSync(path.join(tmpdir(),"myai2-fusion-review-"));
+   try{
+     const review=path.join(temporary,"sources.json");
+     fs.writeFileSync(review,JSON.stringify(info.licenseAcknowledgements),{mode:0o600,flag:"wx"});
+     const merged=await invoke([first,second,out,"--license-ack",review,"--ratio",String(ratio),...options]);
+     const handoff=await inspectFusionCandidate(out,[storageRoot]);
+     const artifact={path:out,sha256:handoff.manifestSha256,type:"candidate-checkpoint"};
      io.artifacts.push(artifact);
+     return {status:"SUCCEEDED",result:{method,ratio,tensorCount:merged.tensorCount,artifact,handoff},
+       evidence:[evidenceEntry("measurement","Streaming fusion and candidate readback completed.",{verdict:"MEASURED",tensorCount:merged.tensorCount}),
+        evidenceEntry("claim_boundary","This operation measured the numerical candidate and file readback.",{verdict:"MODEL_QUALITY_NOT_TESTED"})]};
+   } finally {
+     fs.rmSync(temporary,{recursive:true,force:true});
    }
-   return {
-     status:"SUCCEEDED",
-     result:{
-       method, ratio,
-       tensorCount:Object.keys(merged.tensors).length,
-       resultHash:hash,
-       sourceHashes:{a:tensorSetHash(a.tensors), b:tensorSetHash(b.tensors)},
-       quantization:{scheme:"int8_sym", relativeRmse:qerr.relativeRmse},
-       sourceUnchanged:originalHashes.a===tensorSetHash(loadCheckpoint(aPath).tensors)&&originalHashes.b===tensorSetHash(loadCheckpoint(bPath).tensors),
-       artifact
-     },
-     evidence:[
-       evidenceEntry("measurement", "The merged tensors were produced by numeric arithmetic over the real checkpoint tensors.", {
-         verdict:"MEASURED", resultHash:hash, method, ratio
-       }),
-       evidenceEntry("claim_boundary", "A merged weight set is not yet a quality improvement; a same-conditions evaluation is still required.", {verdict:"NOT_TESTED"})
-     ],
-     resume:{key:"model-fuse", position:"merged", identity:{aPath, bPath, ratio, method}}
-   };
- }
-
- function loadCheckpoint(dir) {
-   for(const n of fs.readdirSync(dir).filter(n=>["config.json","tokenizer.json","tokenizer_config.json"].includes(n)||n.endsWith(".safetensors")))if(!readRoots.some(root=>withinRoot(root,path.join(dir,n))))throw Error("Checkpoint member outside authorized roots");
-   const cfg = fs.readFileSync(path.join(dir, "config.json"));
-   const tokenizer = fs.readFileSync(path.join(dir, "tokenizer.json"));
-   const template = fs.readFileSync(path.join(dir, "tokenizer_config.json"));
-   const tensors = {};
-   for(const name of fs.readdirSync(dir).filter(n => n.endsWith(".safetensors"))) {
-     const decoded = decodeSafetensors(fs.readFileSync(path.join(dir, name)));
-     for(const [k, v] of Object.entries(decoded.tensors)){if(Object.hasOwn(tensors,k))throw Error("Duplicate checkpoint tensor: "+k);tensors[k]=v;}
-   }
-   if(!Object.keys(tensors).length) throw new Error("No safetensors weights found in " + dir);
-   return {
-     tensors,
-     architecture:JSON.parse(cfg.toString("utf8")).architectures?.join(",") ?? null,
-     configHash:sha256buf(cfg), tokenizerHash:sha256buf(tokenizer), templateHash:sha256buf(template)
-   };
  }
 
  async function evaluateOperation(input, io) {
@@ -810,8 +792,8 @@ export function createIntelligenceProvider(host = {}) {
      routes:input.routes ?? [],
      conclusions:input.conclusions ?? [],
      rejectedIds:input.rejectedIds ?? [],
-     outcomes:input.outcomes ? {...input.outcomes,evidenceKind:host.allowTrustedOutcomeEvidence===true?input.outcomes.evidenceKind:"model_claim"} : null
-   });
+     outcomes:input.outcomes ?? null
+   }, {verifyOutcomeEvidence:host.verifyOutcomeEvidence});
    return {
      status:"SUCCEEDED",
      result:next,

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {evaluateFusionRuntime,FUSION_AXES} from './fusion-evaluation.mjs';
-import {runEvaluation} from './model-eval.mjs';
+import {runEvaluation,detectLeakage} from './model-eval.mjs';
 const a='sha256:'+'a'.repeat(64),b='sha256:'+'b'.repeat(64),c='sha256:'+'c'.repeat(64);
 const models=[{id:'parent-a',model:'qwen-parent-a',backend:'test',expectedDigest:a},{id:'parent-b',model:'qwen-parent-b',backend:'test',expectedDigest:b},{id:'candidate',model:'qwen-candidate',backend:'test',expectedDigest:c}];
 const spec=()=>({parents:models.slice(0,2),candidate:models[2],conditions:{datasetVersion:'held-out-v1',promptTemplate:'Answer only: {{prompt}}',settings:{temperature:0,seed:8,num_ctx:2048,num_predict:128}},tasks:FUSION_AXES.map((axis,i)=>({id:'task-'+i,axis,prompt:'Question '+i,scorer:axis==='creativity'?'external_verifier':'exact_match',expected:'correct',...(axis==='creativity'?{rubric:'Independently assess coherence and originality',assessmentKind:'subjective'}:{})}))});
@@ -10,7 +10,7 @@ function host({dropCandidate=false,changeDigest=false,outputs=null,done=true}={}
  return {calls,verifyOutput:async({output})=>({kind:'subjective',score:output==='correct'?1:0,evidence:'Synthetic independent judge fixture; not a real creativity assessment'}),routerHost:{config:{backends:[{id:'test',endpoint:'http://127.0.0.1:12345',protocol:'ollama'}]},fetch:async (url,options)=>{
   const request=options.body?JSON.parse(options.body):null;calls.push({url,request});
   let data;
-  if(url.endsWith('/tags')){tags++;data={models:models.filter(m=>!dropCandidate||m.id!=='candidate').map(m=>({name:m.model,digest:changeDigest&&tags>1?'sha256:'+'d'.repeat(64):m.expectedDigest}))};}
+  if(url.endsWith('/tags')){tags++;data={models:models.filter(m=>!dropCandidate||m.id!=='candidate').map(m=>({name:m.model,size:1,digest:changeDigest&&tags>1?'sha256:'+'d'.repeat(64):m.expectedDigest}))};}
   else if(url.endsWith('/show'))data={details:{family:'qwen',quantization_level:'F16'},model_info:{'qwen.context_length':2048},template:'fixed'};
   else if(url.endsWith('/chat'))data={model:request.model,done,message:{content:outputs?outputs(request):'correct'},prompt_eval_count:10,eval_count:1,total_duration:4000000,load_duration:1000000};
   else throw Error('Unexpected request');
@@ -89,3 +89,22 @@ test('independent judge cannot change a frozen subjective rubric into objective 
  assert.equal(result.status,'PARTIAL_COMPARISON');assert.ok(result.evaluation.results.every(r=>r.tasks[2].error.includes('frozen assessment kind')));
  assert.ok(result.evaluation.results.every(r=>r.subjectiveScore===null));
 });
+
+{
+ const leaked=detectLeakage({training:[{id:"train",content:"a different field",prompt:"Ｑ１"}],evaluation:[{id:"test",content:"also different",prompt:"q1"}]});
+ assert.equal(leaked.leakedCount,1);
+ const scores=await runEvaluation({candidates:[{id:"fixture"}],tasks:[
+   {id:"exact",scorer:"exact_match",prompt:"Question",expected:"answer"},
+   {id:"unknown",scorer:"external_verifier",assessmentKind:"objective",prompt:"Another question",rubric:"Independent"},
+   {id:"creative",scorer:"external_verifier",assessmentKind:"subjective",prompt:"Write",rubric:"Creative"}
+ ],runCandidate:async({task})=>{
+   assert.equal(Object.hasOwn(task,"expected"),false);
+   assert.equal(Object.hasOwn(task,"rubric"),false);
+   return task.id==="creative"?{error:"no response"}:{output:"answer"};
+ }});
+ assert.equal(scores.results[0].objectiveScore,0.5);
+ assert.equal(scores.results[0].objectiveTaskCount,2);
+ assert.equal(scores.results[0].subjectiveScore,null);
+ assert.equal(scores.results[0].subjectiveTaskCount,1);
+ assert.equal(scores.results[0].status,"PARTIAL");
+}

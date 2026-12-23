@@ -9,7 +9,7 @@ test('host profile reaches normal Ollama chat and unsupported profile blocks bef
   fetch:async(url,init)=>{
     calls.push({url,body:init.body?JSON.parse(init.body):null});
     return {ok:true,json:async()=>url.endsWith('/tags')
-      ? {models:[{name:'qwen3:4b',digest:'sha256:local'}]}
+      ? {models:[{name:'qwen3:4b',size:1,digest:'sha256:local'}]}
       : {model:'qwen3:4b',done:true,message:{content:'回答'},prompt_eval_count:123,eval_count:5}};
   }
  });

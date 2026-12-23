@@ -5,8 +5,8 @@
  */
 import { recordReconcile } from "./reconcile-core.mjs";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, lstatSync, realpathSync } from "node:fs";
-import { join, resolve, dirname, basename, isAbsolute } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, lstatSync, realpathSync, renameSync, rmSync } from "node:fs";
+import { join, resolve, dirname, basename, isAbsolute, relative, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { executeOne } from "./software-adapters.mjs";
 
@@ -70,8 +70,10 @@ export function pathBoundaryCheck(targetPath, allowedRoots = [], opts = {}) {
   const roots = (allowedRoots.length ? allowedRoots : [opts.cwd || process.cwd()]).map(r => {
     try { return realpathSync(r); } catch { return resolve(r); }
   });
-  const sep = process.platform === "win32" ? "\\" : "/";
-  const inside = roots.some(root => real === root || real.startsWith(root + sep));
+  const inside = roots.some(root => {
+    const relativePath = relative(root, real);
+    return !isAbsolute(relativePath) && relativePath !== ".." && !relativePath.startsWith(".." + sep);
+  });
   let link = false;
   try {
     const st = lstatSync(existsSync(targetPath) ? targetPath : dirname(targetPath));
@@ -162,14 +164,26 @@ function safeWriteOp(task, plan, host) {
   const roots = host.allowedRoots || [];
   const check = pathBoundaryCheck(p, roots, { cwd: host.cwd });
   if (!check.ok) return { result: null, pass: false, expected: task.expected, verification: { pass: false, reason: check.reason }, boundary: check };
-  if (existsSync(check.real)) {
-    return { result: null, pass: false, expected: task.expected, verification: { pass: false, reason: "output collision; set overwrite:true" }, boundary: check };
+  const overwrite = task.overwrite === true;
+  if (!overwrite && existsSync(check.real)) {
+    return { result: null, pass: false, expected: task.expected, verification: { pass: false, reason: "output collision; authorize overwrite in the task" }, boundary: check };
   }
   mkdirSync(dirname(check.real), { recursive: true });
   const data = plan.content != null ? plan.content : task.content;
   if (data == null) throw Error("content required");
   const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data), plan.encoding || "utf8");
-  writeFileSync(check.real, buf, {flag:"wx"});
+  if (overwrite) {
+    const staging = join(dirname(check.real), ".myai2-write-" + randomUUID());
+    try {
+      const mode = existsSync(check.real) ? lstatSync(check.real).mode & 0o777 : 0o666;
+      writeFileSync(staging, buf, { flag: "wx", mode });
+      renameSync(staging, check.real);
+    } finally {
+      rmSync(staging, { force: true });
+    }
+  } else {
+    writeFileSync(check.real, buf, { flag: "wx" });
+  }
   const h = sha256(readFileSync(check.real));
   const pass=h===sha256(buf)&&(!task.expected?.hash||h===task.expected.hash);
   return { result: { path: check.real, hash: h, size: buf.length }, pass, expected: task.expected, verification: { pass, reason: "write readback" }, boundary: check };

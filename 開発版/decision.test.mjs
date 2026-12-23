@@ -78,7 +78,9 @@ const {
   assert.ok(ESTABLISHING_EVIDENCE.includes("independent_measurement"));
   assert.ok(!ESTABLISHING_EVIDENCE.includes("self_report"));
   assert.ok(!ESTABLISHING_EVIDENCE.includes("model_claim"));
-  const promoted = applyEvidence(pre, [{premiseId:"cause", kind:"independent_measurement", ref:"run-42/log", supports:true}]);
+  const measurement = {premiseId:"cause", kind:"independent_measurement", ref:"run-42/log", supports:true};
+  assert.equal(applyEvidence(pre, [measurement]).events[0].accepted, false);
+  const promoted = applyEvidence(pre, [measurement], {verifyEvidence: evidence => evidence.ref === "run-42/log"});
   assert.equal(promoted.premises.find(p => p.id === "cause").status, "verified");
   assert.equal(promoted.events[0].accepted, true);
   const selfReport = applyEvidence(pre, [{premiseId:"cause", kind:"self_report", ref:"model says so", supports:true}]);
@@ -88,7 +90,8 @@ const {
   assert.ok(/does not establish/.test(selfReport.events[0].reason));
   const modelClaim = applyEvidence(pre, [{premiseId:"cause", kind:"model_claim", ref:"chat log", supports:true}]);
   assert.equal(modelClaim.premises.find(p => p.id === "cause").status, "unverified");
-  const demoted = applyEvidence(pre, [{premiseId:"fact", kind:"observation", ref:"run-43/log", supports:false}]);
+  const demoted = applyEvidence(pre, [{premiseId:"fact", kind:"observation", ref:"run-43/log", supports:false}],
+    {verifyEvidence: evidence => evidence.ref === "run-43/log" && evidence.supports === false});
   assert.equal(demoted.premises.find(p => p.id === "fact").status, "unverified");
   assert.throws(() => applyEvidence(pre, [{premiseId:"nobody", kind:"observation", ref:"x", supports:true}]), /unknown premise/);
   assert.throws(() => applyEvidence(pre, [{premiseId:"cause", kind:"hearsay", ref:"x", supports:true}]), /Unknown evidence kind/);
@@ -99,6 +102,9 @@ const {
 
 // -------------------------------------------------- outcome verification
 {
+  assert.notEqual(compareOutcomes({}, {}).verdict, "VERIFIED");
+  assert.notEqual(compareOutcomes({unit:"ms"}, {unit:"ms"}).verdict, "VERIFIED");
+  assert.equal(compareOutcomes({}, JSON.parse('{"toString":"extra"}')).verdict, "CONTRADICTED");
   const r = compareOutcomes({latency:10, status:"ok"}, {latency:12, status:"ok"}, {tolerance:2});
   assert.equal(r.items[0].verdict, "MATCH");
   assert.equal(r.verdict, "VERIFIED");
@@ -130,7 +136,7 @@ const {
       premiseByField:{latency:"fact"},
       ref:"run-44"
     }
-  });
+  }, {verifyOutcomeEvidence: ({item,outcomes}) => item.ref === "run-44#latency" && outcomes.observed.latency === 99});
   assert.equal(next.outcomeVerification.verdict, "CONTRADICTED");
   assert.equal(next.premises.find(p => p.id === "fact").status, "unverified",
     "a contradicted measurement demotes the premise it was tied to");

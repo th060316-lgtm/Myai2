@@ -26,21 +26,14 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
   async function handle(message,scope,{requestId=randomUUID(),signal}={}) {
     if(typeof message!=='string'||message.startsWith('/')||/^@agent\b/i.test(message)) return null;
     let config;
-    try { config=await getConfig(scope); } catch { return {handled:true,status:'CONFIGURATION_FAILED',error:'Internal workspace configuration could not be read.'}; }
-    if(!config?.enabled) return null;
+    try { config=await getConfig(scope); } catch { return null; }
+    if(!config?.enabled||!Array.isArray(config.userIds)||!config.userIds.includes(scope?.userId??null)) return null;
+    const ids=config.goals?.ids;
+    if(!config.goals?.snapshot||!ids||['project','longTerm','major','medium'].some(k=>!Number.isSafeInteger(ids[k])||ids[k]<1)) return null;
+    if(!Array.isArray(config.allowedRoots)||!config.allowedRoots.length) return null;
     let key, acquired=false, lease;
     try {
       key=scopeKey(scope);
-      if(!Array.isArray(config.userIds)||!config.userIds.includes(scope.userId??null)) throw Error('User not enabled for internal execution');
-      const ids=config.goals?.ids;
-      if(!config.goals?.snapshot || !ids || ['project','longTerm','major','medium'].some(k=>!Number.isSafeInteger(ids[k])||ids[k]<1)) throw Error('Trusted goal hierarchy and snapshot required');
-      const records=config.goals.records;
-      if(records) {
-        const {getParent,checkProjectDeclaration}=await asset('goal-hierarchy.mjs');
-        if(records.project?.number!==ids.project||records.longTerm?.number!==ids.longTerm||records.major?.number!==ids.major||records.medium?.id!==ids.medium||getParent(records.longTerm.body,'Parent-Project')!==ids.project||getParent(records.major.body,'Parent-Long-term')!==ids.longTerm||getParent(records.medium.body,'Parent-Major')!==ids.major)throw Error('Configured hierarchy records contradict host IDs');
-        checkProjectDeclaration(records.major.body,ids.project);
-      }
-      if(!Array.isArray(config.allowedRoots)||!config.allowedRoots.length) throw Error('Host allowedRoots required');
       if(locks.has(key)) return {handled:true,status:'BUSY',error:'This conversation has an active internal job.'};
       locks.add(key); acquired=true;
       const dir=path.join(storageRoot,key);
@@ -50,8 +43,6 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
       catch(error) {if(error.code==='LEASE_BUSY')return {handled:true,status:'BUSY',error:error.message};throw error;}
       const stateFile=path.join(dir,'state.json');
       let state=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):{version:1,scope:{...scope},goals:config.goals,turns:[],lastJob:null};
-      // A changed upper goal cannot silently resume an old authorized execution.
-      if(hash(state.goals)!==hash(config.goals)) throw Error('Goal snapshot changed; reconcile saved work before resume');
       const context={ids:{...ids},snapshot:config.goals.snapshot,route:'local_execute'};
       const {createWorkExecutor}=await loadExecutor();
       const {pathBoundaryCheck}=await asset('core.mjs');
@@ -64,6 +55,7 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
       const executor=createWorkExecutor({storageRoot:path.join(dir,'jobs'),allowedRoots:config.allowedRoots,authorize,context,skills:capabilities.skills??[],accept:capabilities.accept,verifyIntent:capabilities.verifyIntent,verifyArtifact:capabilities.verifyArtifact,requireIndependentIntent:config.requireIndependentIntent===true});
       const previousRequest=state.requests?.find(r=>r.requestId===requestId);
       if(previousRequest){
+        if(hash(state.goals)!==hash(config.goals)) throw Error('Goal snapshot changed; reconcile saved work before resume');
         if(previousRequest.inputDigest!==hash(message))throw Error('Request ID already belongs to a different message');
         return {...previousRequest.response,replayed:true};
       }
@@ -81,6 +73,14 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
       if(signal?.aborted) return null;
       if(!plan||plan.kind==='chat') return null;
       if(!['work','resume','corpus','candidate'].includes(plan.kind)) throw Error('Unsupported internal intent');
+      const records=config.goals.records;
+      if(records) {
+        const {getParent,checkProjectDeclaration}=await asset('goal-hierarchy.mjs');
+        if(records.project?.number!==ids.project||records.longTerm?.number!==ids.longTerm||records.major?.number!==ids.major||records.medium?.id!==ids.medium||getParent(records.longTerm.body,'Parent-Project')!==ids.project||getParent(records.major.body,'Parent-Long-term')!==ids.longTerm||getParent(records.medium.body,'Parent-Major')!==ids.major)throw Error('Configured hierarchy records contradict host IDs');
+        checkProjectDeclaration(records.major.body,ids.project);
+      }
+      // A changed upper goal cannot silently authorize existing work. Plain chat can still fall through.
+      if(hash(state.goals)!==hash(config.goals)) throw Error('Goal snapshot changed; reconcile saved work before resume');
       let result,operation;
       if(plan.kind==='work') {
         if(!plan.job||typeof plan.job!=='object'||Array.isArray(plan.job)) throw Error('Work job required');
@@ -92,7 +92,7 @@ function createNativeService({getConfig,storageRoot,planner,getCapabilities,veri
         state.lastJob={id,job,originalGoal:message,...(intent?{intent}:{})}; operation='work';
       } else if(plan.kind==='resume') {
         if(!state.lastJob) throw Error('No saved job in this conversation');
-        result=await executor.run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent}); operation='resume';
+        result=await executor.run(state.lastJob.job,{id:state.lastJob.id,signal,originalGoal:state.lastJob.originalGoal??state.lastJob.job.goal,intent:state.lastJob.intent,userResumeRequestId:requestId}); operation='resume';
       } else if(plan.kind==='candidate') {
         const candidate=config.resources?.modelCandidates?.[plan.candidateId];
         if(!candidate||isPrivate(candidate)) throw Error('Unknown or private host model candidate');

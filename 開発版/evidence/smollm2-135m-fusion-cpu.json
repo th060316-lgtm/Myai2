@@ -1,0 +1,349 @@
+{
+  "scope": "SmolLM2 matched CPU smoke with a fixed instruct chat template; small authored cases and one unscored creative output; neither GPT-4o/Astra nor native AnythingLLM integration tested",
+  "torch": "2.7.1+cpu",
+  "threads": 4,
+  "sources": {
+    "base": {
+      "repository": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "license": "apache-2.0",
+      "upstream_weight_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    },
+    "instruct": {
+      "repository": "HuggingFaceTB/SmolLM2-135M-Instruct",
+      "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+      "license": "apache-2.0",
+      "upstream_weight_sha256": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c"
+    }
+  },
+  "results": [
+    {
+      "model": "base",
+      "parameters": 134515008,
+      "load_seconds": 5.43,
+      "exact_matches": 0,
+      "exact_tasks": 5,
+      "tasks": [
+        {
+          "id": "arithmetic",
+          "prompt": "What is 7 plus 6? Answer with only the number.",
+          "expected": "13",
+          "actual": "What is 7 plus 6? Answer with only the number.\n7 plus 6\nWhat is 7 plus 6? Answer with only the",
+          "exact": false,
+          "prompt_tokens": 44,
+          "generated_tokens": 32,
+          "seconds": 35.6702
+        },
+        {
+          "id": "quantity",
+          "prompt": "A box has 5 red and 4 blue pencils. How many pencils are in the box? Answer with only the number.",
+          "expected": "9",
+          "actual": "A box has 5 red and 4 blue pencils. How many pencils are in the box? Answer with only the number.LEGATO\nLEGATOassistant",
+          "exact": false,
+          "prompt_tokens": 56,
+          "generated_tokens": 32,
+          "seconds": 29.901
+        },
+        {
+          "id": "reference",
+          "prompt": "The workshop is closed Tuesday and open Wednesday. On which day is it open? Answer with one word.",
+          "expected": "Wednesday",
+          "actual": "The workshop is closed Tuesday and open Wednesday. On which day is it open? Answer with one word.\n\n## 2.\n\nThe workshop is",
+          "exact": false,
+          "prompt_tokens": 51,
+          "generated_tokens": 32,
+          "seconds": 33.2396
+        },
+        {
+          "id": "sorting",
+          "prompt": "Which letter comes first alphabetically: F or B? Answer with one letter.",
+          "expected": "B",
+          "actual": "Which letter comes first alphabetically: F or B? Answer with one letter.\n\n## 2. What is the difference between a function and an algorithm",
+          "exact": false,
+          "prompt_tokens": 46,
+          "generated_tokens": 32,
+          "seconds": 37.2932
+        },
+        {
+          "id": "japanese",
+          "prompt": "「赤い箱には3本、青い箱には2本の鉛筆があります。全部で何本ですか。数字だけで答えてください。」",
+          "expected": "5",
+          "actual": "「それはこのようなものです。」piteless\npitelessass",
+          "exact": false,
+          "prompt_tokens": 110,
+          "generated_tokens": 32,
+          "seconds": 28.1154
+        },
+        {
+          "id": "creativity",
+          "prompt": "Write one short sentence combining an observatory with an unexpected use for rain.",
+          "actual": "Write one short sentence combining an observatory with an unexpected use for rain.\n\n## 2.1.1.1\n\n## 2.1",
+          "exact": null,
+          "prompt_tokens": 44,
+          "generated_tokens": 32,
+          "seconds": 27.6081
+        }
+      ]
+    },
+    {
+      "model": "instruct",
+      "parameters": 134515008,
+      "load_seconds": 2.383,
+      "exact_matches": 0,
+      "exact_tasks": 5,
+      "tasks": [
+        {
+          "id": "arithmetic",
+          "prompt": "What is 7 plus 6? Answer with only the number.",
+          "expected": "13",
+          "actual": "7 + 6 = 13",
+          "exact": false,
+          "prompt_tokens": 44,
+          "generated_tokens": 9,
+          "seconds": 6.8819
+        },
+        {
+          "id": "quantity",
+          "prompt": "A box has 5 red and 4 blue pencils. How many pencils are in the box? Answer with only the number.",
+          "expected": "9",
+          "actual": "To find out how many pencils are in the box, we need to subtract the number of red pencils from the total number of pencils.\n\nThe total number",
+          "exact": false,
+          "prompt_tokens": 56,
+          "generated_tokens": 32,
+          "seconds": 32.1001
+        },
+        {
+          "id": "reference",
+          "prompt": "The workshop is closed Tuesday and open Wednesday. On which day is it open? Answer with one word.",
+          "expected": "Wednesday",
+          "actual": "The workshop is open on Tuesday and open on Wednesday.",
+          "exact": false,
+          "prompt_tokens": 51,
+          "generated_tokens": 12,
+          "seconds": 9.8858
+        },
+        {
+          "id": "sorting",
+          "prompt": "Which letter comes first alphabetically: F or B? Answer with one letter.",
+          "expected": "B",
+          "actual": "The letter \"F\" comes first alphabetically.",
+          "exact": false,
+          "prompt_tokens": 46,
+          "generated_tokens": 11,
+          "seconds": 11.1166
+        },
+        {
+          "id": "japanese",
+          "prompt": "「赤い箱には3本、青い箱には2本の鉛筆があります。全部で何本ですか。数字だけで答えてください。」",
+          "expected": "5",
+          "actual": "このようなかなりですか？？？？？？",
+          "exact": false,
+          "prompt_tokens": 110,
+          "generated_tokens": 32,
+          "seconds": 61.5001
+        },
+        {
+          "id": "creativity",
+          "prompt": "Write one short sentence combining an observatory with an unexpected use for rain.",
+          "actual": "As the sun dipped below the horizon, casting a golden glow over the sprawling metropolis, a lone, ramshackle observatory stood tall, its windows reflecting the",
+          "exact": null,
+          "prompt_tokens": 44,
+          "generated_tokens": 32,
+          "seconds": 62.6393
+        }
+      ]
+    },
+    {
+      "model": "merged",
+      "parameters": 134515008,
+      "load_seconds": 1.055,
+      "exact_matches": 0,
+      "exact_tasks": 5,
+      "tasks": [
+        {
+          "id": "arithmetic",
+          "prompt": "What is 7 plus 6? Answer with only the number.",
+          "expected": "13",
+          "actual": "7 + 6 = 13\n\nIs 7 plus 6 a number?\n\nYes, 7 + 6 is a number.",
+          "exact": false,
+          "prompt_tokens": 44,
+          "generated_tokens": 32,
+          "seconds": 11.8173
+        },
+        {
+          "id": "quantity",
+          "prompt": "A box has 5 red and 4 blue pencils. How many pencils are in the box? Answer with only the number.",
+          "expected": "9",
+          "actual": "The number of pencils in the box is 5 + 4 = 9.\n\nThe number of pencils in the box is 5 + 4",
+          "exact": false,
+          "prompt_tokens": 56,
+          "generated_tokens": 32,
+          "seconds": 19.8101
+        },
+        {
+          "id": "reference",
+          "prompt": "The workshop is closed Tuesday and open Wednesday. On which day is it open? Answer with one word.",
+          "expected": "Wednesday",
+          "actual": "The workshop is open on Tuesday and open on Wednesday.\n\nThe workshop is open on Tuesday and open on Wednesday.\n\nThe workshop is open on Tuesday",
+          "exact": false,
+          "prompt_tokens": 51,
+          "generated_tokens": 32,
+          "seconds": 16.5898
+        },
+        {
+          "id": "sorting",
+          "prompt": "Which letter comes first alphabetically: F or B? Answer with one letter.",
+          "expected": "B",
+          "actual": "The letter F comes first.\n\nThe letter B comes second.\n\nSo, the answer is B.\n\nNote: The letter F is the",
+          "exact": false,
+          "prompt_tokens": 46,
+          "generated_tokens": 32,
+          "seconds": 12.1856
+        },
+        {
+          "id": "japanese",
+          "prompt": "「赤い箱には3本、青い箱には2本の鉛筆があります。全部で何本ですか。数字だけで答えてください。」",
+          "expected": "5",
+          "actual": "「それは、それは、それは、それは、そ",
+          "exact": false,
+          "prompt_tokens": 110,
+          "generated_tokens": 32,
+          "seconds": 50.7719
+        },
+        {
+          "id": "creativity",
+          "prompt": "Write one short sentence combining an observatory with an unexpected use for rain.",
+          "actual": "The observatory was a place where scientists could gather data and share their findings with the world. It was a place where they could see the world in a new light",
+          "exact": null,
+          "prompt_tokens": 44,
+          "generated_tokens": 32,
+          "seconds": 41.0641
+        }
+      ]
+    }
+  ],
+  "fusion_verification": {
+    "status": "CANDIDATE_INTEGRITY_VERIFIED",
+    "manifestSha256": "8889470474506643c4fb3810180ca1a8d47bbb8b45d13cbcd22ba43872e41ef2",
+    "tensorCount": 272,
+    "modelQuality": "NOT_TESTED",
+    "loadInference": "NOT_TESTED"
+  },
+  "default_contract": {
+    "linearCompatible": false,
+    "reasons": [
+      "MODEL_CONFIG_MISMATCH",
+      "TOKENIZER_MISMATCH"
+    ],
+    "alternatives": [
+      "ADAPTER_MERGE_WITH_MATCHING_BASE",
+      "OFFLINE_TEACHER_STUDENT_DISTILLATION"
+    ],
+    "semanticCompatibility": "USER_REVIEW_REQUIRED",
+    "modelQuality": "NOT_TESTED"
+  },
+  "fusion_contract": {
+    "linearCompatible": true,
+    "reasons": [],
+    "alternatives": [],
+    "semanticCompatibility": "USER_REVIEW_REQUIRED",
+    "modelQuality": "NOT_TESTED",
+    "generationPolicy": "PRIMARY_LLAMA"
+  },
+  "fusion_numerical_manifest": {
+    "schemaVersion": 1,
+    "status": "MODEL_NUMERICAL_CANDIDATE",
+    "method": "linear",
+    "ratio": 0.5,
+    "backend": "numpy",
+    "tensorCount": 272,
+    "shardCount": 1,
+    "tensorBytes": 269030016,
+    "chunks": 709,
+    "sampleChecks": 2127,
+    "chunkValues": 262144,
+    "maxShardBytes": 2000000000,
+    "sources": [
+      {
+        "files": {
+          "config.json": "8eb740e8bbe4cff95ea7b4588d17a2432deb16e8075bc5828ff7ba9be94d982a",
+          "model.safetensors": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+          "generation_config.json": "87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013",
+          "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+          "vocab.json": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79",
+          "merges.txt": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510",
+          "tokenizer_config.json": "4ec77d44f62efeb38d7e044a1db318f6a939438425312dfa333b8382dbad98df",
+          "special_tokens_map.json": "2b7379f3ae813529281a5c602bc5a11c1d4e0a99107aaa597fe936c1e813ca52",
+          "NOTICE.upstream-model-card.md": "4f97533ad95b1b2fea15fbc075c01b94578ebdd7c8138888fa43fa3abd530dc4"
+        },
+        "licenses": {
+          "NOTICE.upstream-model-card.md": "4f97533ad95b1b2fea15fbc075c01b94578ebdd7c8138888fa43fa3abd530dc4"
+        }
+      },
+      {
+        "files": {
+          "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+          "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+          "generation_config.json": "2056c988e990b0d13670f63f2f3b87b3b6d07edaf7a3416998ba27dab2d8a059",
+          "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+          "vocab.json": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79",
+          "merges.txt": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510",
+          "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+          "special_tokens_map.json": "e786b595b9a23148bf1630df78d9037a048ea671e48bfd3549a1e3c233742bb3",
+          "NOTICE.upstream-model-card.md": "d1ba68cae64a89b6b434b11526e6e2271ee5ffd2c914ec35ed515f9d84c6085c"
+        },
+        "licenses": {
+          "NOTICE.upstream-model-card.md": "d1ba68cae64a89b6b434b11526e6e2271ee5ffd2c914ec35ed515f9d84c6085c"
+        }
+      }
+    ],
+    "outputShards": {
+      "model-00001-of-00001.safetensors": "2db1229d860263aa739094617e307c6b5bdee997494a0caf9d855c774a41a443"
+    },
+    "outputFiles": {
+      "model.safetensors.index.json": "ed6b194777830e4b9f16a7f707e2247d44369e683e856e70e2ae5f44d8bc2385",
+      "SOURCE_B_NOTICE.upstream-model-card.md": "d1ba68cae64a89b6b434b11526e6e2271ee5ffd2c914ec35ed515f9d84c6085c",
+      "SOURCE_A_NOTICE.upstream-model-card.md": "4f97533ad95b1b2fea15fbc075c01b94578ebdd7c8138888fa43fa3abd530dc4",
+      "special_tokens_map.json": "2b7379f3ae813529281a5c602bc5a11c1d4e0a99107aaa597fe936c1e813ca52",
+      "tokenizer_config.json": "4ec77d44f62efeb38d7e044a1db318f6a939438425312dfa333b8382dbad98df",
+      "merges.txt": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510",
+      "vocab.json": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "generation_config.json": "87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013",
+      "config.json": "8eb740e8bbe4cff95ea7b4588d17a2432deb16e8075bc5828ff7ba9be94d982a",
+      "model-00001-of-00001.safetensors": "2db1229d860263aa739094617e307c6b5bdee997494a0caf9d855c774a41a443"
+    },
+    "sourceUnchanged": true,
+    "configTokenizerMatch": false,
+    "generationPolicy": "PRIMARY_LLAMA",
+    "tensorContractCompatible": true,
+    "licenseReview": "USER_ACKNOWLEDGED_EXACT_DOCUMENTS_NOT_LEGAL_VERDICT",
+    "modelQuality": "NOT_TESTED",
+    "loadInference": "NOT_TESTED",
+    "semanticCompatibility": "USER_REVIEW_REQUIRED"
+  },
+  "packages": {
+    "torch": "2.7.1+cpu",
+    "transformers": "4.53.3",
+    "safetensors": "0.5.3",
+    "numpy": "2.3.5"
+  },
+  "generation_stop_policy": "Each checkpoint generation_config EOS; shared prompt template, 32-token cap and greedy decoding.",
+  "additional_full_runs": [
+    {
+      "cpu_threads": 2,
+      "exact_matches": {
+        "base": 0,
+        "instruct": 0,
+        "merged": 0
+      },
+      "exact_tasks_per_model": 5
+    }
+  ],
+  "provider_entry": {
+    "operation": "model.fuse",
+    "status": "SUCCEEDED",
+    "tensor_count": 272,
+    "candidate_output_sha256": "2db1229d860263aa739094617e307c6b5bdee997494a0caf9d855c774a41a443"
+  }
+}

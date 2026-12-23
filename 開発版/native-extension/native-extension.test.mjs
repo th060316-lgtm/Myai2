@@ -166,5 +166,5 @@ const sent = await ctrl.applyProfileAndRun({optIn:true,modelId:'local-test:4b',t
 check(calls.at(-1).body.prompt.includes('prior context')&&calls.at(-1).body.prompt.includes('source attachment'), 'accounted history and attachments transmitted');
 check(sent.inputAccounting.runtimeTemplateReadback==='UNKNOWN', 'runtime template remains unknown');
 
-console.log(`${passed} native-extension candidate checks defined (execution status in sandbox: NOT_RUN_IN_CHAT_SANDBOX)`);
+console.log(`${passed} native-extension assertions PASS with fixture transport and tokenizer; real runtime extension NOT_RUN`);
 

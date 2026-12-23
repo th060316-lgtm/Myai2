@@ -1,5 +1,5 @@
 import {validTask} from "./thinking-core.mjs";
-import {getParent as parent,checkProjectDeclaration} from "./goal-hierarchy.mjs";
+import {getParent as parent,checkProjectDeclaration,resolveProjectVision} from "./goal-hierarchy.mjs";
 export function discover(api,list){
  const prs=list("pulls?state=all&per_page=100");
  const rows=[], rejected=[], cache=new Map();
@@ -10,7 +10,8 @@ export function discover(api,list){
    const m=pr.number,l=parent(pr.body,"Parent-Long-term"),lt=read("issues/"+l),p=parent(lt.body,"Parent-Project"),project=read("issues/"+p);
    checkProjectDeclaration(pr.body,p);
    if(new Set([p,l,m]).size!==3||lt.pull_request||project.pull_request||lt.number!==l||project.number!==p||!children(p).some(x=>x.number===l))throw Error("Unverified native hierarchy");
-   const live=pr.state==="open"&&lt.state==="open"&&project.state==="open";
+   const vision=resolveProjectVision(project,read,list,[l,m]);
+   const live=pr.state==="open"&&lt.state==="open"&&project.state==="open"&&(!vision||vision.state==="open");
    const media=[];
    for(const c of list("issues/"+m+"/comments?per_page=100")){
     if(!/^## Medium:/m.test(c.body??""))continue;
@@ -24,7 +25,7 @@ export function discover(api,list){
      media.push({id:c.id,status:status[0][1],title:c.body.match(/^## Medium:\s*(.*)$/m)?.[1],executable:live&&status[0][1]==="ACTIVE"&&executable});
     }catch(e){rejected.push({major:m,medium:c.id,reason:String(e.message)});}
    }
-   rows.push({project:p,longTerm:l,major:m,title:pr.title,state:pr.state,live,media});
+   rows.push({...(vision?{vision:vision.number}:{}),project:p,longTerm:l,major:m,title:pr.title,state:pr.state,live,media});
   }catch(e){rejected.push({major:pr.number,reason:String(e.message)});}
  }
  rows.sort((a,b)=>a.project-b.project||a.longTerm-b.longTerm||a.major-b.major);

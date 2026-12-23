@@ -326,7 +326,8 @@ export function createLocalModelRouter(host = {}) {
           model:modelId,messages:Array.isArray(req.messages)?req.messages:[],stream:false,
           ...(Number.isSafeInteger(settings.num_predict)&&settings.num_predict>0?{max_tokens:settings.num_predict}:{}),
           ...(Number.isFinite(settings.temperature)?{temperature:settings.temperature}:{}),
-          ...(Number.isSafeInteger(settings.seed)?{seed:settings.seed}:{})
+          ...(Number.isSafeInteger(settings.seed)?{seed:settings.seed}:{}),
+          ...(host.responseSchema?{response_format:{type:'json_schema',json_schema:{name:'myai2_plan',schema:host.responseSchema}}}:{})
         },signal);
         if(response?.model!==modelId)throw Error("Backend response model mismatch");
         const choice=response.choices?.[0],message=choice?.message?.content??null;
@@ -353,7 +354,8 @@ export function createLocalModelRouter(host = {}) {
         model: modelId,
         messages: Array.isArray(req.messages) ? req.messages : [],
         stream: false,
-        options: settings
+        options: settings,
+        ...(host.responseSchema?{format:host.responseSchema}:{})
       }, signal);
     } catch (e) {
       return {

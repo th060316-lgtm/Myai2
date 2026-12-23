@@ -1,0 +1,60 @@
+{
+  "testedCommit": "ffcc9a76412ea8849ebed0ae4f1cff0bfd7b4c40",
+  "previousPullRequest": 45,
+  "mode": "Unconstrained local BF16 via offline Transformers/Ollama-API probe",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "modelRevision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "weightsSha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+  "maxNewTokens": 80,
+  "goal": "Profile the uploaded parts.csv table. Save a report with column types, coverage and missing values.",
+  "calls": [
+    {
+      "stage": "primary",
+      "modelOutput": "```json\n{\n  \"goals\": {\n    \"project\": 41,\n    \"longTerm\": 16,\n    \"major\": 26,\n    \"medium\": 1\n  },\n  \"skills\": [\n    \"source.read\",\n    \"aggregate.transform\",\n    \"reconcile.transform\",\n    \"profile.transform\",\n    \"edit.transform\",\n    \"artifact.publish\"",
+      "promptTokens": 511,
+      "completionTokens": 80,
+      "stop": "output_limit",
+      "elapsedMs": 155876
+    },
+    {
+      "stage": "repair",
+      "modelOutput": "{\n  \"goals\": {\n    \"project\": 41,\n    \"longTerm\": 16,\n    \"major\": 26,\n    \"medium\": 1\n  },\n  \"skills\": [\n    \"source.read\",\n    \"aggregate.transform\",\n    \"reconcile.transform\",\n    \"profile.transform\",\n    \"edit.transform\",\n    \"artifact.publish\"\n  ],",
+      "promptTokens": 552,
+      "completionTokens": 80,
+      "stop": "output_limit",
+      "elapsedMs": 171635
+    }
+  ],
+  "result": "Both completions reached the output limit and were incomplete JSON. The service dispatched no work and returned control to the ordinary chat provider path. The test provider deliberately aborts. Real model workflow and resume did not run.",
+  "artifact": false,
+  "resumeReached": false,
+  "structuredModeTested": false,
+  "isolatedRepairTrials": [
+    {
+      "revision": "e6e979c9add336c14b7fe73076ef8479dfcac74b",
+      "case": "Compact recovery focused on work context",
+      "maxNewTokens": 48,
+      "modelOutput": "```json\n{\n  \"recipeId\": \"profile_parts_csv_table\"\n}\n```",
+      "promptTokens": 207,
+      "completionTokens": 18,
+      "stop": "eos",
+      "elapsedMs": 29707,
+      "status": "REJECTED",
+      "reason": "Expected a supported top-level plan kind",
+      "scope": "Direct planner recovery call; no artifact was dispatched"
+    },
+    {
+      "revision": "Final revision of this PR",
+      "case": "Compact recovery stating required command fields and hiding absent recipes",
+      "maxNewTokens": 48,
+      "modelOutput": "work",
+      "promptTokens": 232,
+      "completionTokens": 2,
+      "stop": "eos",
+      "elapsedMs": 9815,
+      "status": "REJECTED",
+      "reason": "Unexpected token 'w', \"work\" is not valid JSON",
+      "scope": "Direct planner recovery call; no artifact was dispatched"
+    }
+  ]
+}

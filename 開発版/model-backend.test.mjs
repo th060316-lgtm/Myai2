@@ -137,6 +137,36 @@ const ok = (c, m) => { assert.ok(c, m); checks++; };
   ok(typeof ROUTER_VERSION === "string", "the router reports its version");
 }
 
+
+{
+  const schema={type:'object',required:['kind'],properties:{kind:{enum:['chat','work']}}};
+  for(const protocol of ['ollama','openai-compatible']) {
+    const bodies=[];
+    const model='local-test-model';
+    const router=createLocalModelRouter({
+      responseSchema:schema,
+      config:{backends:[{id:'local',protocol,endpoint:'http://127.0.0.1:11434',localModels:{
+        [model]:{weightsSha256:'a'.repeat(64),licenseRef:'fixture'}
+      }}]},
+      fetch:async(url,options)=>{
+        let payload;
+        if(url.endsWith('/api/tags'))payload={models:[{name:model,size:1}]};
+        else if(url.endsWith('/v1/models'))payload={data:[{id:model}]};
+        else {
+          bodies.push(JSON.parse(options.body));
+          payload=protocol==='ollama'?{model,done:true,message:{content:'{"kind":"chat"}'}}:
+            {model,choices:[{finish_reason:'stop',message:{content:'{"kind":"chat"}'}}]};
+        }
+        return {ok:true,status:200,json:async()=>payload};
+      },
+    });
+    const result=await router.runModel({model,messages:[],responseSchema:{type:'string'}});
+    ok(result.status==='SUCCEEDED',protocol+' accepts the fixture plan');
+    const actual=protocol==='ollama'?bodies[0].format:bodies[0].response_format.json_schema.schema;
+    assert.deepEqual(actual,schema,protocol+' uses the host schema instead of inference request data');
+    checks++;
+  }
+}
 console.log(checks + " model-backend inventory, cloud block, loopback policy and transport checks PASS");
 
 {

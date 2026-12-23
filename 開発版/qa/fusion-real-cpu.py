@@ -41,6 +41,7 @@ for kind in ['base','instruct','merged']:
  del model
 report={'scope':'SmolLM2 matched CPU smoke with a fixed instruct chat template; small authored cases and one unscored creative output; neither GPT-4o/Astra nor native AnythingLLM integration tested',
         'torch':torch.__version__,'threads':torch.get_num_threads(),'sources':sources,'results':cases}
+report['generation_stop_policy']='Each checkpoint generation_config EOS; shared prompt template, 32-token cap and greedy decoding.'
 report['packages']={name:version(name) for name in ('transformers','safetensors','numpy')}
 for filename,key in [('compatibility.json','default_contract'),('compatibility-primary.json','fusion_contract')]:
  if Path(filename).exists(): report[key]=json.loads(Path(filename).read_text())['comparison']

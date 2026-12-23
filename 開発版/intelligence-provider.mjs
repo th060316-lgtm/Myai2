@@ -598,7 +598,7 @@ export function createIntelligenceProvider(host = {}) {
      status:inv.status,
      result:inv,
      evidence:[
-       evidenceEntry("measurement", "Local backends were probed on loopback only.", {
+       evidenceEntry("measurement", "Host-authorized local backends were probed.", {
          verdict:inv.localModelCount ? "MODELS_FOUND" : "NO_LOCAL_MODEL",
          backends:inv.backends.map(b => ({id:b.id, reachable:b.reachable, error:b.error}))
        }),
@@ -610,7 +610,7 @@ export function createIntelligenceProvider(host = {}) {
 
  async function chatOperation(input, io, signal) {
    const family = classifyModelId(input.model);
-   if(family === "CLOUD_ONLY") {
+   if(typeof host.runModel === "function" && family === "CLOUD_ONLY") {
      io.unresolved.push("Model identifier '" + input.model + "' matches a cloud-only family. A local endpoint cannot serve it.");
      return {
        status:"BLOCKED",

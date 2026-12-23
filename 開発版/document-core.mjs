@@ -234,7 +234,10 @@ export function parseDocx(buffer,{maxXmlBytes=DEFAULT_DOCX_XML_BUDGET}={}){
    t.rowCount=t.rows.length;
    t.cellCount=cells.length;
  }
- return { blocks, tables, text, characters:chars.length, metadata:core, styles:[...styles] };
+ const omittedParts=[...entries.keys()].filter(name=>/^word\/(?:header\d*|footer\d*|footnotes|endnotes|comments|charts\/[^/]+|drawings\/[^/]+)\.xml$/.test(name)).sort();
+ const omittedBodyElements=[...new Set([...xml.matchAll(/<w:(drawing|pict|object|altChunk|sym)\b/g)].map(m=>m[1]))].sort();
+ return { blocks, tables, text, characters:chars.length, metadata:core, styles:[...styles],
+   extraction:{scope:"MAIN_DOCUMENT_TEXT",omittedParts,omittedBodyElements} };
 }
 
 function sliceParagraphStyle(xml,pIndex){

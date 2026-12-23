@@ -327,5 +327,23 @@
     "transformers": "4.53.3",
     "safetensors": "0.5.3",
     "numpy": "2.3.5"
+  },
+  "generation_stop_policy": "Each checkpoint generation_config EOS; shared prompt template, 32-token cap and greedy decoding.",
+  "additional_full_runs": [
+    {
+      "cpu_threads": 2,
+      "exact_matches": {
+        "base": 0,
+        "instruct": 0,
+        "merged": 0
+      },
+      "exact_tasks_per_model": 5
+    }
+  ],
+  "provider_entry": {
+    "operation": "model.fuse",
+    "status": "SUCCEEDED",
+    "tensor_count": 272,
+    "candidate_output_sha256": "2db1229d860263aa739094617e307c6b5bdee997494a0caf9d855c774a41a443"
   }
 }

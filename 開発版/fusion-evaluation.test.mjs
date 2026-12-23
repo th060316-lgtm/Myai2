@@ -10,7 +10,7 @@ function host({dropCandidate=false,changeDigest=false,outputs=null,done=true}={}
  return {calls,verifyOutput:async({output})=>({kind:'subjective',score:output==='correct'?1:0,evidence:'Synthetic independent judge fixture; not a real creativity assessment'}),routerHost:{config:{backends:[{id:'test',endpoint:'http://127.0.0.1:12345',protocol:'ollama'}]},fetch:async (url,options)=>{
   const request=options.body?JSON.parse(options.body):null;calls.push({url,request});
   let data;
-  if(url.endsWith('/tags')){tags++;data={models:models.filter(m=>!dropCandidate||m.id!=='candidate').map(m=>({name:m.model,digest:changeDigest&&tags>1?'sha256:'+'d'.repeat(64):m.expectedDigest}))};}
+  if(url.endsWith('/tags')){tags++;data={models:models.filter(m=>!dropCandidate||m.id!=='candidate').map(m=>({name:m.model,size:1,digest:changeDigest&&tags>1?'sha256:'+'d'.repeat(64):m.expectedDigest}))};}
   else if(url.endsWith('/show'))data={details:{family:'qwen',quantization_level:'F16'},model_info:{'qwen.context_length':2048},template:'fixed'};
   else if(url.endsWith('/chat'))data={model:request.model,done,message:{content:outputs?outputs(request):'correct'},prompt_eval_count:10,eval_count:1,total_duration:4000000,load_duration:1000000};
   else throw Error('Unexpected request');

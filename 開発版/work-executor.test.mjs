@@ -143,3 +143,11 @@ test('custom artifact verification runs before file creation, including a reject
  const state=await make({verifyArtifact:({value,originalGoal})=>{calls++;assert.equal(fs.existsSync(output),false);assert.equal(originalGoal,'編集');return value==='correct';},accept:()=>true,planner:()=>({steps:[{id:'publish',routes:[{skill:'artifact.publish',input:{path:output,kind:'edit',value:'wrong'}}]}]})}).run({goal:'編集',kind:'custom',source,output});
  assert.equal(state.status,'BLOCKED');assert.equal(calls,1);assert.equal(fs.existsSync(output),false);
 });
+
+test('host acceptance adds a check and cannot replace built-in artifact verification',async t=>{
+ const {root,make,put}=setup(t),source=put('data.json',[{team:'north',amount:2}]),output=path.join(root,'summary.json');
+ const engine=make({accept:()=>true,planner:()=>({steps:[{id:'publish',routes:[{skill:'artifact.publish',input:{path:output,kind:'aggregate',value:{north:99}}}]}]})});
+ const result=await engine.run({goal:'summarize',kind:'aggregate',source,output,group:'team',value:'amount'});
+ assert.equal(result.status,'BLOCKED');
+ assert.equal(fs.existsSync(output),false);
+});

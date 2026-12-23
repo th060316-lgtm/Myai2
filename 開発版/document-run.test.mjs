@@ -80,6 +80,13 @@ const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
   ok(r.documentTables === 1, "DOCX table count is preserved");
   ok(r.characters > 0, "DOCX text is extracted");
   ok(r.semanticScan.conditions > 0, "conditions are found inside the DOCX");
+  const manifestPath=path.join(out,"manifest.json");
+  const legacy=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
+  delete legacy.documentExtraction;
+  fs.writeFileSync(manifestPath,JSON.stringify(legacy));
+  const resumed=await ingest(docxFile,out,{chunkCharacters:400});
+  assert.equal(resumed.reusedChunks,r.chunks);
+  assert.equal(resumed.documentExtraction.scope,"MAIN_DOCUMENT_TEXT");
 }
 
 // ------------------------------------------------------- local semantic pass

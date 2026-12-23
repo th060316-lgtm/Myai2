@@ -140,6 +140,11 @@ ok("composite chains >= 3", listCompositeChains().length >= 3);
   ok("dynamic register", reg.has("core.extra_op"));
 }
 
+{
+  const override=executeOne("node",{node:join(tmpdir(),"unconfigured-runtime")});
+  ok("unapproved executable override is stopped before dispatch",override.status==="FAIL"&&/outside the discovered/.test(override.detail));
+}
+
 // 9. invoke_adapter via host binding
 {
   const host = {

@@ -144,21 +144,51 @@ function createNativeService({getConfig,storageRoot,planner,recoverPlanner,getCa
         const {scanCorpus,queryCorpus,readCorpusWithModel,buildModelCorpusIndex}=await loadCorpus();
         const {pathBoundaryCheck}=await asset('core.mjs');
         const docs=[];
-        // Document paths and extraction grammar come only from trusted workspace config.
-        for(const resource of config.resources?.documents??[]) {
+        const configured=config.resources?.documents??[];
+        const documentIds=plan.documentIds??(configured.length?configured.map(resource=>resource.id):[...uploads.keys()]);
+        if(!Array.isArray(documentIds)||documentIds.some(id=>typeof id!=='string'||!id)||new Set(documentIds).size!==documentIds.length)throw Error('Corpus requires unique source IDs');
+        // Plans select IDs. Only the host maps configured resources to local paths.
+        for(const id of documentIds) {
+          const upload=uploads.get(id),resource=configured.find(item=>item.id===id);
+          if(upload&&resource)throw Error('Ambiguous corpus source ID');
+          if(upload) {docs.push({id,text:upload.text});continue;}
+          if(!resource)throw Error('Unknown corpus source ID: '+id.slice(0,80));
           const check=pathBoundaryCheck(resource.path,config.allowedRoots);
           if(!check.ok||isPrivate(resource.path)) throw Error('Document outside host roots or private host state');
-          docs.push({id:resource.id,text:fs.readFileSync(check.real,'utf8')});
+          docs.push({id,text:fs.readFileSync(check.real,'utf8')});
         }
-        if(!docs.length) throw Error('No configured corpus sources');
+        if(!docs.length) throw Error('No corpus sources in this workspace or conversation');
         if(config.resources?.corpusMode==='model') {
           if(typeof capabilities.corpusReader!=='function'||typeof capabilities.corpusVerifier!=='function'||!capabilities.corpusReaderId||!capabilities.corpusVerifierId||capabilities.corpusReaderId===capabilities.corpusVerifierId)throw Error('Distinct trusted corpus reader and verifier required');
-          const checkpoint=path.join(dir,'corpus-reading.json');
-          const previous=fs.existsSync(checkpoint)?JSON.parse(fs.readFileSync(checkpoint,'utf8')):[];
-          const saved=new Map(previous.map(r=>[JSON.stringify([r.documentId,r.start,r.end]),r]));
-          const reading=await readCorpusWithModel(docs,{reader:capabilities.corpusReader,readerId:capabilities.corpusReaderId,previous,onCheckpoint:value=>{saved.set(JSON.stringify([value.documentId,value.start,value.end]),value);atomicWrite(checkpoint,[...saved.values()]);}});
-          const semantic=await buildModelCorpusIndex(docs,reading,{verifier:capabilities.corpusVerifier,verifierId:capabilities.corpusVerifierId});
-          result={status:semantic.status,reading:{chunksRead:reading.chunksRead,claimsRead:reading.claimsRead,reusedChunks:reading.reusedChunks,status:reading.status},unsupported:semantic.unsupported,unknown:semantic.unknown,query:semantic.index?queryCorpus(semantic.index,plan.query??{}):null};
+          const budget={maxInputBytes:config.semanticModels?.maxInputBytes,maxChars:config.semanticModels?.maxChars};
+          const sources=docs.map(doc=>[doc.id,createHash('sha256').update(doc.text).digest('hex')]);
+          const checkpointKey=hash([sources,capabilities.corpusReaderId,budget]);
+          const checkpoint=path.join(dir,'corpus-reading-'+checkpointKey);
+          const historical=path.join(dir,'corpus-reading.json');
+          fs.mkdirSync(checkpoint,{recursive:true,mode:0o700});
+          if(fs.lstatSync(checkpoint).isSymbolicLink())throw Error('Symlink corpus checkpoint rejected');
+          const sourceDigests=new Map(sources),previous=[];
+          const saved=new Map();
+          const recordKey=value=>hash([value.documentId,value.start,value.end]);
+          for(const entry of fs.readdirSync(checkpoint,{withFileTypes:true})) {
+            if(!/^[a-f0-9]{64}\.json$/.test(entry.name))continue;
+            if(!entry.isFile())throw Error('Invalid corpus checkpoint file');
+            const value=JSON.parse(fs.readFileSync(path.join(checkpoint,entry.name),'utf8'));
+            const key=recordKey(value);
+            if(entry.name!==key+'.json')throw Error('Corpus checkpoint ID mismatch');
+            saved.set(key,value);
+            previous.push(value);
+          }
+          if(fs.existsSync(historical)) for(const value of JSON.parse(fs.readFileSync(historical,'utf8'))) {
+            if(sourceDigests.get(value.documentId)===value.sourceSha256&&value.readerId===capabilities.corpusReaderId&&!saved.has(recordKey(value)))previous.push(value);
+          }
+          const reading=await readCorpusWithModel(docs,{...budget,reader:capabilities.corpusReader,readerId:capabilities.corpusReaderId,
+            readerInputFits:capabilities.corpusReaderInputFits,previous,onCheckpoint:value=>{
+              const key=recordKey(value);
+              if(!saved.has(key))atomicWrite(path.join(checkpoint,key+'.json'),value);
+            }});
+          const semantic=await buildModelCorpusIndex(docs,reading,{...budget,verifier:capabilities.corpusVerifier,verifierId:capabilities.corpusVerifierId,verifierInputFits:capabilities.corpusVerifierInputFits});
+          result={status:semantic.status,reading:{chunksRead:reading.chunksRead,claimsRead:reading.claimsRead,reusedChunks:reading.reusedChunks,status:reading.status},unsupported:semantic.unsupported,unknown:semantic.unknown,modelVerification:semantic.index?.modelVerification,query:semantic.index?queryCorpus(semantic.index,plan.query??{}):null};
         } else {
           const index=scanCorpus(docs,config.resources?.extractors?{extractors:config.resources.extractors}:{});
           result=queryCorpus(index,plan.query??{});

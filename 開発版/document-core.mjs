@@ -307,8 +307,8 @@ export function splitSemantic(text,options={}){
      const window=chars.slice(Math.max(i,end-400),end).join("");
      const cut=window.lastIndexOf("\n\n");
      const cutSentence=window.lastIndexOf("。");
-     if(cutSentence>window.length*0.4)end=Math.max(i,end-400)+cutSentence+1;
-     else if(cut>window.length*0.4)end=Math.max(i,end-400)+cut+2;
+     if(cutSentence>window.length*0.4)end=Math.max(i,end-400)+cp(window.slice(0,cutSentence+1)).length;
+     else if(cut>window.length*0.4)end=Math.max(i,end-400)+cp(window.slice(0,cut+2)).length;
    }
    if(end<=i)end=Math.min(i+maxChars,chars.length);
    chunks.push({index:chunks.length,start:i,end,text:chars.slice(i,end).join("")});

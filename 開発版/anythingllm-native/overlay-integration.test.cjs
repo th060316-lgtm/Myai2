@@ -277,3 +277,65 @@ test('ordinary chat sends two SubRip cues through real installed FFprobe and ver
       intentEvidence:result.result.intentEvidence.mode,invalidCueArtifactCount:invalid.result.artifacts.length}));
   } finally {fs.rmSync(temporary,{recursive:true,force:true});}
 });
+
+
+test('ordinary corpus chat uses scoped attachments, verifies distant revisions and resumes per chunk',async()=>{
+  const temporary=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'myai2-budgeted-corpus-'));
+  try {
+    const {createNativeService}=require('./native-service.cjs');
+    const filler='議事録の付記。😀\n\n'.repeat(180);
+    const data=[{title:'prior.txt',pageContent:'alpha=10\n'+filler},{title:'latest.txt',pageContent:filler+'alpha=12\nbeta=8\n'}];
+    let readCalls=0,requests=0,correctionChecks=0;
+    const getConfig=()=>({enabled:true,userIds:[9],allowedRoots:[temporary],goals:{ids:{project:41,longTerm:18,major:33,medium:1},snapshot:'bounded-corpus'},
+      resources:{corpusMode:'model'},semanticModels:{maxInputBytes:1550,maxChars:500}});
+    const corpusReader=request=>{
+      readCalls++;
+      assert.ok(Buffer.byteLength(JSON.stringify(request))<=1550);
+      const facts=[...request.chunk.text.matchAll(/(alpha|beta)=(10|12|8)/g)];
+      return facts.map(match=>{
+        const quote=match[0],start=request.chunk.start+[...request.chunk.text.slice(0,match.index)].length;
+        const fact={subject:match[1],predicate:'amount',value:Number(match[2])};
+        if(match[2]==='12')Object.assign(fact,{kind:'correction',supersedes:['alpha=10']});
+        return {id:quote,claim:quote,quote,start,end:start+[...quote].length,fact};
+      });
+    };
+    const corpusVerifier=request=>{
+      assert.ok(Buffer.byteLength(JSON.stringify(request))<=1550);
+      assert.equal(request.scope.kind,'SOURCE_WINDOWS');
+      const {claim,sources}=request;
+      const covers=source=>sources.some(window=>window.id===source.documentId&&window.sha256===source.sha256
+        &&[...window.text].slice(source.start-window.start,source.end-window.start).join('')===source.quote);
+      assert.equal(covers(claim.source),true);
+      if(claim.kind==='correction'){
+        correctionChecks++;
+        const target=request.claims.find(x=>x.id==='alpha=10');
+        assert.ok(target);
+        assert.equal(covers(target.source),true);
+      }
+      return {status:'SUPPORTED',reason:'fixture verifies grounded numeric text'};
+    };
+    const makeChat=()=>{
+      const service=createNativeService({storageRoot:path.join(temporary,'state'),getConfig,corpusReader,corpusVerifier,
+        corpusReaderId:'fixture-reader',corpusVerifierId:'fixture-verifier',
+        planner:async({workspaceSources})=>({kind:'corpus',documentIds:workspaceSources.map(source=>source.id),query:{predicate:'amount',aggregate:'sum'}})});
+      return setup(false,(message,scope,options)=>service.handle(message,scope,{...options,requestId:'corpus-'+(++requests)}),async()=>data);
+    };
+    const initial=makeChat();
+    await initial.call('Read both attachments and total the current amounts after applying revisions.');
+    const result=JSON.parse(initial.records[0].response.text);
+    assert.equal(result.status,'PARTIAL',JSON.stringify(result));
+    assert.equal(result.result.query.value,20);
+    assert.equal(result.result.query.completeWithinSchema,false);
+    assert.equal(result.result.modelVerification.sourceWindowCalls,3);
+    assert.equal(correctionChecks,1);
+    const completedReads=readCalls;
+    assert.ok(completedReads>2);
+    const resume=makeChat();
+    await resume.call('Check the same attached material again.');
+    const reused=JSON.parse(resume.records[0].response.text);
+    assert.equal(reused.result.reading.reusedChunks,completedReads);
+    assert.equal(readCalls,completedReads);
+    assert.equal(reused.result.query.value,20);
+    assert.equal(reused.status,'PARTIAL');
+  } finally {fs.rmSync(temporary,{recursive:true,force:true});}
+});

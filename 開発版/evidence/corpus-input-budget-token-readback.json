@@ -1,0 +1,219 @@
+{
+  "maxInputBytes": 4500,
+  "documents": [
+    {
+      "id": "original",
+      "characters": 44109,
+      "bytes": 126009
+    },
+    {
+      "id": "revisions",
+      "characters": 44109,
+      "bytes": 126009
+    },
+    {
+      "id": "remaining",
+      "characters": 44107,
+      "bytes": 126007
+    }
+  ],
+  "runs": [
+    {
+      "label": "baseline",
+      "status": "PARTIAL",
+      "aggregate": 20,
+      "completeWithinSchema": true,
+      "scopes": null,
+      "requests": {
+        "reader": {
+          "count": 18,
+          "peakPayloadBytes": 23833,
+          "peakChatTokens": 8226,
+          "outsideExampleWindow": 18,
+          "actualChatTokens": [
+            8216,
+            8225,
+            8221,
+            8223,
+            8226,
+            4238,
+            8213,
+            8217,
+            8221,
+            8216,
+            8218,
+            4233,
+            8206,
+            8216,
+            8212,
+            8214,
+            8217,
+            4229
+          ]
+        },
+        "verifier": {
+          "count": 3,
+          "peakPayloadBytes": 391817,
+          "peakChatTokens": 132970,
+          "outsideExampleWindow": 3,
+          "actualChatTokens": [
+            132957,
+            132970,
+            132944
+          ]
+        }
+      }
+    },
+    {
+      "label": "bounded",
+      "status": "PARTIAL",
+      "aggregate": 20,
+      "completeWithinSchema": false,
+      "scopes": {
+        "maxPayloadBytes": 4500,
+        "fullCorpusCalls": 0,
+        "sourceWindowCalls": 3,
+        "budgetSkippedClaims": 0,
+        "status": "PARTIAL"
+      },
+      "requests": {
+        "reader": {
+          "count": 99,
+          "peakPayloadBytes": 4500,
+          "peakChatTokens": 1675,
+          "outsideExampleWindow": 0,
+          "actualChatTokens": [
+            1674,
+            1669,
+            1670,
+            1672,
+            1672,
+            871,
+            1670,
+            1673,
+            1674,
+            1671,
+            1673,
+            881,
+            1675,
+            1675,
+            1672,
+            1673,
+            1675,
+            877,
+            1672,
+            1673,
+            1675,
+            1675,
+            1672,
+            881,
+            1673,
+            1675,
+            1675,
+            1672,
+            1673,
+            881,
+            1675,
+            1675,
+            1410,
+            1668,
+            1667,
+            1664,
+            1665,
+            1667,
+            869,
+            1664,
+            1666,
+            1669,
+            1669,
+            1667,
+            876,
+            1668,
+            1670,
+            1670,
+            1667,
+            1668,
+            876,
+            1670,
+            1670,
+            1667,
+            1668,
+            1670,
+            872,
+            1667,
+            1668,
+            1670,
+            1670,
+            1667,
+            876,
+            1668,
+            1670,
+            1406,
+            1664,
+            1660,
+            1661,
+            1663,
+            1663,
+            862,
+            1661,
+            1664,
+            1665,
+            1662,
+            1664,
+            872,
+            1666,
+            1666,
+            1663,
+            1664,
+            1666,
+            868,
+            1663,
+            1664,
+            1666,
+            1666,
+            1663,
+            872,
+            1664,
+            1666,
+            1666,
+            1663,
+            1664,
+            872,
+            1666,
+            1666,
+            1401
+          ]
+        },
+        "verifier": {
+          "count": 3,
+          "peakPayloadBytes": 2408,
+          "peakChatTokens": 1096,
+          "outsideExampleWindow": 0,
+          "actualChatTokens": [
+            1096,
+            1096,
+            591
+          ]
+        }
+      }
+    }
+  ],
+  "modelInference": "NOT_RUN",
+  "scope": "Exact tokenizer and chat-template measurement of callback payloads",
+  "exampleContextTokens": 4096,
+  "exampleOutputReserve": 512,
+  "tokenizer": {
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775"
+  },
+  "comparedBase": "6673a3d069c4c0364c259f82abd00116eb6a0cdd",
+  "regression": {
+    "pass": 96,
+    "fail": 0,
+    "skipped": 1,
+    "skippedCase": "Existing CPU model trial, deliberately not rerun"
+  },
+  "realChatBoundary": "Pinned AnythingLLM stream handler and native service. The source accessor, model callbacks and chat database are test boundaries."
+}

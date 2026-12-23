@@ -134,3 +134,47 @@ test('semantic completeness derives empty chunks from original validated results
  delete reading.emptyChunks;
  assert.equal((await buildModelCorpusIndex(docs,reading,{verifierId:'independent',verifier:()=>({status:'SUPPORTED',reason:'hand-labelled fixture'})})).status,'PARTIAL');
 });
+
+
+test('budgeted reader partitions serialized Unicode input without holes or over-limit calls',async()=>{
+ const documents=[{id:'doc',text:('😀条件。\n\n日本語の原文。').repeat(37)}],seen=[];
+ const result=await readCorpusWithModel(documents,{maxChars:25,maxInputBytes:225,readerId:'fixed',
+   readerInputFits:request=>[...request.chunk.text].length<=8,
+   reader:request=>{seen.push(request);assert.ok(Buffer.byteLength(JSON.stringify(request))<=225);return[];}});
+ assert.equal(seen.map(r=>r.chunk.text).join(''),documents[0].text);
+ assert.deepEqual(seen.map(r=>r.chunk.index),Array.from(seen.keys()));
+ for(let i=0;i<seen.length;i++){
+  const {start,end,text}=seen[i].chunk;
+  assert.equal(start,i?seen[i-1].chunk.end:0);
+  assert.equal(end-start,[...text].length);
+  assert.ok(end-start<=8);
+ }
+ assert.equal(result.chunksRead,seen.length);
+ await assert.rejects(readCorpusWithModel(documents,{maxInputBytes:1,reader:()=>{assert.fail('over-budget call');}}),/one source character/);
+});
+
+test('oversized verification is unknown without a callback and cannot become a complete aggregate',async()=>{
+ const documents=[{id:'source',text:'a.amount = 12'}],quote=documents[0].text;
+ const reading=await readCorpusWithModel(documents,{readerId:'reader',reader:()=>[{id:'a',claim:'a.amount is 12',quote,start:0,end:[...quote].length,fact:{subject:'a',predicate:'amount',value:12}}]});
+ const result=await buildModelCorpusIndex(documents,reading,{maxInputBytes:60,verifierId:'verifier',
+   verifier:()=>{assert.fail('over-budget verification reached the callback');}});
+ assert.equal(result.status,'PARTIAL');
+ assert.equal(result.unknown[0].reason,'INPUT_BUDGET_INSUFFICIENT');
+ assert.equal(result.index.modelVerification.budgetSkippedClaims,1);
+ assert.equal(queryCorpus(result.index,{predicate:'amount',aggregate:'sum'}).completeWithinSchema,false);
+});
+
+test('closed-corpus results cannot lose uncertainty from an unrelated rejected claim',async()=>{
+ const documents=[{id:'source',text:'a=12\nb=7'}];
+ const reading=await readCorpusWithModel(documents,{readerId:'reader',reader:()=>[
+   {id:'a',claim:'a is 12',quote:'a=12',start:0,end:4,fact:{subject:'a',predicate:'amount',value:12}},
+   {id:'b',claim:'b is 7',quote:'b=7',start:5,end:8,fact:{subject:'b',predicate:'amount',value:7}},
+ ]});
+ const result=await buildModelCorpusIndex(documents,reading,{verifierId:'host-verifier',
+   verifier:({claim})=>({status:claim.id==='b'?'UNKNOWN':'SUPPORTED',reason:'test evidence',verifierId:'untrusted'})});
+ const query=queryCorpus(result.index,{predicate:'amount',aggregate:'sum'});
+ assert.equal(query.value,12);
+ assert.equal(query.status,'PARTIAL');
+ assert.equal(query.completeWithinSchema,false);
+ assert.equal(result.accepted[0].verification.verifierId,'host-verifier');
+});

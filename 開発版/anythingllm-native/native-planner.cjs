@@ -39,7 +39,7 @@ function planSchema(choices,operations) {
     steps:{type:'array',items:operations.length?{enum:operations.map(operation=>operation.id)}:string},
     edits:{type:'array',items:{type:'object',properties:{find:string,replacement:string,all:{type:'boolean'},start:{type:'integer'},end:{type:'integer'}}}},
   }};
-  return {type:'object',additionalProperties:false,required:['kind'],properties:{kind:{enum:choices},job,candidateId:string,query:{type:'object'}}};
+  return {type:'object',additionalProperties:false,required:['kind'],properties:{kind:{enum:choices},job,candidateId:string,query:{type:'object'},documentIds:strings}};
 }
 
 async function resolvePlan(planner,recover,args,catalog) {

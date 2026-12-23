@@ -1,6 +1,7 @@
 // Full-source, source-addressed corpus operations. Structured facts are not
 // general language comprehension. No source text or model callback grants tools.
 import { sha256, applyEdits, splitSemantic } from './document-core.mjs';
+import { boundedReadRequests, createVerifierRequests, DEFAULT_MODEL_INPUT_BYTES, validateModelBudget } from './corpus-budget.mjs';
 
 const badKeys = new Set(['__proto__', 'prototype', 'constructor']);
 function validDocuments(documents) {
@@ -164,7 +165,8 @@ export function queryCorpus(index, query) {
       if (value !== null && !Number.isFinite(value)) throw Error('Aggregate overflow');
     }
   }
-  return { status: unknown.length ? 'PARTIAL' : 'COMPLETE_WITHIN_SCHEMA', basis: index.basis, rows, excluded, unknown, aggregate: query.aggregate ?? null, value, completeWithinSchema: unknown.length === 0, domain: query.subject||query.subjects ? "EXPLICIT_SUBJECT_DOMAIN" : "SUBJECTS_OBSERVED_IN_QUERY_FIELDS", sourceDocuments: index.documents };
+  const completeWithinSchema=unknown.length===0&&index.modelVerification?.status!=='PARTIAL';
+  return { status: completeWithinSchema ? 'COMPLETE_WITHIN_SCHEMA' : 'PARTIAL', basis: index.basis, rows, excluded, unknown, aggregate: query.aggregate ?? null, value, completeWithinSchema, ...(index.modelVerification?{modelVerification:index.modelVerification}:{}), domain: query.subject||query.subjects ? "EXPLICIT_SUBJECT_DOMAIN" : "SUBJECTS_OBSERVED_IN_QUERY_FIELDS", sourceDocuments: index.documents };
 }
 
 // Follow explicit source relations; preserves all edge and final-value evidence.
@@ -179,7 +181,7 @@ export function traceCorpus(index, { subject, via = [], predicate, maxHops = 32 
     visited.add(subject);
   }
   const fact = resolved(subject, predicate);
-  return fact ? {status:'RESOLVED',subject,value:fact.value,evidence:[...evidence,...fact.evidence]} : {status:'UNRESOLVED',subject,predicate,evidence};
+  return fact ? {status:index.modelVerification?.status==='PARTIAL'?'PARTIAL':'RESOLVED',subject,value:fact.value,evidence:[...evidence,...fact.evidence]} : {status:'UNRESOLVED',subject,predicate,evidence};
 }
 
 export function editCorpus(documents, proposals) {
@@ -200,10 +202,11 @@ export function editCorpus(documents, proposals) {
 
 // Optional host model reader scans every chunk. It receives source data only.
 // Exact quotes prove grounding, not claim truth or comprehension completeness.
-export async function readCorpusWithModel(documents, { reader, readerId = "unspecified", maxChars = 8000, previous = [], onCheckpoint } = {}) {
+export async function readCorpusWithModel(documents, { reader, readerId = "unspecified", maxChars = 8000, maxInputBytes = DEFAULT_MODEL_INPUT_BYTES, readerInputFits, previous = [], onCheckpoint } = {}) {
   validDocuments(documents);
   if (typeof reader !== 'function' || typeof readerId !== 'string' || !readerId) throw Error('Host model reader and identity required');
   if (!Array.isArray(previous)) throw Error('Model checkpoints must be an array');
+  validateModelBudget(maxInputBytes,readerInputFits);
   const results = [], manifest = documents.map(sourceInfo), byDocument = new Map(manifest.map(d=>[d.id,d]));
   const old = new Map();
   for (const r of previous) {
@@ -212,11 +215,12 @@ export async function readCorpusWithModel(documents, { reader, readerId = "unspe
     old.set(key,r);
   }
   let emptyChunks = 0, claimsRead = 0, reusedChunks = 0;
-  for (const d of documents) for (const chunk of splitSemantic(d.text,{maxChars})) {
-    const key = JSON.stringify([d.id,chunk.start,chunk.end]), inputHash = sha256(chunk.text), sourceSha256 = byDocument.get(d.id).sha256;
+  for (const d of documents) for await (const request of boundedReadRequests(d,splitSemantic(d.text,{maxChars}),byDocument.get(d.id).sha256,maxInputBytes,readerInputFits)) {
+    const {chunk,sourceSha256}=request;
+    const key = JSON.stringify([d.id,chunk.start,chunk.end]), inputHash = sha256(chunk.text);
     let result = old.get(key);
     if (result && result.inputHash !== inputHash) throw Error('Stale model read checkpoint');
-    const claims = structuredClone(result?.claims ?? await reader({documentId:d.id,chunk:{...chunk},sourceSha256}));
+    const claims = structuredClone(result?.claims ?? await reader(request));
     if (!Array.isArray(claims)) throw Error('Model reader must return claim array');
     for (const c of claims) {
       if (typeof c.claim !== 'string' || !c.claim.trim() || typeof c.quote !== 'string' || !c.quote || !chunk.text.includes(c.quote)) throw Error('Ungrounded model claim');
@@ -240,10 +244,11 @@ export async function readCorpusWithModel(documents, { reader, readerId = "unspe
 // engine as the declarative reader, only after a separate trusted host verifier
 // checks meaning against original sources. No model callback receives tools.
 // This is a contract for bounded facts/relations, not proof of general cognition.
-export async function buildModelCorpusIndex(documents, reading, {verifier, verifierId, maxClaims = 100000} = {}) {
+export async function buildModelCorpusIndex(documents, reading, {verifier, verifierId, maxClaims = 100000, maxInputBytes = DEFAULT_MODEL_INPUT_BYTES, verifierInputFits} = {}) {
   validDocuments(documents);
   if (!Number.isSafeInteger(maxClaims) || maxClaims < 1) throw Error('Invalid semantic claim budget');
-  const manifest = documents.map(sourceInfo), docs = new Map(documents.map(d=>[d.id,d])), chars = new Map(documents.map(d=>[d.id,[...d.text]]));
+  validateModelBudget(maxInputBytes,verifierInputFits);
+  const manifest = documents.map(sourceInfo), digests = new Map(manifest.map(d=>[d.id,d.sha256])), chars = new Map(documents.map(d=>[d.id,[...d.text]]));
   if (!reading || JSON.stringify(reading.manifest) !== JSON.stringify(manifest)) throw Error('Stale model corpus source manifest');
   if (!Array.isArray(reading.results)) throw Error('Model corpus results required');
   const ranges = new Map(documents.map(d=>[d.id,[]]));
@@ -259,34 +264,44 @@ export async function buildModelCorpusIndex(documents, reading, {verifier, verif
   if (typeof verifier !== 'function' || typeof verifierId !== 'string' || !verifierId || reading.results.some(r=>r.readerId === verifierId)) throw Error('Separate host semantic verifier required');
   const proposals = new Map(), unsupported = [], unknown = [], accepted = [];
   for (const r of reading.results) {
-    const d = docs.get(r.documentId);
-    if (!d || r.sourceSha256 !== sha256(d.text) || r.inputHash !== sha256(chars.get(d.id).slice(r.start,r.end).join(''))) throw Error('Stale model corpus checkpoint');
+    const sourceChars=chars.get(r.documentId),digest=digests.get(r.documentId);
+    if (r.sourceSha256 !== digest || r.inputHash !== sha256(sourceChars.slice(r.start,r.end).join(''))) throw Error('Stale model corpus checkpoint');
     for (const c of r.claims) {
       if (!c.fact) {unknown.push({documentId:r.documentId,claim:c.claim,reason:'UNSTRUCTURED_MODEL_CLAIM'});continue;}
       const f = c.fact;
       if (typeof c.id !== 'string' || !c.id || proposals.has(c.id) || typeof c.claim !== 'string' || !c.claim.trim() || typeof c.quote !== 'string' || !c.quote) throw Error('Unique semantic claim id and quote required');
-      if (!Number.isSafeInteger(c.start) || !Number.isSafeInteger(c.end) || c.start < r.start || c.end > r.end || c.end <= c.start || chars.get(d.id).slice(c.start,c.end).join('') !== c.quote) throw Error('Semantic claim needs exact original span');
+      if (!Number.isSafeInteger(c.start) || !Number.isSafeInteger(c.end) || c.start < r.start || c.end > r.end || c.end <= c.start || sourceChars.slice(c.start,c.end).join('') !== c.quote) throw Error('Semantic claim needs exact original span');
       if (typeof f.subject !== 'string' || !f.subject || typeof f.predicate !== 'string' || !f.predicate || badKeys.has(f.subject) || badKeys.has(f.predicate) || !['string','number','boolean'].includes(typeof f.value) || (typeof f.value === 'number' && !Number.isFinite(f.value))) throw Error('Invalid semantic fact');
       if (f.kind !== undefined && !['fact','relation','correction'].includes(f.kind)) throw Error('Invalid semantic fact kind');
       if (f.kind === 'relation' && typeof f.value !== 'string') throw Error('Relation target must be a subject identity');
       if (f.kind === 'correction' && (!Array.isArray(f.supersedes) || !f.supersedes.length)) throw Error('Correction requires explicit target claims');
       if (f.kind !== 'correction' && f.supersedes !== undefined) throw Error('Only corrections may supersede claims');
       if (proposals.size >= maxClaims) throw Error('Semantic claim budget exceeded');
-      proposals.set(c.id,{id:c.id,claim:c.claim,subject:f.subject,predicate:f.predicate,value:f.value,kind:f.kind??'fact',...(f.supersedes?{supersedes:structuredClone(f.supersedes)}:{}),source:{documentId:d.id,sha256:sha256(d.text),start:c.start,end:c.end,quote:c.quote}});
+      proposals.set(c.id,{id:c.id,claim:c.claim,subject:f.subject,predicate:f.predicate,value:f.value,kind:f.kind??'fact',...(f.supersedes?{supersedes:structuredClone(f.supersedes)}:{}),source:{documentId:r.documentId,sha256:digest,start:c.start,end:c.end,quote:c.quote}});
     }
   }
   // No empty allVerified=true: no observations remain explicitly UNKNOWN.
   if (!proposals.size) return {status:'UNKNOWN',index:null,accepted:[],unsupported,unknown:[{reason:'NO_STRUCTURED_CLAIMS'}],verifierId,comprehension:'NOT_ESTABLISHED'};
   const freeze = x => {if (x && typeof x === 'object') {Object.values(x).forEach(freeze);Object.freeze(x);} return x;};
-  const sources = freeze(documents.map(d=>({...d}))), catalog = freeze([...proposals.values()].map(p=>structuredClone(p)));
+  const sources=freeze(documents.map(d=>({...d})));
+  const prepareVerifierRequest=createVerifierRequests({sources,chars,proposals,maxInputBytes,inputFits:verifierInputFits});
+  const modelVerification={maxPayloadBytes:maxInputBytes,fullCorpusCalls:0,sourceWindowCalls:0,budgetSkippedClaims:0};
   for (const p of proposals.values()) {
     if (p.kind === 'correction') for (const targetId of p.supersedes) {
       const target = proposals.get(targetId);
       if (!target || targetId === p.id || target.subject !== p.subject || target.predicate !== p.predicate) throw Error('Invalid explicit correction target');
     }
-    const result = await verifier({claim:structuredClone(p),sources,claims:catalog});
+    const {input,scope}=await prepareVerifierRequest(p);
+    if(!input) {
+      modelVerification.budgetSkippedClaims++;
+      unknown.push({...p,reason:scope});
+      continue;
+    }
+    if(scope==='FULL_CORPUS')modelVerification.fullCorpusCalls++;
+    else modelVerification.sourceWindowCalls++;
+    const result=await verifier(structuredClone(input));
     if (!result || !['SUPPORTED','UNSUPPORTED','UNKNOWN'].includes(result.status) || typeof result.reason !== 'string' || !result.reason.trim()) throw Error('Semantic verifier status and reason required');
-    const item = {...p,verification:{verifierId,...result}};
+    const item = {...p,verification:{verifierId,status:result.status,reason:result.reason,scope}};
     if (result.status === 'SUPPORTED') accepted.push(item);
     else if (result.status === 'UNSUPPORTED') unsupported.push(item);
     else unknown.push(item);
@@ -309,9 +324,13 @@ export async function buildModelCorpusIndex(documents, reading, {verifier, verif
   const superseded = new Set(promotable.flatMap(p=>p.supersedes??[]));
   const replaced = [];
   for (const p of promotable) {
-    const fact = {subject:p.subject,predicate:p.predicate,value:p.value,revision:0,extractor:'host-model',claimId:p.id,source:p.source};
+    const fact = {subject:p.subject,predicate:p.predicate,value:p.value,revision:0,extractor:'host-model',claimId:p.id,source:{...p.source,verificationScope:p.verification.scope}};
     if (superseded.has(p.id)) replaced.push(fact); else addFact(index,fact);
   }
   finish(index); index.superseded.push(...replaced);
-  return {status:unknown.length||unsupported.length||index.conflicts.length||reading.results.some(r=>!r.claims.length)?'PARTIAL':'VERIFIED_WITHIN_CLAIM_SCHEMA',index,accepted:promotable,verifiedClaims:accepted,unsupported,unknown,verifierId,comprehension:'LIMITED_TO_VERIFIED_STRUCTURED_CLAIMS'};
+  const partial=unknown.length||unsupported.length||index.conflicts.length||modelVerification.sourceWindowCalls||
+    modelVerification.budgetSkippedClaims||reading.results.some(r=>!r.claims.length);
+  const status=partial?'PARTIAL':'VERIFIED_WITHIN_CLAIM_SCHEMA';
+  index.modelVerification={...modelVerification,status};
+  return {status,index,accepted:promotable,verifiedClaims:accepted,unsupported,unknown,verifierId,comprehension:'LIMITED_TO_VERIFIED_STRUCTURED_CLAIMS'};
 }

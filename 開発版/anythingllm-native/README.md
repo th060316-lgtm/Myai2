@@ -192,3 +192,33 @@ A local backend with JSON Schema output support may set
 uses its `format` field. The OpenAI-compatible route uses `response_format`.
 The host applies its own validation after inference in both modes.
 [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
+
+### Bounded corpus model requests
+
+With the existing model corpus mode, a natural chat request can select
+`documentIds` from host-configured documents or authenticated conversation
+uploads. If no documents are configured, the current conversation uploads are
+the default source set. Checkpoints are keyed by source digests, reader identity
+and budget, with one atomic record per completed chunk. The historical
+checkpoint can supply validated records to the new layout.
+
+The default reader and verifier payload limit is 16 KiB of serialized UTF-8.
+Hosts can set `semanticModels.maxInputBytes` and `semanticModels.maxChars`.
+The embeddable APIs and trusted host capabilities can also supply separate
+reader and verifier input measurement callbacks. A byte budget is a transport
+bound. Use an exact tokenizer/template measurement and an output reserve to
+establish the deployed model's usable context.
+
+The verifier receives original source windows and explicit correction anchors
+when a full-corpus request does not fit. Bounded observations can still feed
+aggregation and relations. Incomplete semantic verification is reported as
+`PARTIAL` through the query result so a subtotal cannot be mistaken for a
+verified whole-corpus answer.
+
+To reproduce the measurement, pipe
+`node qa/corpus-input-budget-probe.mjs BASELINE_CODE_DIRECTORY`
+from the development directory to
+`python qa/corpus-input-budget-tokenize.py LOCAL_MODEL_DIRECTORY`
+using the already installed tokenizer and Transformers package with offline
+mode enabled. The probe labels model callbacks as fixtures and records the
+actual chat template token counts. It makes no model inference calls.

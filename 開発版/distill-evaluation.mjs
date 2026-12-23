@@ -17,8 +17,14 @@ export async function runLocalAdapter(entry, prompt, {python, allowedRoots, sign
   if(!check.ok)throw Error('Adapter integrity: '+check.reason);
   if(entry.runtime!=='peft-local'||!path.isAbsolute(python??''))throw Error('Unsupported or unconfigured adapter runner');
   const script=path.join(path.dirname(fileURLToPath(import.meta.url)),'model-distill.py');
+  if(signal?.aborted)throw Error('Adapter inference cancelled');
+  const bytes=JSON.stringify([{role:'user',content:prompt}]);
+  if(Buffer.byteLength(bytes)>1024*1024)throw Error('Candidate context exceeds configured request limit');
+  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>/^(PATH|PATHEXT|SystemRoot|WINDIR|COMSPEC|HOME|USERPROFILE|TEMP|TMP|LANG|LC_[A-Z_]+)$/i.test(key)));
   return new Promise((resolve,reject)=>{
-    const child=spawn(python,[script,'--base',check.basePath,'--output',check.adapterPath,'--prompt',prompt,'--max-new-tokens',String(maxNewTokens)],{shell:false,windowsHide:true,env:{...process.env,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'}});
+    const child=spawn(python,[script,'--base',check.basePath,'--output',check.adapterPath,'--messages-stdin','--max-new-tokens',String(maxNewTokens)],{shell:false,windowsHide:true,env:{...env,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'}});
+    child.stdin.on('error',reject);
+    child.stdin.end(bytes);
     let stdout='',stderr=''; const timer=setTimeout(()=>child.kill(),600000);
     const abort=()=>child.kill(); signal?.addEventListener('abort',abort,{once:true});
     child.stdout.on('data',b=>{stdout+=b;if(stdout.length>2_000_000)child.kill();});

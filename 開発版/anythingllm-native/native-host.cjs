@@ -24,11 +24,16 @@ async function runAdapterCandidate(model,config,prompt,signal) {
   if(entry.runtime!=='peft-local')throw Error('Unsupported candidate runtime');
   const python=config.localCandidates.python;
   if(typeof python!=='string'||!path.isAbsolute(python)||!fs.existsSync(python))throw Error('Host Python executable required');
-  const args=[path.join(assetRoot,'model-distill.py'),'--base',verified.basePath,'--output',verified.adapterPath,...(typeof prompt==='string'?['--prompt',prompt]:['--messages-stdin']),'--max-new-tokens',String(model.maxNewTokens??512)];
+  const messages=typeof prompt==='string'?[{role:'user',content:prompt}]:prompt;
+  const bytes=JSON.stringify(messages);
+  if(Buffer.byteLength(bytes)>1024*1024)throw Error('Candidate context exceeds configured request limit');
+  if(signal?.aborted)throw Error('Candidate generation cancelled');
+  const args=[path.join(assetRoot,'model-distill.py'),'--base',verified.basePath,'--output',verified.adapterPath,'--messages-stdin','--max-new-tokens',String(model.maxNewTokens??512)];
+  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>/^(PATH|PATHEXT|SystemRoot|WINDIR|COMSPEC|HOME|USERPROFILE|TEMP|TMP|LANG|LC_[A-Z_]+)$/i.test(key)));
   return new Promise((resolve,reject)=>{
-    const child=spawn(python,args,{shell:false,windowsHide:true,env:{...process.env,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'}});
-    if(typeof prompt==='string')child.stdin.end();
-    else {const bytes=JSON.stringify(prompt);if(Buffer.byteLength(bytes)>1024*1024){child.kill();return reject(Error('Candidate context exceeds configured request limit'));}child.stdin.end(bytes);}
+    const child=spawn(python,args,{shell:false,windowsHide:true,env:{...env,HF_HUB_OFFLINE:'1',TRANSFORMERS_OFFLINE:'1'}});
+    child.stdin.on('error',reject);
+    child.stdin.end(bytes);
     let stdout='',stderr='';
     const timer=setTimeout(()=>child.kill(),model.timeoutMs??600000);
     const abort=()=>child.kill();signal?.addEventListener('abort',abort,{once:true});

@@ -186,3 +186,9 @@ stdin and uses a separate cue parser to verify every reported time. Configure
 `MYAI2_TEST_FFPROBE` to exercise the real binary in the overlay integration
 suite. A job without an independent intent verifier continues to report its
 intent-verification mode as `job-only`.
+
+A local backend with JSON Schema output support may set
+`model.structuredPlanning: true` (or set it on `fallbackPlannerModel`). Ollama
+uses its `format` field. The OpenAI-compatible route uses `response_format`.
+The host applies its own validation after inference in both modes.
+[Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs)

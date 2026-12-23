@@ -30,6 +30,18 @@ function checkPlan(plan,{previous,catalog,recipes=[]}) {
   return plan;
 }
 
+function planSchema(choices,operations) {
+  const string={type:'string'},strings={type:'array',items:string};
+  const job={type:'object',required:['kind','source'],additionalProperties:false,properties:{
+    kind:{enum:['aggregate','reconcile','edit','profile','workflow']},source:string,output:string,
+    group:string,value:string,count:{type:'boolean'},reference:string,keyField:string,compareFields:strings,
+    format:string,referenceFormat:string,recipeId:string,
+    steps:{type:'array',items:operations.length?{enum:operations.map(operation=>operation.id)}:string},
+    edits:{type:'array',items:{type:'object',properties:{find:string,replacement:string,all:{type:'boolean'},start:{type:'integer'},end:{type:'integer'}}}},
+  }};
+  return {type:'object',additionalProperties:false,required:['kind'],properties:{kind:{enum:choices},job,candidateId:string,query:{type:'object'}}};
+}
+
 async function resolvePlan(planner,recover,args,catalog) {
   if(!recover)return {plan:await planner(args),attempts:1};
   let reason;
@@ -40,4 +52,4 @@ async function resolvePlan(planner,recover,args,catalog) {
   return {plan,attempts:2};
 }
 
-module.exports={checkPlan,resolvePlan};
+module.exports={checkPlan,resolvePlan,planSchema};

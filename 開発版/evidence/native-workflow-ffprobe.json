@@ -26,10 +26,11 @@
     "intentEvidence": "job-only"
   },
   "tests": {
-    "pass": 68,
+    "pass": 69,
     "fail": 0,
     "skipped": 1,
-    "skippedCase": "Separate local model trial"
+    "skippedCase": "Separate CPU actual-model trial",
+    "modelBackendFixtureChecks": 53
   },
   "scope": "Actual patched chat handler, work executor, FFprobe process and saved artifact. Authentication context, document lookup, chat persistence and planning are test boundaries."
 }

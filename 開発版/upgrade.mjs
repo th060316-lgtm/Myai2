@@ -10,7 +10,7 @@ const hash=b=>createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('
 const requireThat=(v,m)=>{if(!v)throw Error(m);};
 const commitId=/^[a-f0-9]{40}$/;
 const repoName=/^[-\w.]+\/[-\w.]+$/;
-const releaseFile=/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:mjs|md|json|py|ps1)$/;
+const releaseFile=/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:mjs|cjs|md|json|py|ps1)$/;
 function approvalCheck(repo,refs,approved){
  requireThat(refs.every(commitId.test.bind(commitId)),'Invalid source commit');
  requireThat(Array.isArray(approved)&&refs.every(ref=>approved.includes(repo+'@'+ref)),'Each exact repository and commit requires host approval');
@@ -58,8 +58,8 @@ export function fetchSet(gh,ref,dest,required,repo){
 }
 function verifySet(dir,manifest){for(const [n,sha] of manifest)requireThat(hash(fs.readFileSync(path.join(dir,n)))===sha,'Readback mismatch: '+n);}
 function testSet(dir,manifest,required,env){
- for(const n of manifest.keys())if(n.endsWith('.mjs'))run(process.execPath,['--check',path.join(dir,n)],{env});
- const tests=[...manifest.keys()].filter(n=>n.endsWith('.test.mjs'));
+ for(const n of manifest.keys())if(/\.(?:mjs|cjs)$/.test(n))run(process.execPath,['--check',path.join(dir,n)],{env});
+ const tests=[...manifest.keys()].filter(n=>/\.test\.(?:mjs|cjs)$/.test(n));
  for(const n of required)requireThat(tests.includes(n),'Missing test: '+n);
  for(const n of tests){const out=decode(run(process.execPath,[path.join(dir,n)],{env,cwd:dir}));requireThat(out.trim(),'Empty test output: '+n);console.log(n+': '+out.trim());}
  return tests.length;
@@ -104,7 +104,7 @@ export function upgrade({config,gh,mainRef,relayRef=mainRef,runMachineQa=false},
    requireThat(out.trim(),'Empty self-test output: '+n);
    console.log(n+': '+out.trim());
   }
-  probe(main,env);
+  probe(main,{...env,MYAI2_REPO:repo,MYAI2_OFFLINE:'1'});
   verifySet(main,a);
   verifySet(relay,b);
   if(runMachineQa){
